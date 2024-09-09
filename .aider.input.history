@@ -1,0 +1,33 @@
+
+# 2024-09-09 22:46:55.102984
++/add components\ReviewForm.vue components\ReportForm.vue
+
+# 2024-09-09 22:50:14.738813
++interface AnimalData is correct, but const form = ref doesn't correlate with the data we want to submit to Supabase, fix it in components\ReviewForm.vue
+
+# 2024-09-09 22:52:23.636739
++revert the last changes
+
+# 2024-09-09 23:01:23.436788
++/clear
+
+# 2024-09-09 23:01:38.556240
++/drop components\ReviewForm.vue
+
+# 2024-09-09 23:04:20.957991
++interface AnimalData is correct, fix the corresponding data in the form, i.e. form.email ...
+
+# 2024-09-09 23:05:10.050633
++fix errors
+
+# 2024-09-09 23:07:43.639482
++/add components\ReportForm.vue 
+
+# 2024-09-09 23:08:16.467491
++fix errors with the types of AnimalData, interface is correct, form.email for example and others are not corresponding with their names
+
+# 2024-09-09 23:09:11.900593
++why do not I see any changes in this file?
+
+# 2024-09-09 23:09:58.732442
++exit

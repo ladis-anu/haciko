@@ -1,5 +1,5 @@
 <template>
-  <form @submit.prevent="onSubmit" class="space-y-8">
+  <form @submit.prevent="onSubmit" class="space-y-8 mb-16">
     <!-- Event Type -->
     <div class="space-y-2">
       <label class="block text-sm font-medium text-amber-950">Event Type</label>
@@ -11,10 +11,8 @@
       </div>
     </div>
 
-    <div class="border-t border-amber-200 my-6"></div>
-
     <!-- Animal Information -->
-    <div class="space-y-6">
+    <div class="bg-amber-100 p-8 rounded-lg space-y-6">
       <h3 class="text-lg font-semibold text-amber-950">Animal Information</h3>
 
       <!-- Animal Type -->
@@ -23,8 +21,8 @@
         <div class="flex gap-4">
           <label v-for="option in animalTypes" :key="option.value" class="relative">
             <input type="radio" :value="option.value" v-model="form.animalType" class="sr-only" @change="form.breed = ''">
-            <div class="w-24 h-24 flex flex-col items-center justify-center border-2 rounded-lg cursor-pointer transition-all duration-200"
-                 :class="form.animalType === option.value ? 'border-amber-600 bg-amber-100' : 'border-gray-300 hover:border-amber-400'">
+            <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200"
+                 :class="form.animalType === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
               <component :is="option.icon" class="w-12 h-12" :class="form.animalType === option.value ? 'text-amber-600' : 'text-gray-500'" />
               <span class="mt-2 text-sm" :class="form.animalType === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
             </div>
@@ -35,7 +33,7 @@
       <!-- Breed -->
       <div v-if="form.animalType" class="space-y-2">
         <label for="breed" class="block text-sm font-medium text-amber-950">Breed</label>
-        <input v-model="form.breed" @input="searchBreed" list="breeds" id="breed" type="text" placeholder="Enter breed" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.breed" @input="searchBreed" list="breeds" id="breed" type="text" placeholder="Enter breed" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
         <datalist id="breeds">
           <option v-for="breed in filteredBreeds" :key="breed" :value="breed"></option>
         </datalist>
@@ -44,7 +42,7 @@
       <!-- Name -->
       <div class="space-y-2">
         <label for="name" class="block text-sm font-medium text-amber-950">Name (Optional)</label>
-        <input v-model="form.name" id="name" type="text" placeholder="Enter animal's name" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.name" id="name" type="text" placeholder="Enter animal's name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <!-- Gender -->
@@ -61,7 +59,7 @@
       <!-- Color -->
       <div class="space-y-2">
         <label for="color" class="block text-sm font-medium text-amber-950">Color</label>
-        <input v-model="form.color" id="color" type="text" list="colors" placeholder="Select or enter color" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.color" id="color" type="text" list="colors" placeholder="Select or enter color" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
         <datalist id="colors">
           <option v-for="color in commonColors" :key="color" :value="color"></option>
         </datalist>
@@ -70,7 +68,7 @@
       <!-- Age -->
       <div class="space-y-2">
         <label for="age" class="block text-sm font-medium text-amber-950">Age (Optional)</label>
-        <input v-model.number="form.age" id="age" type="number" min="0" placeholder="Enter age" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model.number="form.age" id="age" type="number" min="0" placeholder="Enter age" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <!-- Size -->
@@ -87,61 +85,57 @@
       <!-- Date of Loss/Finding -->
       <div class="space-y-2">
         <label for="date" class="block text-sm font-medium text-amber-950">Date of {{ form.eventType === 'lost' ? 'Loss' : 'Finding' }}</label>
-        <input v-model="form.date" id="date" type="date" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.date" id="date" type="date" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
     </div>
 
-    <div class="border-t border-amber-200 my-6"></div>
-
     <!-- Location Information -->
-    <div class="space-y-6">
+    <div class="bg-amber-100 p-8 rounded-lg space-y-6">
       <h3 class="text-lg font-semibold text-amber-950">Place of {{ form.eventType === 'lost' ? 'Loss' : 'Finding' }}</h3>
       
       <div class="space-y-2">
         <label for="region" class="block text-sm font-medium text-amber-950">Region</label>
-        <input v-model="form.region" id="region" type="text" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.region" id="region" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <div class="space-y-2">
         <label for="district" class="block text-sm font-medium text-amber-950">District</label>
-        <input v-model="form.district" id="district" type="text" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.district" id="district" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <div class="space-y-2">
         <label for="city" class="block text-sm font-medium text-amber-950">City</label>
-        <input v-model="form.city" id="city" type="text" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.city" id="city" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <div class="space-y-2">
         <label for="street" class="block text-sm font-medium text-amber-950">Street and House Number</label>
-        <input v-model="form.street" id="street" type="text" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.street" id="street" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <div class="space-y-2">
         <label for="zip" class="block text-sm font-medium text-amber-950">ZIP</label>
-        <input v-model="form.zip" id="zip" type="text" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.zip" id="zip" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
     </div>
 
-    <div class="border-t border-amber-200 my-6"></div>
-
     <!-- Contact Information -->
-    <div class="space-y-6">
+    <div class="bg-amber-100 p-8 rounded-lg space-y-6">
       <h3 class="text-lg font-semibold text-amber-950">{{ form.eventType === 'lost' ? 'Owner' : 'Finder' }} Information</h3>
       
       <div class="space-y-2">
         <label for="fullName" class="block text-sm font-medium text-amber-950">Full Name (Optional)</label>
-        <input v-model="form.fullName" id="fullName" type="text" class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.fullName" id="fullName" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <div class="space-y-2">
         <label for="email" class="block text-sm font-medium text-amber-950">Email</label>
-        <input v-model="form.email" id="email" type="email" required class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.email" id="email" type="email" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
 
       <div class="space-y-2">
         <label for="phone" class="block text-sm font-medium text-amber-950">Phone</label>
-        <input v-model="form.phone" id="phone" type="tel" required class="mt-1 block w-full border-amber-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+        <input v-model="form.phone" id="phone" type="tel" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
       </div>
     </div>
 
@@ -244,9 +238,11 @@ const filteredBreeds = computed(() => {
 function searchBreed(event: Event) {
   const input = event.target as HTMLInputElement
   const query = input.value.toLowerCase()
-  filteredBreeds.value = breeds[form.value.animalType as keyof typeof breeds]?.filter(breed => 
+  const animalType = form.value.animalType as keyof typeof breeds
+  const breedList = breeds[animalType] || []
+  filteredBreeds.value = breedList.filter(breed => 
     breed.toLowerCase().includes(query)
-  ) || []
+  )
 }
 
 const emit = defineEmits<{
@@ -275,8 +271,18 @@ function validateForm() {
   return true
 }
 
+import { useSupabaseClient } from '#imports'
+import { useRouter } from '#imports'
+
+const supabase = useSupabaseClient()
+const router = useRouter()
+
 async function confirmSubmission() {
   try {
+    if (!supabase) {
+      throw new Error('Supabase client is not initialized')
+    }
+
     // Add the listing to Supabase table
     const { data, error } = await supabase
       .from('animal_reports')
@@ -290,10 +296,11 @@ async function confirmSubmission() {
 
     // Redirect to user's dashboard or show the listing on the web
     // This depends on your app's routing structure
-    navigateTo('/dashboard')
+    await router.push('/dashboard')
   } catch (error) {
     console.error('Error submitting report:', error)
     // Show error message to the user
+    // You might want to use a toast or notification system here
   }
 }
 </script>

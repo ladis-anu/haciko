@@ -2,9 +2,9 @@
   <div class="space-y-8">
     <h2 class="text-2xl font-bold text-amber-950">Review Your Report</h2>
 
-    <div v-for="(value, key) in formData" :key="key" class="border-b border-amber-200 pb-4">
-      <h3 class="text-lg font-semibold text-amber-950 capitalize">{{ key.replace(/([A-Z])/g, ' $1').trim() }}</h3>
-      <p class="text-amber-900">{{ value || 'Not provided' }}</p>
+    <div v-for="[key, value] in Object.entries(localFormData)" :key="key" class="border-b border-amber-200 pb-4">
+      <h3 class="text-lg font-semibold text-amber-950 capitalize">{{ formatKey(key) }}</h3>
+      <p class="text-amber-900">{{ value !== null ? value : 'Not provided' }}</p>
     </div>
 
     <div class="flex justify-between">
@@ -15,19 +15,98 @@
         Confirm Submission
       </button>
     </div>
+
+    <p v-if="error" class="text-red-600">{{ error }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { defineProps, defineEmits } from 'vue'
-const props = defineProps({
-  formData: Object
-})
-const emit = defineEmits(['confirm', 'edit'])
-function confirmSubmission() {
-  emit('confirm')
+import { ref, reactive } from 'vue'
+import { useSupabaseClient } from '#imports'
+import { useRuntimeConfig } from '#imports'
+
+// Update the supabase client initialization
+const supabase = useSupabaseClient()
+
+interface AnimalData {
+  status: 'lost' | 'found'; // Ensure this matches the ReportForm
+  eventType: 'lost' | 'found'; // Added eventType for consistency
+  animalType: string; // Ensure this exists
+  breed: string;
+  name: string;
+  gender: string;
+  color: string;
+  age: number | null;
+  size: string;
+  date: string; // Changed from last_seen to date
+  region: string;
+  district: string;
+  city: string;
+  street: string;
+  zip: string;
+  fullName: string; // Changed from owner_name
+  email: string; // Changed from owner_email
+  phone: string; // Changed from owner_phone
+  description: string;
 }
+
+const props = defineProps<{
+  formData: AnimalData; // Ensure this matches the updated AnimalData
+}>()
+
+const emit = defineEmits<{
+  (e: 'confirm'): void
+  (e: 'edit', formData: AnimalData): void
+}>()
+
+const error = ref('')
+const config = useRuntimeConfig()
+console.log('Supabase URL:', config.public.supabaseUrl)
+console.log('Supabase Key:', config.public.supabaseKey ? 'Set' : 'Not set')
+
+// Create a reactive copy of the form data
+const localFormData = reactive<AnimalData>({ ...props.formData })
+
+function formatKey(key: string): string {
+  return key.replace(/([A-Z])/g, ' $1').trim()
+}
+
+async function confirmSubmission() {
+  error.value = '';
+  
+  if (!supabase) {
+    error.value = 'Unable to connect to the database. Please try again later.';
+    return;
+  }
+
+  try {
+    console.log('Submitting data:', JSON.stringify(localFormData, null, 2)); // Log the data being submitted
+    const { data, error: supabaseError } = await supabase
+    .from('animal_reports')
+    .insert([localFormData]); // Wrap in an array
+
+    if (supabaseError) {
+      console.error('Supabase error:', supabaseError); // Log the full error object
+      throw new Error(supabaseError.message || 'Unknown Supabase error');
+    }
+
+    if (!data) {
+      throw new Error('No data returned from Supabase');
+    }
+
+    console.log('Submission successful:', JSON.stringify(data, null, 2));
+    emit('confirm');
+  } catch (e: unknown) {
+    console.error('Error submitting form:', e);
+    if (e instanceof Error) {
+      error.value = e.message;
+    } else {
+      error.value = 'An unknown error occurred while submitting the form. Please try again.';
+    }
+  }
+}
+
 function editForm() {
-  emit('edit')
+  emit('edit', localFormData)
 }
 </script>
