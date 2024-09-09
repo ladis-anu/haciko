@@ -10,7 +10,9 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "@nuxtjs/supabase": "^1.4.0",
     "@pinia/nuxt": "^0.5.4",
+    "@supabase/supabase-js": "^2.45.3",
     "@vee-validate/zod": "^4.13.2",
     "@vueuse/core": "^10.11.1",
     "class-variance-authority": "^0.7.0",

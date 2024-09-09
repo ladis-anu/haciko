@@ -37,9 +37,11 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useSupabaseClient } from '#imports'
 import AnimalCard from '~/components/AnimalCard.vue'
 
 const router = useRouter()
+const supabase = useSupabaseClient()
 
 const cards = [
   {
@@ -65,41 +67,32 @@ const cards = [
   }
 ]
 
-// Mock data for recent lost animals
-const recentLostAnimals = ref([
-  { id: 1, name: 'Max', type: 'Dog', status: 'Lost', lastSeen: '2023-03-15' },
-  { id: 2, name: 'Luna', type: 'Cat', status: 'Lost', lastSeen: '2023-03-14' },
-  { id: 3, name: 'Charlie', type: 'Bird', status: 'Lost', lastSeen: '2023-03-13' }
-])
+const recentLostAnimals = ref([])
+const recentFoundAnimals = ref([])
 
-// Mock data for recent found animals
-const recentFoundAnimals = ref([
-  { id: 4, name: 'Unknown', type: 'Cat', status: 'Found', lastSeen: '2023-03-15' },
-  { id: 5, name: 'Unknown', type: 'Dog', status: 'Found', lastSeen: '2023-03-14' },
-  { id: 6, name: 'Unknown', type: 'Bird', status: 'Found', lastSeen: '2023-03-13' }
-])
-
-// Fetch data from API when component mounts
 onMounted(async () => {
   try {
-    // Uncomment and implement these functions when you have an API
-    // const lostAnimals = await fetchRecentLostAnimals()
-    // const foundAnimals = await fetchRecentFoundAnimals()
-    // recentLostAnimals.value = lostAnimals
-    // recentFoundAnimals.value = foundAnimals
+    const { data: lostData, error: lostError } = await supabase
+      .from('animals')
+      .select('*')
+      .eq('status', 'Lost')
+      .order('created_at', { ascending: false })
+      .limit(3)
+
+    if (lostError) throw lostError
+    recentLostAnimals.value = lostData
+
+    const { data: foundData, error: foundError } = await supabase
+      .from('animals')
+      .select('*')
+      .eq('status', 'Found')
+      .order('created_at', { ascending: false })
+      .limit(3)
+
+    if (foundError) throw foundError
+    recentFoundAnimals.value = foundData
   } catch (error) {
     console.error('Error fetching recent animals:', error)
   }
 })
-
-// Example API fetch functions (implement these when you have an API)
-// async function fetchRecentLostAnimals() {
-//   const response = await fetch('/api/lost-animals?limit=3')
-//   return response.json()
-// }
-
-// async function fetchRecentFoundAnimals() {
-//   const response = await fetch('/api/found-animals?limit=3')
-//   return response.json()
-// }
 </script>

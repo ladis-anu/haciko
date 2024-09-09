@@ -1,0 +1,58 @@
+<template>
+  <div class="space-y-8">
+    <h2 class="text-2xl font-bold text-amber-950">Review Your Report</h2>
+
+    <div v-for="(value, key) in formData" :key="key" class="border-b border-amber-200 pb-4">
+      <h3 class="text-lg font-semibold text-amber-950 capitalize">{{ key.replace(/([A-Z])/g, ' $1').trim() }}</h3>
+      <p class="text-amber-900">{{ value || 'Not provided' }}</p>
+    </div>
+
+    <div class="flex justify-between">
+      <button @click="editForm" class="py-2 px-4 border border-amber-600 rounded-md text-amber-600 hover:bg-amber-50">
+        Edit
+      </button>
+      <button @click="confirmSubmission" class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700">
+        Confirm Submission
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { defineProps, defineEmits } from 'vue'
+
+const props = defineProps<{
+  formData: {
+    eventType: string
+    animalType: string
+    breed: string
+    name: string
+    gender: string
+    color: string
+    age: number | null
+    size: string
+    date: string
+    region: string
+    district: string
+    city: string
+    street: string
+    zip: string
+    fullName: string
+    email: string
+    phone: string
+  }
+}>()
+
+const emit = defineEmits<{
+  (e: 'confirm'): void
+  (e: 'edit'): void
+}>()
+
+function confirmSubmission() {
+  emit('confirm')
+}
+
+function editForm() {
+  emit('edit')
+}
+</script>

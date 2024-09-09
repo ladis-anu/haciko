@@ -5,13 +5,13 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import ReportForm from '~/components/ReportForm.vue'
 
 const route = useRoute()
-const reportType = ref<'lost' | 'found'>('lost')
+const reportType = ref('lost')
 
 onMounted(() => {
   reportType.value = route.query.type === 'found' ? 'found' : 'lost'
