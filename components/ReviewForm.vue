@@ -20,38 +20,13 @@
 
 <script setup lang="ts">
 import { defineProps, defineEmits } from 'vue'
-
-const props = defineProps<{
-  formData: {
-    eventType: string
-    animalType: string
-    breed: string
-    name: string
-    gender: string
-    color: string
-    age: number | null
-    size: string
-    date: string
-    region: string
-    district: string
-    city: string
-    street: string
-    zip: string
-    fullName: string
-    email: string
-    phone: string
-  }
-}>()
-
-const emit = defineEmits<{
-  (e: 'confirm'): void
-  (e: 'edit'): void
-}>()
-
+const props = defineProps({
+  formData: Object
+})
+const emit = defineEmits(['confirm', 'edit'])
 function confirmSubmission() {
   emit('confirm')
 }
-
 function editForm() {
   emit('edit')
 }
