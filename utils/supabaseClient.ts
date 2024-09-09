@@ -3,8 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 let supabase: ReturnType<typeof createClient> | null = null
 
 export function initSupabase(runtimeConfig: any) {
-  const supabaseUrl = runtimeConfig.public.SUPABASE_URL
-  const supabaseAnonKey = runtimeConfig.public.SUPABASE_KEY
+  const supabaseUrl = runtimeConfig.public.NUXT_PUBLIC_SUPABASE_URL
+  const supabaseAnonKey = runtimeConfig.public.NUXT_PUBLIC_SUPABASE_KEY
 
   if (!supabaseUrl || !supabaseAnonKey) {
     console.error('Supabase URL and Anon Key must be provided')
