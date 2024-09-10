@@ -1,21 +1,30 @@
 import { defineStore } from 'pinia';
+import { useSupabaseClient } from '#imports';
+
+interface User {
+  id: string
+  email: string
+  // Add other user properties as needed
+}
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    user: null as any | null,
+    user: null as User | null,
   }),
-  actions: {
-    async login(email: string, password: string) {
-      // Implement login logic here
-    },
-    async register(email: string, password: string) {
-      // Implement register logic here
-    },
-    async logout() {
-      // Implement logout logic here
-    },
-  },
   getters: {
     isLoggedIn: (state) => !!state.user,
+    username: (state) => state.user?.email?.split('@')[0] || '',
+  },
+  actions: {
+    async fetchUser() {
+      const supabase = useSupabaseClient();
+      const { data } = await supabase.auth.getUser();
+      this.user = data.user;
+    },
+    async logout() {
+      const supabase = useSupabaseClient();
+      await supabase.auth.signOut();
+      this.user = null;
+    },
   },
 });

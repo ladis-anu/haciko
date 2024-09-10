@@ -27,6 +27,13 @@ export default defineNuxtConfig({
       }
     },
   },
+  css: ['~/assets/css/tailwind.css'],
+  postcss: {
+    plugins: {
+      tailwindcss: {},
+      autoprefixer: {},
+    },
+  },
 });
 
 console.log("SUPABASE_URL:", process.env.NUXT_PUBLIC_SUPABASE_URL);

@@ -12,7 +12,7 @@
     </div>
 
     <!-- Animal Information -->
-    <div class="bg-tussock-200 p-8 rounded-lg space-y-6">
+    <div class="bg-white p-8 rounded-lg space-y-6">
       <h3 class="text-lg font-semibold text-amber-950">Animal Information</h3>
 
       <!-- Animal Type -->
@@ -90,7 +90,7 @@
     </div>
 
     <!-- Location Information -->
-    <div class="bg-tussock-200 p-8 rounded-lg space-y-6">
+    <div class="bg-white p-8 rounded-lg space-y-6">
       <h3 class="text-lg font-semibold text-amber-950">Place of {{ form.eventType === 'lost' ? 'Loss' : 'Finding' }}</h3>
       
       <div class="space-y-2">
@@ -120,7 +120,7 @@
     </div>
 
     <!-- Contact Information -->
-    <div class="bg-tussock-200 p-8 rounded-lg space-y-6">
+    <div class="bg-white p-8 rounded-lg space-y-6">
       <h3 class="text-lg font-semibold text-amber-950">{{ form.eventType === 'lost' ? 'Owner' : 'Finder' }} Information</h3>
       
       <div class="space-y-2">
