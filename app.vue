@@ -1,7 +1,9 @@
 <template>
-  <NuxtLayout>
-    <NuxtPage />
-  </NuxtLayout>
+  <div id="app-wrapper">
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -21,3 +23,21 @@ const recentAnimals: Animal[] = [
   // Add more mock data as needed
 ];
 </script>
+
+<style>
+:root {
+  --header-height: 64px; /* Adjust this value to match your header's actual height */
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+#__nuxt, #app-wrapper {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+</style>

@@ -29,25 +29,23 @@ import { useRuntimeConfig } from '#imports'
 const supabase = useSupabaseClient()
 
 interface AnimalData {
-  status: 'lost' | 'found'; // Ensure this matches the ReportForm
-  eventType: 'lost' | 'found'; // Added eventType for consistency
-  animalType: string; // Ensure this exists
+  eventType: 'lost' | 'found';
+  animalType: string;
   breed: string;
   name: string;
   gender: string;
   color: string;
   age: number | null;
   size: string;
-  date: string; // Changed from last_seen to date
+  date: string;
   region: string;
   district: string;
   city: string;
   street: string;
   zip: string;
-  fullName: string; // Changed from owner_name
-  email: string; // Changed from owner_email
-  phone: string; // Changed from owner_phone
-  description: string;
+  fullName: string;
+  email: string;
+  phone: string;
 }
 
 const props = defineProps<{
@@ -83,12 +81,35 @@ async function confirmSubmission() {
     console.log('Submitting data:', JSON.stringify(localFormData, null, 2)); // Log the data being submitted
     const { data, error: supabaseError } = await supabase
     .from('animal_reports')
-    .insert([localFormData]); // Wrap in an array
+    .insert([
+      {
+        name: localFormData.name,
+        type: localFormData.animalType,
+        status: localFormData.eventType,
+        last_seen: localFormData.date,
+        breed: localFormData.breed,
+        gender: localFormData.gender,
+        color: localFormData.color,
+        age: localFormData.age,
+        size: localFormData.size,
+        region: localFormData.region,
+        district: localFormData.district,
+        city: localFormData.city,
+        street: localFormData.street,
+        zip: localFormData.zip,
+        owner_name: localFormData.fullName,
+        owner_email: localFormData.email,
+        owner_phone: localFormData.phone
+      }
+    ]); // Wrap in an array
 
     if (supabaseError) {
-      console.error('Supabase error:', supabaseError); // Log the full error object
-      throw new Error(supabaseError.message || 'Unknown Supabase error');
+      console.error('Supabase error:', supabaseError);
+      const errorMessage = supabaseError.message || 
+        (supabaseError.details ? JSON.stringify(supabaseError.details) : 'Unknown Supabase error');
+      throw new Error(`Supabase error: ${errorMessage}`);
     }
+    console.log('Sending to Supabase:', JSON.stringify(localFormData, null, 2));
 
     if (!data) {
       throw new Error('No data returned from Supabase');
@@ -107,6 +128,6 @@ async function confirmSubmission() {
 }
 
 function editForm() {
-  emit('edit', localFormData)
+  emit('edit', { ...localFormData }) // Pass a copy of localFormData
 }
 </script>
