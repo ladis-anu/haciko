@@ -1,42 +1,45 @@
 <template>
-  <div id="app-wrapper">
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
+  <div id="app-wrapper" class="flex flex-col min-h-screen bg-tussock-50">
+    <MainNavigation />
+    <main class="flex-grow">
+      <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <NuxtPage />
+      </div>
+    </main>
+    <footer class="bg-tussock-800 border-t border-tussock-700">
+      <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center text-sm text-tussock-200">
+        Pet Finder ©{{ new Date().getFullYear() }} Created by Your Team
+      </div>
+    </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-interface Animal {
-  id: number;
-  name: string;
-  type: string;
-  status: 'Lost' | 'Found';
-  lastSeen: string;
-}
+import { onMounted } from 'vue'
+import { useAuthStore } from '~/stores/auth'
 
-// Mock data for recent animals (replace with actual data fetching logic)
-const recentAnimals: Animal[] = [
-  { id: 1, name: 'Max', type: 'Dog', status: 'Lost', lastSeen: '2024-03-15' },
-  { id: 2, name: 'Whiskers', type: 'Cat', status: 'Found', lastSeen: '2024-03-14' },
-  { id: 3, name: 'Buddy', type: 'Dog', status: 'Lost', lastSeen: '2024-03-13' },
-  // Add more mock data as needed
-];
+const authStore = useAuthStore()
+
+onMounted(async () => {
+  await authStore.fetchUser()
+})
 </script>
 
 <style>
-:root {
-  --header-height: 64px; /* Adjust this value to match your header's actual height */
-}
-
 html, body {
   height: 100%;
   margin: 0;
   padding: 0;
 }
 
-#__nuxt, #app-wrapper {
+#__nuxt {
   min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+#app-wrapper {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }

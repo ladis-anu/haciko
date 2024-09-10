@@ -16,24 +16,26 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { useSupabaseClient, useRouter } from '#imports'
+import { useAuthStore } from '~/stores/auth'
 
 const email = ref('')
 const password = ref('')
 const errorMessage = ref('')
 const supabase = useSupabaseClient()
 const router = useRouter()
+const authStore = useAuthStore()
 
 const login = async () => {
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithPassword({
       email: email.value,
       password: password.value,
     })
     if (error) throw error
-    console.log('Login successful', data)
+    await authStore.fetchUser()
     router.push('/')
   } catch (error) {
     console.error('Login failed:', error.message)
