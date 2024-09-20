@@ -8,14 +8,11 @@ export default defineNuxtConfig({
         redirectOptions: {
             login: '/login',
             callback: '/confirm',
-            exclude: ['/', '/register', '/lost', '/found', '/test'],
+            exclude: ['*'], // middleware will handle that ;)
         },
     },
     runtimeConfig: {
-        public: {
-            SUPABASE_URL: process.env.SUPABASE_URL,
-            SUPABASE_KEY: process.env.SUPABASE_KEY,
-        },
+        public: {},
     },
     build: {
         extend(config, { isDev, isClient }) {
