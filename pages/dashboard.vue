@@ -20,25 +20,17 @@ import { useSupabaseClient, useRoute } from '#imports';
 import AnimalCard from '~/components/AnimalCard.vue';
 
 const supabase = useSupabaseClient();
+const { userMeta, isLoggedIn } = useUser();
 const route = useRoute();
+
 const userAnimals = ref([]);
+
 const loading = ref(true);
 const error = ref(null);
 
 async function fetchUserAnimals() {
     try {
-        const {
-            data: { user },
-            error: userError,
-        } = await supabase.auth.getUser();
-        if (userError) throw userError;
-
-        if (!user) {
-            error.value = 'You must be logged in to view your dashboard';
-            return;
-        }
-
-        const { data, error: fetchError } = await supabase.from('animals').select('*').eq('user_id', user.id);
+        const { data, error: fetchError } = await supabase.from('animals').select('*').eq('user_id', userMeta.id);
 
         if (fetchError) throw fetchError;
         userAnimals.value = data || [];
