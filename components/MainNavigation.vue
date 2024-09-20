@@ -27,6 +27,8 @@ const supabase = useSupabaseClient();
 const { isLoggedIn, userMeta } = useUser();
 const router = useRouter();
 
+console.log(isLoggedIn.value, 'isLoggedIn');
+
 const logout = async () => {
     await supabase.auth.signOut();
     router.push('/');
