@@ -8,13 +8,13 @@ export default defineNuxtConfig({
         redirectOptions: {
             login: '/login',
             callback: '/confirm',
-            exclude: ['/', '/register', '/lost', '/found'],
+            exclude: ['/', '/register', '/lost', '/found', '/test'],
         },
     },
     runtimeConfig: {
         public: {
-            SUPABASE_URL: process.env.NUXT_PUBLIC_SUPABASE_URL,
-            SUPABASE_KEY: process.env.NUXT_PUBLIC_SUPABASE_KEY,
+            SUPABASE_URL: process.env.SUPABASE_URL,
+            SUPABASE_KEY: process.env.SUPABASE_KEY,
         },
     },
     build: {
