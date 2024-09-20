@@ -8,8 +8,8 @@
                     <NuxtLink to="/lost" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">Lost Animals</NuxtLink>
                     <NuxtLink to="/found" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">Found Animals</NuxtLink>
                     <NuxtLink to="/report" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">Report</NuxtLink>
-                    <template v-if="session">
-                        <NuxtLink :to="`/dashboard`" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">USER LOGGED</NuxtLink>
+                    <template v-if="isLoggedIn">
+                        <NuxtLink :to="`/dashboard`" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">{{ userMeta.email }}</NuxtLink>
                         <button @click="logout" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">Logout</button>
                     </template>
                     <template v-else>
@@ -24,7 +24,7 @@
 
 <script setup lang="ts">
 const supabase = useSupabaseClient();
-const session = useSupabaseSession();
+const { isLoggedIn, userMeta } = useUser();
 const router = useRouter();
 
 const logout = async () => {
