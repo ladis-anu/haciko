@@ -6,7 +6,8 @@ export function useBreeds() {
     const breeds: Ref<AnimalBreed[]> = ref([]);
 
     async function fetchBreeds() {
-        const { data } = await useAsyncData('breeds', () => $fetch('/api/breeds'));
+        const { data, error } = await useFetch('/api/breed');
+        if (error.value) throw error.value;
         breeds.value = data.value as AnimalBreed[];
     }
 

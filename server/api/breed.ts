@@ -6,8 +6,7 @@ import type { AnimalType } from '~/types/AnimalType';
 export default defineEventHandler(async event => {
     try {
         const client = await serverSupabaseClient(event);
-
-        const { data, error } = await client.from('breeds').select('id, name, animal_type');
+        const { data, error } = await client.from('breed').select('id, name, animal_type');
 
         if (error) {
             throw error;
