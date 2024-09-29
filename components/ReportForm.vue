@@ -143,7 +143,7 @@
 </template>
 
 <script setup lang="ts">
-import type { EventType, AnimalGender, AnimalSize, AnimalType } from '@/types';
+import type { EventType, AnimalGender, AnimalSize, AnimalTypeFormField } from '@/types';
 import { ref, computed } from 'vue';
 
 // SVG icons as components
@@ -201,7 +201,7 @@ const eventTypes: EventType[] = [
     { name: 'Found', value: 'found' },
 ];
 
-const animalTypes: AnimalType[] = [
+const animalTypes: AnimalTypeFormField[] = [
     { name: 'Dog', value: 'dog', icon: '/path/to/dog-icon.svg' },
     { name: 'Cat', value: 'cat', icon: '/path/to/cat-icon.svg' },
     { name: 'Bird', value: 'bird', icon: '/path/to/bird-icon.svg' },
