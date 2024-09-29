@@ -16,7 +16,7 @@ export default defineEventHandler(async event => {
         const breeds: AnimalBreed[] = data.map(breed => ({
             id: breed.id,
             name: breed.name,
-            animal_type: breed.animal_type as AnimalType,
+            animal_type: <AnimalType>breed.animal_type /*as AnimalType*/,
         }));
 
         return breeds;
