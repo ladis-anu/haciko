@@ -7,7 +7,7 @@ const supabase = useSupabaseClient();
 const session = useSupabaseSession();
 const user = useSupabaseUser();
 
-const { data, error } = await supabase.from('animals').select('*');
+const { data, error } = await supabase.from('animals').select('*').limit(4);
 
 console.log(session, 'session');
 console.log(user, 'user');

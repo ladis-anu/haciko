@@ -28,6 +28,10 @@ function handleMoveToReview(formData) {
     isReview.value = true;
 }
 
+function editForm() {
+    isReview.value = false;
+}
+
 async function confirmSubmission() {
     const supabase = getSupabase();
     try {
@@ -44,9 +48,5 @@ async function confirmSubmission() {
         console.error('Error submitting report:', error);
         // Show error message to the user
     }
-}
-
-function editForm() {
-    isReview.value = false;
 }
 </script>
