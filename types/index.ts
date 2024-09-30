@@ -4,3 +4,6 @@ export type { AnimalTypeFormField } from './AnimalTypeFormField';
 export type { EventType } from './EventType';
 export type { AnimalGender } from './AnimalGender';
 export type { AnimalSize } from './AnimalSize';
+export type { Region } from './Region';
+export type { District } from './District';
+export type { AnimalBreed } from './AnimalBreed';

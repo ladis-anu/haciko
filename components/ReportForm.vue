@@ -20,9 +20,8 @@
                 <label class="block text-sm font-medium text-amber-950">Animal Type</label>
                 <div class="flex gap-4">
                     <label v-for="option in animalTypes" :key="option.value" class="relative">
-                        <input type="radio" :value="option.value" v-model="form.animalType" class="sr-only" @change="form.breed = ''" />
+                        <input type="radio" :value="option.value" v-model="form.animalType" class="sr-only" @change="form.breed = null" />
                         <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200" :class="form.animalType === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
-                            <component :is="option.icon" class="w-12 h-12" :class="form.animalType === option.value ? 'text-amber-600' : 'text-gray-500'" />
                             <span class="mt-2 text-sm" :class="form.animalType === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
                         </div>
                     </label>
@@ -32,10 +31,10 @@
             <!-- Breed -->
             <div v-if="form.animalType" class="space-y-2">
                 <label for="breed" class="block text-sm font-medium text-amber-950">Breed</label>
-                <input v-model="form.breed" @input="searchBreed" list="breeds" id="breed" type="text" placeholder="Enter breed" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-                <datalist id="breeds">
-                    <option v-for="breed in filteredBreeds" :key="breed" :value="breed"></option>
-                </datalist>
+                <select v-if="true" v-model="form.breed" id="breed" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+                    <option v-for="breed in computedBreeds" :key="breed.id" :value="breed.id">{{ breed.name }}</option>
+                </select>
+                <input v-else type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" placeholder="No breeds available" disabled />
             </div>
 
             <!-- Name -->
@@ -94,12 +93,16 @@
 
             <div class="space-y-2">
                 <label for="region" class="block text-sm font-medium text-amber-950">Region</label>
-                <input v-model="form.region" id="region" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <select v-model="form.region" id="region" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+                    <option v-for="region in regionData" :key="region.id" :value="region.id">{{ region.name }}</option>
+                </select>
             </div>
 
             <div class="space-y-2">
                 <label for="district" class="block text-sm font-medium text-amber-950">District</label>
-                <input v-model="form.district" id="district" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <select v-model="form.district" id="district" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+                    <option v-for="district in computedDistricts" :key="district.id" :value="district.id">{{ district.name }}</option>
+                </select>
             </div>
 
             <div class="space-y-2">
@@ -143,34 +146,8 @@
 </template>
 
 <script setup lang="ts">
-import type { EventType, AnimalGender, AnimalSize, AnimalTypeFormField } from '@/types';
+import type { EventType, AnimalGender, AnimalSize, AnimalTypeFormField, Region, District, AnimalBreed } from '@/types';
 import { ref, computed } from 'vue';
-
-// SVG icons as components
-const DogIcon = {
-    template: `
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" />
-    </svg>
-  `,
-};
-
-const CatIcon = {
-    template: `
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" />
-    </svg>
-  `,
-};
-
-const BirdIcon = {
-    template: `
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-    </svg>
-  `,
-};
 
 const props = defineProps<{
     initialType?: 'lost' | 'found';
@@ -179,15 +156,15 @@ const props = defineProps<{
 const form = ref({
     eventType: props.initialType || 'lost',
     animalType: '',
-    breed: '',
+    breed: null as number | null,
     name: '',
     gender: '',
     color: '',
     age: null as number | null,
     size: '',
     date: '',
-    region: '',
-    district: '',
+    region: null as number | null,
+    district: null as number | null,
     city: '',
     street: '',
     zip: '',
@@ -205,11 +182,13 @@ const animalTypes: AnimalTypeFormField[] = [
     { name: 'Dog', value: 'dog', icon: '/path/to/dog-icon.svg' },
     { name: 'Cat', value: 'cat', icon: '/path/to/cat-icon.svg' },
     { name: 'Bird', value: 'bird', icon: '/path/to/bird-icon.svg' },
+    { name: 'Other', value: 'other', icon: '/path/to/other-icon.svg' },
 ];
 
 const genders: AnimalGender[] = [
     { name: 'Male', value: 'male' },
     { name: 'Female', value: 'female' },
+    { name: 'Unknown', value: 'unknown' },
 ];
 
 const sizes: AnimalSize[] = [
@@ -219,42 +198,40 @@ const sizes: AnimalSize[] = [
     { name: 'Large', value: 'large' },
 ];
 
-// thinking about
-const commonColors = ['Black', 'White', 'Brown', 'Gray', 'Orange', 'Cream', 'Tan', 'Golden', 'Red', 'Blue', 'Silver'];
+const { data: regionData } = await useFetch<Region[]>('/api/region');
+const { data: districtData } = await useFetch<District[]>('/api/district');
+const { data: breedData } = await useFetch<AnimalBreed[]>('/api/breed');
 
-// thinking about ...
-const breeds = {
-    dog: ['Labrador Retriever', 'German Shepherd', 'Golden Retriever', 'French Bulldog', 'Bulldog', 'Poodle', 'Beagle', 'Rottweiler', 'Pointer', 'Dachshund'],
-    cat: ['Siamese', 'Persian', 'Maine Coon', 'Ragdoll', 'Bengal', 'Abyssinian', 'Birman', 'Oriental Shorthair', 'Sphynx', 'Devon Rex'],
-    bird: ['Canary', 'Budgerigar', 'Cockatiel', 'Lovebird', 'Finch', 'Parrotlet', 'Conure', 'African Grey Parrot', 'Cockatoo', 'Macaw'],
-};
+console.log(breedData);
 
-const filteredBreeds = computed(() => {
+const computedBreeds = computed(() => {
     if (!form.value.animalType) return [];
-    return breeds[form.value.animalType as keyof typeof breeds] || [];
+    return breedData.value?.filter(breed => breed.animal_type === form.value.animalType) || [];
 });
 
-function searchBreed(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const query = input.value.toLowerCase();
-    const animalType = form.value.animalType as keyof typeof breeds;
-    const breedList = breeds[animalType] || [];
-    filteredBreeds.value = breedList.filter(breed => breed.toLowerCase().includes(query));
-}
+const computedDistricts = computed(() => {
+    if (!form.value.region) return [];
+    const districts = districtData.value?.filter(district => district.region_id === form.value.region) || [];
+
+    if (districts.length === 1) {
+        form.value.district = districts[0].id;
+    }
+
+    return districts.map(district => ({ id: district.id, name: district.name }));
+});
+
+// thinking about
+const commonColors = ['Black', 'White', 'Brown', 'Gray', 'Orange', 'Cream', 'Tan', 'Golden', 'Red', 'Blue', 'Silver'];
 
 const emit = defineEmits<{
     (e: 'moveToReview', formData: typeof form.value): void;
 }>();
 
 function onSubmit() {
-    // Validate form data before moving to review
     if (validateForm()) {
-        // Move to the review step
         emit('moveToReview', { ...form.value });
     } else {
-        // Show error message or handle invalid form
         console.error('Form validation failed');
-        // You might want to use a toast or notification system here
     }
 }
 

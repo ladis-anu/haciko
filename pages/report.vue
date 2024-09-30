@@ -1,7 +1,7 @@
 <template>
     <div class="max-w-2xl mx-auto">
-        <h1 class="text-3xl font-bold mb-6 text-amber-950">{{ reportType === 'lost' ? 'Report a Lost Pet' : 'Report a Found Pet' }}</h1>
-        <ReportForm v-if="!isReview" :initialType="reportType" @moveToReview="handleMoveToReview" />
+        <h1 class="text-3xl font-bold mb-6 text-amber-950">{{ eventType === 'lost' ? 'Report a Lost Pet' : 'Report a Found Pet' }}</h1>
+        <ReportForm v-if="!isReview" :initialType="eventType" @moveToReview="handleMoveToReview" />
         <ReviewForm v-else :formData="reviewData" @confirm="confirmSubmission" @edit="editForm" />
     </div>
 </template>
@@ -15,12 +15,12 @@ import ReviewForm from '~/components/ReviewForm.vue';
 const route = useRoute();
 const router = useRouter();
 
-const reportType = ref('lost');
+const eventType = ref('lost');
 const isReview = ref(false);
 const reviewData = ref(null);
 
 onMounted(() => {
-    reportType.value = route.query.type === 'found' ? 'found' : 'lost';
+    eventType.value = route.query.type === 'found' ? 'found' : 'lost';
 });
 
 function handleMoveToReview(formData) {
