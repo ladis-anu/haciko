@@ -57,10 +57,7 @@
             <!-- Color -->
             <div class="space-y-2">
                 <label for="color" class="block text-sm font-medium text-amber-950">Color</label>
-                <input v-model="form.color" id="color" type="text" list="colors" placeholder="Select or enter color" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-                <datalist id="colors">
-                    <option v-for="color in commonColors" :key="color" :value="color"></option>
-                </datalist>
+                <input v-model="form.color" id="color" type="text" placeholder="Enter color" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
             </div>
 
             <!-- Age -->
@@ -202,8 +199,6 @@ const { data: regionData } = await useFetch<Region[]>('/api/region');
 const { data: districtData } = await useFetch<District[]>('/api/district');
 const { data: breedData } = await useFetch<AnimalBreed[]>('/api/breed');
 
-console.log(breedData);
-
 const computedBreeds = computed(() => {
     if (!form.value.animalType) return [];
     return breedData.value?.filter(breed => breed.animal_type === form.value.animalType) || [];
@@ -220,9 +215,6 @@ const computedDistricts = computed(() => {
     return districts.map(district => ({ id: district.id, name: district.name }));
 });
 
-// thinking about
-const commonColors = ['Black', 'White', 'Brown', 'Gray', 'Orange', 'Cream', 'Tan', 'Golden', 'Red', 'Blue', 'Silver'];
-
 const emit = defineEmits<{
     (e: 'moveToReview', formData: typeof form.value): void;
 }>();
@@ -236,8 +228,6 @@ function onSubmit() {
 }
 
 function validateForm() {
-    // Add your form validation logic here
-    // For example:
     if (!form.value.eventType || !form.value.animalType) {
         return false;
     }
