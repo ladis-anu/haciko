@@ -10,6 +10,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "@nuxtjs/i18n": "^8.5.5",
     "@nuxtjs/supabase": "^1.4.0",
     "@pinia/nuxt": "^0.5.4",
     "@supabase/supabase-js": "^2.45.3",
@@ -19,6 +20,7 @@
     "clsx": "^2.1.1",
     "lucide-vue-next": "^0.439.0",
     "nuxt": "^3.13.0",
+    "nuxt-svgo": "^4.0.6",
     "pinia": "^2.2.2",
     "tailwind-merge": "^2.5.2",
     "vue": "^3.3.4",

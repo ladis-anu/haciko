@@ -1,41 +1,50 @@
 import { defineNuxtConfig } from 'nuxt/config';
 
 export default defineNuxtConfig({
-  modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase'],
+    modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n'],
 
-  supabase: {
-      url: process.env.NUXT_PUBLIC_SUPABASE_URL,
-      key: process.env.NUXT_PUBLIC_SUPABASE_KEY,
-      redirectOptions: {
-          login: '/login',
-          callback: '/confirm',
-          exclude: ['*'], // middleware will handle that ;)
-      },
-  },
+    svgo: {
+        autoImportPath: './assets/svg/',
+    },
 
-  runtimeConfig: {
-      public: {},
-  },
+    i18n: {
+        vueI18n: './locale/i18n.config.ts',
+        defaultLocale: 'cs',
+    },
 
-  build: {
-      extend(config, { isDev, isClient }) {
-          // Extend only webpack config for client-bundle
-          if (isClient) {
-              if (!config.resolve) config.resolve = {};
-              if (!config.resolve.alias) config.resolve.alias = {};
-              config.resolve.alias['vue$'] = 'vue/dist/vue.esm-bundler.js';
-          }
-      },
-  },
+    supabase: {
+        url: process.env.NUXT_PUBLIC_SUPABASE_URL,
+        key: process.env.NUXT_PUBLIC_SUPABASE_KEY,
+        redirectOptions: {
+            login: '/login',
+            callback: '/confirm',
+            exclude: ['*'], // middleware will handle that ;)
+        },
+    },
 
-  css: ['~/assets/css/tailwind.css'],
+    runtimeConfig: {
+        public: {},
+    },
 
-  postcss: {
-      plugins: {
-          tailwindcss: {},
-          autoprefixer: {},
-      },
-  },
+    build: {
+        extend(config, { isDev, isClient }) {
+            // Extend only webpack config for client-bundle
+            if (isClient) {
+                if (!config.resolve) config.resolve = {};
+                if (!config.resolve.alias) config.resolve.alias = {};
+                config.resolve.alias['vue$'] = 'vue/dist/vue.esm-bundler.js';
+            }
+        },
+    },
 
-  compatibilityDate: '2024-09-29',
+    css: ['~/assets/css/tailwind.css'],
+
+    postcss: {
+        plugins: {
+            tailwindcss: {},
+            autoprefixer: {},
+        },
+    },
+
+    compatibilityDate: '2024-09-29',
 });
