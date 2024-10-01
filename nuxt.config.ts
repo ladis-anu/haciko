@@ -3,6 +3,13 @@ import { defineNuxtConfig } from 'nuxt/config';
 export default defineNuxtConfig({
     modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n'],
 
+    app: {
+        pageTransition: { name: 'page', mode: 'out-in' },
+        layoutTransition: { name: 'layout', mode: 'out-in' },
+    },
+
+    devtools: { enabled: true },
+
     svgo: {
         autoImportPath: './assets/svg/',
     },
