@@ -1,15 +1,8 @@
 <template>
-    <div id="app-wrapper" class="flex flex-col min-h-screen bg-tussock-50">
-        <MainNavigation />
-        <main class="flex-grow">
-            <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-                <NuxtPage />
-            </div>
-        </main>
-        <footer class="bg-tussock-800 border-t border-tussock-700">
-            <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center text-sm text-tussock-200">Pet Finder ©{{ new Date().getFullYear() }} Created by Your Team</div>
-        </footer>
-    </div>
+    <NuxtLoadingIndicator />
+    <NuxtLayout>
+        <NuxtPage />
+    </NuxtLayout>
 </template>
 
 <script setup lang="ts">
