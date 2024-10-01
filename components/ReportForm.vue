@@ -241,38 +241,6 @@ function validateForm() {
     if (!form.value.eventType || !form.value.animalType) {
         return false;
     }
-    // Add more validation as needed
     return true;
-}
-
-import { useSupabaseClient } from '#imports';
-import { useRouter } from '#imports';
-
-const supabase = useSupabaseClient();
-const router = useRouter();
-
-async function confirmSubmission() {
-    try {
-        if (!supabase) {
-            throw new Error('Supabase client is not initialized');
-        }
-
-        // Add the listing to Supabase table
-        const { data, error } = await supabase.from('animal_reports').insert([form.value]);
-
-        if (error) throw error;
-
-        // Show success message
-        // You might want to use a toast or notification system here
-        console.log('Report submitted successfully!');
-
-        // Redirect to user's dashboard or show the listing on the web
-        // This depends on your app's routing structure
-        await router.push('/dashboard');
-    } catch (error) {
-        console.error('Error submitting report:', error);
-        // Show error message to the user
-        // You might want to use a toast or notification system here
-    }
 }
 </script>

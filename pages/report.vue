@@ -9,8 +9,6 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import ReportForm from '~/components/ReportForm.vue';
-import ReviewForm from '~/components/ReviewForm.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -35,18 +33,16 @@ function editForm() {
 async function confirmSubmission() {
     const supabase = getSupabase();
     try {
-        // Add the listing to Supabase table
         const { data, error } = await supabase.from('animal_reports').insert([reviewData.value]);
 
-        if (error) throw error;
+        if (error) {
+            throw error;
+        }
 
-        console.log('Report submitted successfully!');
-
-        // Redirect to user's dashboard or show the listing on the web
-        router.push('/dashboard');
+        console.log('Report submitted successfully!', data);
+        navigateTo('/dashboard');
     } catch (error) {
         console.error('Error submitting report:', error);
-        // Show error message to the user
     }
 }
 </script>
