@@ -5,7 +5,7 @@
             <label class="block text-sm font-medium text-amber-950">Event Type</label>
             <div class="flex gap-4">
                 <label v-for="option in eventTypes" :key="option.value" class="inline-flex items-center">
-                    <input type="radio" :value="option.value" v-model="form.eventType" class="form-radio h-5 w-5 text-amber-600" />
+                    <input type="radio" :value="option.value" v-model="form.event_type" class="form-radio h-5 w-5 text-amber-600" />
                     <span class="ml-2 text-amber-900">{{ option.name }}</span>
                 </label>
             </div>
@@ -20,18 +20,18 @@
                 <label class="block text-sm font-medium text-amber-950">Animal Type</label>
                 <div class="flex gap-4">
                     <label v-for="option in animalTypes" :key="option.value" class="relative">
-                        <input type="radio" :value="option.value" v-model="form.animalType" class="sr-only" @change="form.breed = null" />
-                        <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200" :class="form.animalType === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
-                            <span class="mt-2 text-sm" :class="form.animalType === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
+                        <input type="radio" :value="option.value" v-model="form.animal_type" class="sr-only" @change="form.breed = null" />
+                        <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200" :class="form.animal_type === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
+                            <span class="mt-2 text-sm" :class="form.animal_type === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
                         </div>
                     </label>
                 </div>
             </div>
 
             <!-- Breed -->
-            <div v-if="form.animalType" class="space-y-2">
+            <div v-show="form.animal_type" class="space-y-2">
                 <label for="breed" class="block text-sm font-medium text-amber-950">Breed</label>
-                <select v-if="true" v-model="form.breed" id="breed" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+                <select v-if="true" v-model="form.breed_id" id="breed" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
                     <option v-for="breed in computedBreeds" :key="breed.id" :value="breed.id">{{ breed.name }}</option>
                 </select>
                 <input v-else type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" placeholder="No breeds available" disabled />
@@ -79,25 +79,25 @@
 
             <!-- Date of Loss/Finding -->
             <div class="space-y-2">
-                <label for="date" class="block text-sm font-medium text-amber-950">Date of {{ form.eventType === 'lost' ? 'Loss' : 'Finding' }}</label>
-                <input v-model="form.date" id="date" type="date" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <label for="date" class="block text-sm font-medium text-amber-950">Date of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</label>
+                <input v-model="form.event_date" id="date" type="date" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
             </div>
         </div>
 
         <!-- Location Information -->
         <div class="bg-white p-8 rounded-lg space-y-6">
-            <h3 class="text-lg font-semibold text-amber-950">Place of {{ form.eventType === 'lost' ? 'Loss' : 'Finding' }}</h3>
+            <h3 class="text-lg font-semibold text-amber-950">Place of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</h3>
 
             <div class="space-y-2">
                 <label for="region" class="block text-sm font-medium text-amber-950">Region</label>
-                <select v-model="form.region" id="region" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+                <select v-model="form.region_id" id="region" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
                     <option v-for="region in regionData" :key="region.id" :value="region.id">{{ region.name }}</option>
                 </select>
             </div>
 
             <div class="space-y-2">
                 <label for="district" class="block text-sm font-medium text-amber-950">District</label>
-                <select v-model="form.district" id="district" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
+                <select v-model="form.district_id" id="district" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
                     <option v-for="district in computedDistricts" :key="district.id" :value="district.id">{{ district.name }}</option>
                 </select>
             </div>
@@ -120,11 +120,11 @@
 
         <!-- Contact Information -->
         <div class="bg-white p-8 rounded-lg space-y-6">
-            <h3 class="text-lg font-semibold text-amber-950">{{ form.eventType === 'lost' ? 'Owner' : 'Finder' }} Information</h3>
+            <h3 class="text-lg font-semibold text-amber-950">{{ form.event_type === 'lost' ? 'Owner' : 'Finder' }} Information</h3>
 
             <div class="space-y-2">
                 <label for="fullName" class="block text-sm font-medium text-amber-950">Full Name (Optional)</label>
-                <input v-model="form.fullName" id="fullName" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <input v-model="form.fullname" id="fullName" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
             </div>
 
             <div class="space-y-2">
@@ -151,21 +151,21 @@ const props = defineProps<{
 }>();
 
 const form = ref({
-    eventType: props.initialType || 'lost',
-    animalType: '',
+    event_type: props.initialType || 'lost',
+    animal_type: '',
     breed: null as number | null,
     name: '',
-    gender: '',
+    gender: null as string | null,
     color: '',
     age: null as number | null,
     size: '',
-    date: '',
-    region: null as number | null,
-    district: null as number | null,
+    event_date: '',
+    region_id: null as number | null,
+    district_id: null as number | null,
     city: '',
     street: '',
     zip: '',
-    fullName: '',
+    full_name: '',
     email: '',
     phone: '',
 });
@@ -200,16 +200,16 @@ const { data: districtData } = await useFetch<District[]>('/api/district');
 const { data: breedData } = await useFetch<AnimalBreed[]>('/api/breed');
 
 const computedBreeds = computed(() => {
-    if (!form.value.animalType) return [];
-    return breedData.value?.filter(breed => breed.animal_type === form.value.animalType) || [];
+    if (!form.value.animal_type) return [];
+    return breedData.value?.filter(breed => breed.animal_type === form.value.animal_type) || [];
 });
 
 const computedDistricts = computed(() => {
-    if (!form.value.region) return [];
-    const districts = districtData.value?.filter(district => district.region_id === form.value.region) || [];
+    if (!form.value.region_id) return [];
+    const districts = districtData.value?.filter(district => district.region_id === form.value.region_id) || [];
 
     if (districts.length === 1) {
-        form.value.district = districts[0].id;
+        form.value.district_id = districts[0].id;
     }
 
     return districts.map(district => ({ id: district.id, name: district.name }));
@@ -228,7 +228,7 @@ function onSubmit() {
 }
 
 function validateForm() {
-    if (!form.value.eventType || !form.value.animalType) {
+    if (!form.value.event_type || !form.value.animal_type) {
         return false;
     }
     return true;

@@ -9,7 +9,7 @@
 
         <div class="flex justify-between">
             <button @click="editForm" class="py-2 px-4 border border-amber-600 rounded-md text-amber-600 hover:bg-amber-50">Edit</button>
-            <button @click="confirmSubmission" class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700">Confirm Submission</button>
+            <button @click="submitForm" class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700">Confirm Submission</button>
         </div>
 
         <p v-if="error" class="text-red-600">{{ error }}</p>
@@ -19,6 +19,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
 import { useSupabaseClient } from '#imports';
+import type { AnimalFormData } from '@/types/AnimalFormData';
 
 // Update the supabase client initialization
 const supabase = useSupabaseClient();
@@ -26,79 +27,29 @@ const supabase = useSupabaseClient();
 // TODO: AnimalFormData
 
 const props = defineProps<{
-    formData: AnimalData; // Ensure this matches the updated AnimalData
+    formData: AnimalFormData; // Ensure this matches the updated AnimalData
 }>();
 
 const emit = defineEmits<{
-    (e: 'confirm'): void;
-    (e: 'edit', formData: AnimalData): void;
+    (e: 'confirm', formData: AnimalFormData): void;
+    (e: 'edit', formData: AnimalFormData): void;
 }>();
 
 const error = ref('');
 
 // Create a reactive copy of the form data
-const localFormData = reactive<AnimalData>({ ...props.formData });
+const localFormData = reactive<AnimalFormData>({ ...props.formData });
 
 function formatKey(key: string): string {
     return key.replace(/([A-Z])/g, ' $1').trim();
 }
 
-async function confirmSubmission() {
-    error.value = '';
-
-    if (!supabase) {
-        error.value = 'Unable to connect to the database. Please try again later.';
-        return;
-    }
-
-    try {
-        console.log('Submitting data:', JSON.stringify(localFormData, null, 2)); // Log the data being submitted
-        const { data, error: supabaseError } = await supabase.from('animal').insert([
-            {
-                name: localFormData.name,
-                type: localFormData.animalType,
-                status: localFormData.eventType,
-                last_seen: localFormData.date,
-                breed: localFormData.breed,
-                gender: localFormData.gender,
-                color: localFormData.color,
-                age: localFormData.age,
-                size: localFormData.size,
-                region: localFormData.region,
-                district: localFormData.district,
-                city: localFormData.city,
-                street: localFormData.street,
-                zip: localFormData.zip,
-                owner_name: localFormData.fullName,
-                owner_email: localFormData.email,
-                owner_phone: localFormData.phone,
-            },
-        ]); // Wrap in an array
-
-        if (supabaseError) {
-            console.error('Supabase error:', supabaseError);
-            const errorMessage = supabaseError.message || (supabaseError.details ? JSON.stringify(supabaseError.details) : 'Unknown Supabase error');
-            throw new Error(`Supabase error: ${errorMessage}`);
-        }
-        console.log('Sending to Supabase:', JSON.stringify(localFormData, null, 2));
-
-        if (!data) {
-            throw new Error('No data returned from Supabase');
-        }
-
-        console.log('Submission successful:', JSON.stringify(data, null, 2));
-        emit('confirm');
-    } catch (e: unknown) {
-        console.error('Error submitting form:', e);
-        if (e instanceof Error) {
-            error.value = e.message;
-        } else {
-            error.value = 'An unknown error occurred while submitting the form. Please try again.';
-        }
-    }
+function submitForm() {
+    console.log(localFormData);
+    emit('confirm', { ...localFormData });
 }
 
 function editForm() {
-    emit('edit', { ...localFormData }); // Pass a copy of localFormData
+    emit('edit', { ...localFormData });
 }
 </script>

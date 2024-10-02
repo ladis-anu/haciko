@@ -15,9 +15,9 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
 
     // Zpracování callback URL pro přihlášení
     if (to.path === '/confirm') {
-        const { error } = await auth.getSession();
+        const { error } = await auth.getUser();
         if (error) {
-            console.error('Chyba při získávání session:', error);
+            console.error('Chyba při získávání usera:', error);
             return navigateTo('/login');
         }
         // Úspěšné přihlášení, přesměruj na hlavní stránku

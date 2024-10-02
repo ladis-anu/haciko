@@ -2,7 +2,7 @@
     <header class="bg-tussock-800 text-tussock-50">
         <nav class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center">
-                <NuxtLink to="/" class="font-bold text-xl text-tussock-50">Pet Finder</NuxtLink>
+                <NuxtLink to="/" class="font-bold text-xl text-tussock-50">Haciko</NuxtLink>
                 <div class="flex items-center space-x-4">
                     <NuxtLink to="/" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">Home</NuxtLink>
                     <NuxtLink to="/lost" class="text-sm font-medium text-tussock-200 hover:text-tussock-50 transition duration-150">Lost Animals</NuxtLink>
@@ -25,10 +25,9 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 const { isLoggedIn, userMeta } = useUser();
-const router = useRouter();
 
 const logout = async () => {
     await supabase.auth.signOut();
-    router.push('/');
+    navigateTo('/');
 };
 </script>
