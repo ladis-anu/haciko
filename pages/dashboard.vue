@@ -30,10 +30,10 @@ const error = ref(null);
 
 async function fetchUserAnimals() {
     try {
-        const { data, error: fetchError } = await supabase.from('animals').select('*').eq('user_id', userMeta.id);
+        const { data: userAnimalsData, error: fetchError } = await supabase.from('animal').select('*').eq('user_id', userMeta.id);
 
         if (fetchError) throw fetchError;
-        userAnimals.value = data || [];
+        userAnimals.value = userAnimalsData || [];
     } catch (e) {
         console.error('Error fetching user animals:', e);
         error.value = 'Failed to load your reports. Please try again later.';

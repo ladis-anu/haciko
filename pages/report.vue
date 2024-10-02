@@ -11,7 +11,6 @@ import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 const route = useRoute();
-
 const eventType = ref('lost');
 const isReview = ref(false);
 const reviewData = ref(null);
@@ -33,8 +32,6 @@ function editForm(formData) {
 async function confirmSubmission(formData) {
     const supabase = useSupabaseClient();
     try {
-        // const { data, error } = await supabase.from('animal_reports').insert([reviewData.value]);
-
         console.log('Submitting data:', JSON.stringify(formData, null, 2)); // Log the data being submitted
         const { error: supabaseError } = await supabase.from('animal').insert([
             {
@@ -57,7 +54,7 @@ async function confirmSubmission(formData) {
                 email: formData.email,
                 phone: formData.phone,
             },
-        ]); // Wrap in an array
+        ]);
 
         if (supabaseError) {
             console.error('Supabase error:', supabaseError);

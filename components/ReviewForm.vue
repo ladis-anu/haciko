@@ -11,23 +11,14 @@
             <button @click="editForm" class="py-2 px-4 border border-amber-600 rounded-md text-amber-600 hover:bg-amber-50">Edit</button>
             <button @click="submitForm" class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700">Confirm Submission</button>
         </div>
-
-        <p v-if="error" class="text-red-600">{{ error }}</p>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
-import { useSupabaseClient } from '#imports';
 import type { AnimalFormData } from '@/types/AnimalFormData';
 
-// Update the supabase client initialization
-const supabase = useSupabaseClient();
-
-// TODO: AnimalFormData
-
 const props = defineProps<{
-    formData: AnimalFormData; // Ensure this matches the updated AnimalData
+    formData: AnimalFormData;
 }>();
 
 const emit = defineEmits<{
@@ -35,9 +26,6 @@ const emit = defineEmits<{
     (e: 'edit', formData: AnimalFormData): void;
 }>();
 
-const error = ref('');
-
-// Create a reactive copy of the form data
 const localFormData = reactive<AnimalFormData>({ ...props.formData });
 
 function formatKey(key: string): string {
@@ -46,10 +34,10 @@ function formatKey(key: string): string {
 
 function submitForm() {
     console.log(localFormData);
-    emit('confirm', { ...localFormData });
+    emit('confirm', localFormData);
 }
 
 function editForm() {
-    emit('edit', { ...localFormData });
+    emit('edit', localFormData);
 }
 </script>

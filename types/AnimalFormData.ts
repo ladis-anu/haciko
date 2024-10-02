@@ -1,21 +1,27 @@
 // TODO: need revision
 
 export interface AnimalFormData {
-    eventType: 'lost' | 'found';
+    event_type: 'lost' | 'found';
     animal_type: string;
-    breed_id: string;
+    breed_id?: number | null;
     name: string;
     gender: string;
     color: string;
-    age: number | null;
+    age?: number | null;
     size: string;
     event_date: string;
-    region_id: string;
-    district_id: string;
+    region_id: number;
+    district_id: number;
     city: string;
     street: string;
     zip: string;
     full_name: string;
     email: string;
     phone: string;
+}
+
+export interface AnimalDetail extends AnimalFormData {
+    status: string;
+    id: number;
+    last_seen: string;
 }

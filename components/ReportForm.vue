@@ -124,17 +124,17 @@
 
             <div class="space-y-2">
                 <label for="fullName" class="block text-sm font-medium text-amber-950">Full Name (Optional)</label>
-                <input v-model="form.fullname" id="fullName" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <input v-model="form.full_name" id="fullName" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
             </div>
 
             <div class="space-y-2">
                 <label for="email" class="block text-sm font-medium text-amber-950">Email</label>
-                <input v-model="form.email" id="email" type="email" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <input v-model="form.email" id="email" type="email" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
             </div>
 
             <div class="space-y-2">
                 <label for="phone" class="block text-sm font-medium text-amber-950">Phone</label>
-                <input v-model="form.phone" id="phone" type="tel" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <input v-model="form.phone" id="phone" type="tel" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
             </div>
         </div>
 
@@ -143,25 +143,25 @@
 </template>
 
 <script setup lang="ts">
-import type { EventType, AnimalGender, AnimalSize, AnimalTypeFormField, Region, District, AnimalBreed } from '@/types';
+import type { EventType, AnimalGender, AnimalSize, AnimalTypeFormField, Region, District, AnimalBreed, AnimalFormData } from '@/types';
 import { ref, computed } from 'vue';
 
 const props = defineProps<{
     initialType?: 'lost' | 'found';
 }>();
 
-const form = ref({
+const form = ref<AnimalFormData>({
     event_type: props.initialType || 'lost',
     animal_type: '',
-    breed: null as number | null,
+    breed_id: null,
     name: '',
-    gender: null as string | null,
+    gender: '',
     color: '',
-    age: null as number | null,
+    age: null,
     size: '',
     event_date: '',
-    region_id: null as number | null,
-    district_id: null as number | null,
+    region_id: 0,
+    district_id: 0,
     city: '',
     street: '',
     zip: '',
@@ -169,6 +169,8 @@ const form = ref({
     email: '',
     phone: '',
 });
+
+const requiredFields: string[] = ['event_type', 'animal_type', 'name', 'gender', 'color', 'size', 'event_date', 'city', 'street', 'zip', 'full_name', 'email', 'phone'];
 
 const eventTypes: EventType[] = [
     { name: 'Lost', value: 'lost' },
@@ -214,9 +216,8 @@ const computedDistricts = computed(() => {
 
     return districts.map(district => ({ id: district.id, name: district.name }));
 });
-
 const emit = defineEmits<{
-    (e: 'moveToReview', formData: typeof form.value): void;
+    (e: 'moveToReview', formData: AnimalFormData): void;
 }>();
 
 function onSubmit() {
@@ -227,10 +228,17 @@ function onSubmit() {
     }
 }
 
-function validateForm() {
-    if (!form.value.event_type || !form.value.animal_type) {
+function validateForm(): boolean {
+    const emptyFields = requiredFields.filter(field => {
+        const value = form.value[field as keyof AnimalFormData];
+        return value === null || value === undefined || value === '';
+    });
+
+    if (emptyFields.length > 0) {
+        alert(`Následující pole nejsou vyplněna: ${emptyFields.join(', ')}`);
         return false;
     }
+
     return true;
 }
 </script>
