@@ -8,6 +8,8 @@ export default defineNuxtConfig({
         layoutTransition: { name: 'layout', mode: 'out-in' },
     },
 
+    plugins: ['~/plugins/AnimalUtils.ts', '~/plugins/DateUtils.ts', '~/plugins/FileUtils.ts'],
+
     devtools: { enabled: true },
 
     svgo: {

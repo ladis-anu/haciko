@@ -18,10 +18,12 @@ export interface AnimalFormData {
     full_name: string;
     email: string;
     phone: string;
+    photo_file: File | null;
 }
 
 export interface AnimalDetail extends AnimalFormData {
     status: string;
     id: number;
     last_seen: string;
+    photo_url: string;
 }

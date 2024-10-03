@@ -1,14 +1,14 @@
 <template>
     <div class="max-w-2xl mx-auto">
         <h1 class="text-3xl font-bold mb-6 text-amber-950">{{ eventType === 'lost' ? 'Report a Lost Pet' : 'Report a Found Pet' }}</h1>
-        <ReportForm v-if="!isReview" :initialType="eventType" @moveToReview="handleMoveToReview" />
+        <ReportForm v-if="!isReview" :savedFormData="reviewData" :initialType="eventType" @moveToReview="handleMoveToReview" />
         <ReviewForm v-else :formData="reviewData" @confirm="confirmSubmission" @edit="editForm" />
     </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 
 const route = useRoute();
 const eventType = ref('lost');
@@ -25,14 +25,31 @@ function handleMoveToReview(formData) {
 }
 
 function editForm(formData) {
+    reviewData.value = formData;
     isReview.value = false;
-    console.log(formData);
 }
 
 async function confirmSubmission(formData) {
     const supabase = useSupabaseClient();
     try {
         console.log('Submitting data:', JSON.stringify(formData, null, 2)); // Log the data being submitted
+
+        let photoPath = null;
+        if (formData.photo_file instanceof File) {
+            const uniqueToken = crypto.randomUUID();
+            const { data: uploadData, error: uploadError } = await supabase.storage.from('photo').upload(uniqueToken, formData.photo_file);
+
+            if (uploadError) {
+                console.error('Error uploading photo:', uploadError);
+                throw new Error(`Error uploading photo: ${uploadError.message}`);
+            }
+
+            if (uploadData) {
+                const { data: urlData } = supabase.storage.from('photo').getPublicUrl(uploadData.path);
+                console.log('urlData', urlData);
+                photoPath = urlData.publicUrl;
+            }
+        }
         const { error: supabaseError } = await supabase.from('animal').insert([
             {
                 name: formData.name,
@@ -53,6 +70,7 @@ async function confirmSubmission(formData) {
                 full_name: formData.full_name,
                 email: formData.email,
                 phone: formData.phone,
+                photo_url: photoPath,
             },
         ]);
 
@@ -62,7 +80,7 @@ async function confirmSubmission(formData) {
             throw new Error(`Supabase error: ${errorMessage}`);
         }
 
-        navigateTo('/dashboard');
+        //navigateTo('/dashboard');
     } catch (error) {
         console.error('Error submitting report:', error);
         alert('Error submitting report look to dev console');

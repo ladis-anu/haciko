@@ -84,6 +84,13 @@
             </div>
         </div>
 
+        <!-- Photo Upload -->
+        <div class="bg-white p-8 rounded-lg space-y-2">
+            <label for="photo" class="block text-sm font-medium text-amber-950">Upload Photo</label>
+            <input type="file" id="photo" @change="onFileChange" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+            <img v-if="form.photo_file" :src="getPhotoUrl(form.photo_file)" alt="Uploaded Photo" class="w-full aspect-[2/1] object-cover rounded-lg mb-4" />
+        </div>
+
         <!-- Location Information -->
         <div class="bg-white p-8 rounded-lg space-y-6">
             <h3 class="text-lg font-semibold text-amber-950">Place of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</h3>
@@ -148,26 +155,28 @@ import { ref, computed } from 'vue';
 
 const props = defineProps<{
     initialType?: 'lost' | 'found';
+    savedFormData?: AnimalFormData;
 }>();
 
 const form = ref<AnimalFormData>({
     event_type: props.initialType || 'lost',
-    animal_type: '',
-    breed_id: null,
-    name: '',
-    gender: '',
-    color: '',
-    age: null,
-    size: '',
-    event_date: '',
-    region_id: 0,
-    district_id: 0,
-    city: '',
-    street: '',
-    zip: '',
-    full_name: '',
-    email: '',
-    phone: '',
+    animal_type: props.savedFormData?.animal_type || '',
+    breed_id: props.savedFormData?.breed_id || null,
+    name: props.savedFormData?.name || '',
+    gender: props.savedFormData?.gender || '',
+    color: props.savedFormData?.color || '',
+    age: props.savedFormData?.age || null,
+    size: props.savedFormData?.size || '',
+    event_date: props.savedFormData?.event_date || '',
+    region_id: props.savedFormData?.region_id || 0,
+    district_id: props.savedFormData?.district_id || 0,
+    city: props.savedFormData?.city || '',
+    street: props.savedFormData?.street || '',
+    zip: props.savedFormData?.zip || '',
+    full_name: props.savedFormData?.full_name || '',
+    email: props.savedFormData?.email || '',
+    phone: props.savedFormData?.phone || '',
+    photo_file: props.savedFormData?.photo_file || null,
 });
 
 const requiredFields: string[] = ['event_type', 'animal_type', 'name', 'gender', 'color', 'size', 'event_date', 'city', 'street', 'zip', 'full_name', 'email', 'phone'];
@@ -240,5 +249,17 @@ function validateForm(): boolean {
     }
 
     return true;
+}
+
+function onFileChange(event: Event) {
+    const target = event.target as HTMLInputElement;
+    if (target.files && target.files.length > 0) {
+        const file = target.files[0];
+        form.value.photo_file = file;
+    }
+}
+
+function getPhotoUrl(file: File): string {
+    return file ? URL.createObjectURL(file) : '';
 }
 </script>
