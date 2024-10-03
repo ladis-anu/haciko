@@ -1,8 +1,8 @@
 <template>
     <h1 class="text-4xl font-bold">FROG SADNDBOX 🐸</h1>
 
-    <SvgoDog :fontControlled="false" class="w-10 h-10 text-green-500" /> <br />
-    <SvgoSharkTest class="w-10 h-10 text-blue-500" /> <br />
+    <SvgoDog :fontControlled="false" class="w-20 h-20 text-green-500" /> <br />
+    <SvgoSharkTest class="w-20 h-20 text-blue-500" /> <br />
     <div class="bg-orange-500 w-10 h-10"></div>
     <hr />
 
