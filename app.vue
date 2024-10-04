@@ -19,6 +19,10 @@ body {
     padding: 0;
 }
 
+body {
+    overflow-y: scroll;
+}
+
 #__nuxt {
     min-height: 100%;
     display: flex;

@@ -6,7 +6,6 @@
             <p><strong>Type:</strong> {{ animal.animal_type }}</p>
             <p><strong>Status:</strong> {{ animal.event_type }}</p>
             <p><strong>Last Seen:</strong> {{ $dateUtils.formatDate(animal.last_seen) }}</p>
-            <!-- Add more details as needed -->
         </div>
         <div class="mt-4">
             <button :class="['px-4 py-2 rounded text-white text-sm font-medium', animal.status === 'Lost' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-green-600 hover:bg-green-700']" @click="handleAction">
@@ -40,7 +39,7 @@ onMounted(async () => {
     const { data, error } = await supabase.from('animal').select('*').eq('id', route.params.id).single();
 
     if (error) {
-        console.error('Error fetching animal:', error);
+        throw createError({ statusCode: 404, statusMessage: 'Animal not found', fatal: true });
     } else {
         animal.value = data;
     }
