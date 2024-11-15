@@ -11,6 +11,10 @@ export default defineNuxtConfig({
     },
     */
 
+    nitro: {
+        moduleSideEffects: ['punycode']
+    },
+
     plugins: ['~/plugins/AnimalUtils.ts', '~/plugins/DateUtils.ts', '~/plugins/FileUtils.ts'],
 
     devtools: { enabled: true },
