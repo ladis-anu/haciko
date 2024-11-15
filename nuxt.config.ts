@@ -15,6 +15,14 @@ export default defineNuxtConfig({
         moduleSideEffects: ['punycode']
     },
 
+    hooks: {
+        'builder:watch': (event, path) => {
+            if (process.env.NODE_ENV !== 'production') {
+                process.env.NODE_NO_WARNINGS = '1';
+            }
+        }
+    },
+
     plugins: ['~/plugins/AnimalUtils.ts', '~/plugins/DateUtils.ts', '~/plugins/FileUtils.ts'],
 
     devtools: { enabled: true },
