@@ -9,6 +9,7 @@
                     <span class="ml-2 text-amber-900">{{ option.name }}</span>
                 </label>
             </div>
+            <p v-if="errors.event_type" class="text-sm text-rose-600">{{ errors.event_type }}</p>
         </div>
 
         <!-- Animal Information -->
@@ -35,12 +36,14 @@
                     <option v-for="breed in computedBreeds" :key="breed.id" :value="breed.id">{{ breed.name }}</option>
                 </select>
                 <input v-else type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" placeholder="No breeds available" disabled />
+                <div v-if="!computedBreeds.length" class="text-red-500 text-sm mt-1">Please select an animal type to view available breeds.</div>
             </div>
 
             <!-- Name -->
             <div class="space-y-2">
                 <label for="name" class="block text-sm font-medium text-amber-950">Name (Optional)</label>
                 <input v-model="form.name" id="name" type="text" placeholder="Enter animal's name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
+                <div v-if="!form.name && errors.name" class="text-red-500 text-sm mt-1">{{ errors.name }}</div>
             </div>
 
             <!-- Gender -->
@@ -150,8 +153,10 @@
 </template>
 
 <script setup lang="ts">
-import type { EventType, AnimalGender, AnimalSize, AnimalTypeFormField, Region, District, AnimalBreed, AnimalFormData } from '@/types';
-import { ref, computed } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import type { AnimalBreed, AnimalFormData, District, Region } from '@/types';
+import { ANIMAL_TYPES, EVENT_TYPES, GENDERS, SIZES } from '@/constants/formOptions';
+import { FORM_FIELD_LABELS } from '@/constants/formFieldLabels';
 
 const props = defineProps<{
     initialType?: 'lost' | 'found';
@@ -159,13 +164,13 @@ const props = defineProps<{
 }>();
 
 const form = ref<AnimalFormData>({
-    event_type: props.initialType || 'lost',
+    event_type: props.initialType || props.savedFormData?.event_type || 'lost',
     animal_type: props.savedFormData?.animal_type || '',
-    breed_id: props.savedFormData?.breed_id || null,
+    breed_id: props.savedFormData?.breed_id ?? null,
     name: props.savedFormData?.name || '',
     gender: props.savedFormData?.gender || '',
     color: props.savedFormData?.color || '',
-    age: props.savedFormData?.age || null,
+    age: props.savedFormData?.age ?? null,
     size: props.savedFormData?.size || '',
     event_date: props.savedFormData?.event_date || '',
     region_id: props.savedFormData?.region_id || 0,
@@ -179,32 +184,79 @@ const form = ref<AnimalFormData>({
     photo_file: props.savedFormData?.photo_file || null,
 });
 
-const requiredFields: string[] = ['event_type', 'animal_type', 'name', 'gender', 'color', 'size', 'event_date', 'city', 'street', 'zip', 'full_name', 'email', 'phone'];
+const errors = reactive<Partial<Record<keyof AnimalFormData, string>>>({});
 
-const eventTypes: EventType[] = [
-    { name: 'Lost', value: 'lost' },
-    { name: 'Found', value: 'found' },
+const eventTypes = EVENT_TYPES;
+const animalTypes = ANIMAL_TYPES;
+const genders = GENDERS;
+const sizes = SIZES;
+
+const numericSelectionFields: Array<keyof AnimalFormData> = ['region_id', 'district_id'];
+
+const isEmptyValue = (value: unknown, field: keyof AnimalFormData) => {
+    if (value === null || value === undefined) return true;
+
+    if (typeof value === 'string') {
+        return value.trim().length === 0;
+    }
+
+    if (typeof value === 'number') {
+        if (numericSelectionFields.includes(field)) {
+            return value === 0;
+        }
+
+        return Number.isNaN(value);
+    }
+
+    return false;
+};
+
+const requiredFields: (keyof AnimalFormData)[] = [
+    'event_type',
+    'animal_type',
+    'gender',
+    'color',
+    'size',
+    'event_date',
+    'region_id',
+    'district_id',
+    'city',
+    'street',
+    'zip',
+    'email',
+    'phone',
 ];
 
-const animalTypes: AnimalTypeFormField[] = [
-    { name: 'Dog', value: 'dog', icon: '/path/to/dog-icon.svg' },
-    { name: 'Cat', value: 'cat', icon: '/path/to/cat-icon.svg' },
-    { name: 'Bird', value: 'bird', icon: '/path/to/bird-icon.svg' },
-    { name: 'Other', value: 'other', icon: '/path/to/other-icon.svg' },
-];
+const clearError = (field: keyof AnimalFormData) => {
+    if (errors[field]) {
+        delete errors[field];
+    }
+};
 
-const genders: AnimalGender[] = [
-    { name: 'Male', value: 'male' },
-    { name: 'Female', value: 'female' },
-    { name: 'Unknown', value: 'unknown' },
-];
+requiredFields.forEach(field => {
+    watch(
+        () => form.value[field],
+        newValue => {
+            if (!isEmptyValue(newValue, field)) {
+                clearError(field);
+            }
+        },
+    );
+});
 
-const sizes: AnimalSize[] = [
-    { name: 'Tiny', value: 'tiny' },
-    { name: 'Small', value: 'small' },
-    { name: 'Medium', value: 'medium' },
-    { name: 'Large', value: 'large' },
-];
+watch(
+    () => form.value.animal_type,
+    () => {
+        form.value.breed_id = null;
+    },
+);
+
+watch(
+    () => form.value.region_id,
+    () => {
+        form.value.district_id = 0;
+    },
+);
 
 const { data: regionData } = await useFetch<Region[]>('/api/region');
 const { data: districtData } = await useFetch<District[]>('/api/district');
@@ -212,12 +264,12 @@ const { data: breedData } = await useFetch<AnimalBreed[]>('/api/breed');
 
 const computedBreeds = computed(() => {
     if (!form.value.animal_type) return [];
-    return breedData.value?.filter(breed => breed.animal_type === form.value.animal_type) || [];
+    return breedData.value?.filter(breed => breed.animal_type === form.value.animal_type) ?? [];
 });
 
 const computedDistricts = computed(() => {
     if (!form.value.region_id) return [];
-    const districts = districtData.value?.filter(district => district.region_id === form.value.region_id) || [];
+    const districts = districtData.value?.filter(district => district.region_id === form.value.region_id) ?? [];
 
     if (districts.length === 1) {
         form.value.district_id = districts[0].id;
@@ -225,41 +277,69 @@ const computedDistricts = computed(() => {
 
     return districts.map(district => ({ id: district.id, name: district.name }));
 });
+
 const emit = defineEmits<{
     (e: 'moveToReview', formData: AnimalFormData): void;
 }>();
 
-function onSubmit() {
+const photoPreview = ref<string | null>(null);
+
+const setPhotoPreview = (file: File | null) => {
+    if (process.server) return;
+
+    if (photoPreview.value) {
+        URL.revokeObjectURL(photoPreview.value);
+        photoPreview.value = null;
+    }
+
+    if (file) {
+        photoPreview.value = URL.createObjectURL(file);
+    }
+};
+
+watch(
+    () => form.value.photo_file,
+    newFile => {
+        if (newFile instanceof File) {
+            setPhotoPreview(newFile);
+        } else {
+            setPhotoPreview(null);
+        }
+    },
+    { immediate: true },
+);
+
+const onSubmit = () => {
     if (validateForm()) {
         emit('moveToReview', { ...form.value });
-    } else {
-        console.error('Form validation failed');
     }
-}
+};
 
-function validateForm(): boolean {
-    const emptyFields = requiredFields.filter(field => {
-        const value = form.value[field as keyof AnimalFormData];
-        return value === null || value === undefined || value === '';
+const validateForm = () => {
+    Object.keys(errors).forEach(key => {
+        delete errors[key as keyof AnimalFormData];
     });
 
-    if (emptyFields.length > 0) {
-        alert(`Následující pole nejsou vyplněna: ${emptyFields.join(', ')}`);
-        return false;
-    }
+    let isValid = true;
 
-    return true;
-}
+    requiredFields.forEach(field => {
+        if (isEmptyValue(form.value[field], field)) {
+            errors[field] = `${FORM_FIELD_LABELS[field]} is required.`;
+            isValid = false;
+        }
+    });
 
-function onFileChange(event: Event) {
+    return isValid;
+};
+
+const onFileChange = (event: Event) => {
     const target = event.target as HTMLInputElement;
-    if (target.files && target.files.length > 0) {
-        const file = target.files[0];
-        form.value.photo_file = file;
-    }
-}
+    const file = target.files?.[0] ?? null;
 
-function getPhotoUrl(file: File): string {
-    return file ? URL.createObjectURL(file) : '';
-}
+    form.value.photo_file = file;
+};
+
+onBeforeUnmount(() => {
+    setPhotoPreview(null);
+});
 </script>
