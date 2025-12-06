@@ -285,7 +285,7 @@ const emit = defineEmits<{
 const photoPreview = ref<string | null>(null);
 
 const setPhotoPreview = (file: File | null) => {
-    if (process.server) return;
+    if (import.meta.server) return;
 
     if (photoPreview.value) {
         URL.revokeObjectURL(photoPreview.value);

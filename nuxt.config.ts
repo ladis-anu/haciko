@@ -17,7 +17,7 @@ export default defineNuxtConfig({
 
     hooks: {
         'builder:watch': (event, path) => {
-            if (process.env.NODE_ENV !== 'production') {
+            if (import.meta.env?.MODE !== 'production') {
                 process.env.NODE_NO_WARNINGS = '1';
             }
         }
@@ -28,11 +28,11 @@ export default defineNuxtConfig({
     devtools: { enabled: true },
 
     svgo: {
-        autoImportPath: './assets/svg/',
+        autoImportPath: './app/assets/svg/',
     },
 
     i18n: {
-        vueI18n: './locale/i18n.config.ts',
+        vueI18n: './i18n/i18n.config.ts',
         defaultLocale: 'cs',
     },
 
@@ -50,17 +50,6 @@ export default defineNuxtConfig({
         public: {},
     },
 
-    build: {
-        extend(config, { isDev, isClient }) {
-            // Extend only webpack config for client-bundle
-            if (isClient) {
-                if (!config.resolve) config.resolve = {};
-                if (!config.resolve.alias) config.resolve.alias = {};
-                config.resolve.alias['vue$'] = 'vue/dist/vue.esm-bundler.js';
-            }
-        },
-    },
-
     css: ['~/assets/css/tailwind.css'],
 
     postcss: {
@@ -70,5 +59,6 @@ export default defineNuxtConfig({
         },
     },
 
-    compatibilityDate: '2024-09-29',
+    compatibilityDate: '2025-07-15',
 });
+
