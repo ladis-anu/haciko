@@ -18,32 +18,19 @@
             <pre>{{ animal }}</pre>
         </div>
     </div>
-    <div v-else-if="loading" class="text-center mt-8">Loading...</div>
+    <div v-else-if="status === 'pending'" class="text-center mt-8">Loading...</div>
     <div v-else class="text-center mt-8 text-red-600">Animal not found</div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
 const { $animalUtils, $dateUtils } = useNuxtApp();
-
 const route = useRoute();
 const supabase = useSupabaseClient();
 
-const animal = ref(null);
-const loading = ref(true);
-
-console.log(route.params);
-
-onMounted(async () => {
+const { data: animal, status, error } = await useAsyncData(`animal-${route.params.id}`, async () => {
     const { data, error } = await supabase.from('animal').select('*').eq('id', route.params.id).single();
-
-    if (error) {
-        throw createError({ statusCode: 404, statusMessage: 'Animal not found', fatal: true });
-    } else {
-        animal.value = data;
-    }
-    loading.value = false;
+    if (error) throw error;
+    return data;
 });
 
 function handleAction() {
@@ -51,3 +38,4 @@ function handleAction() {
     console.log(`${animal.value.status === 'Lost' ? 'Reporting found' : 'Claiming'} animal with ID: ${animal.value.id}`);
 }
 </script>
+
