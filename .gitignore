@@ -25,3 +25,5 @@ logs
 
 # VS Code configuration
 .vscode
+.gemini/
+gha-creds-*.json
