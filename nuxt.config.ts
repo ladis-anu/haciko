@@ -1,7 +1,7 @@
 import { defineNuxtConfig } from 'nuxt/config';
 
 export default defineNuxtConfig({
-    modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n'],
+    modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n', 'shadcn-nuxt'],
 
     /* Disable page and layout transitions */
     /*
@@ -59,6 +59,20 @@ export default defineNuxtConfig({
         },
     },
 
+    shadcn: {
+        /**
+         * Prefix for all the imported component.
+         * @default "Ui"
+         */
+        prefix: '',
+        /**
+         * Directory that the component lives in.
+         * Will respect the Nuxt aliases.
+         * @link https://nuxt.com/docs/api/nuxt-config#alias
+         * @default "@/components/ui"
+         */
+        componentDir: './app/components/ui'
+    },
+
     compatibilityDate: '2025-07-15',
 });
-
