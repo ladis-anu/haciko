@@ -6,33 +6,40 @@
             <NavigationMenu>
                 <NavigationMenuList>
                     <NavigationMenuItem v-for="link in navLinks" :key="link.to">
-                        <NuxtLink :to="link.to">
-                            <NavigationMenuLink :class="navigationMenuTriggerStyle()">
+                        <NavigationMenuLink as-child>
+                            <NuxtLink
+                                :to="link.to"
+                                :class="navigationMenuTriggerStyle()"
+                            >
                                 {{ link.label }}
-                            </NavigationMenuLink>
-                        </NuxtLink>
+                            </NuxtLink>
+                        </NavigationMenuLink>
                     </NavigationMenuItem>
                 </NavigationMenuList>
             </NavigationMenu>
 
             <div class="flex items-center gap-4">
                 <template v-if="isLoggedIn">
-                    <NuxtLink v-if="userEmail" to="/dashboard">
-                        <Button variant="ghost" class="truncate max-w-[160px]" :title="userEmail">
+                    <Button as-child v-if="userEmail" variant="ghost" class="truncate max-w-[160px]" :title="userEmail">
+                        <NuxtLink to="/dashboard">
                             {{ userEmail }}
-                        </Button>
-                    </NuxtLink>
+                        </NuxtLink>
+                    </Button>
                     <Button variant="ghost" :disabled="isLoggingOut" @click="logout">
                         {{ isLoggingOut ? 'Logging out…' : 'Logout' }}
                     </Button>
                 </template>
                 <template v-else>
-                    <NuxtLink to="/login">
-                        <Button variant="ghost">Login</Button>
-                    </NuxtLink>
-                    <NuxtLink to="/register">
-                        <Button>Register</Button>
-                    </NuxtLink>
+                    <Button as-child variant="ghost">
+                        <NuxtLink to="/login">
+                            Login
+                        </NuxtLink>
+                    </Button>
+                    <Button as-child>
+                        <NuxtLink to="/register">
+                            Register
+                        </NuxtLink>
+                    </Button>
                 </template>
             </div>
             <p v-if="logoutError" class="mt-2 text-sm text-rose-500">{{ logoutError }}</p>
