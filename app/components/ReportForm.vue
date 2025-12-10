@@ -2,153 +2,186 @@
     <form @submit.prevent="onSubmit" class="space-y-8 mb-16">
         <!-- Event Type -->
         <div class="space-y-2">
-            <label class="block text-sm font-medium text-amber-950">Event Type</label>
-            <div class="flex gap-4">
-                <label v-for="option in eventTypes" :key="option.value" class="inline-flex items-center">
-                    <input type="radio" :value="option.value" v-model="form.event_type" class="form-radio h-5 w-5 text-amber-600" />
-                    <span class="ml-2 text-amber-900">{{ option.name }}</span>
-                </label>
-            </div>
+            <Label class="text-amber-950">Event Type</Label>
+            <RadioGroup v-model="form.event_type" class="flex gap-4">
+                <div v-for="option in eventTypes" :key="option.value" class="flex items-center space-x-2">
+                    <RadioGroupItem :value="option.value" :id="`event-${option.value}`" />
+                    <Label :for="`event-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ option.name }}</Label>
+                </div>
+            </RadioGroup>
             <p v-if="errors.event_type" class="text-sm text-rose-600">{{ errors.event_type }}</p>
         </div>
 
         <!-- Animal Information -->
-        <div class="bg-white p-8 rounded-lg space-y-6">
-            <h3 class="text-lg font-semibold text-amber-950">Animal Information</h3>
+        <Card class="bg-white">
+            <CardHeader>
+                <CardTitle class="text-lg text-amber-950">Animal Information</CardTitle>
+            </CardHeader>
+            <CardContent class="space-y-6">
+                <!-- Animal Type -->
+                <div class="space-y-2">
+                    <Label class="text-amber-950">Animal Type</Label>
+                    <div class="flex gap-4">
+                        <label v-for="option in animalTypes" :key="option.value" class="relative">
+                            <input type="radio" :value="option.value" v-model="form.animal_type" class="sr-only" @change="form.breed = null" />
+                            <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200" :class="form.animal_type === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
+                                <span class="mt-2 text-sm" :class="form.animal_type === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
 
-            <!-- Animal Type -->
-            <div class="space-y-2">
-                <label class="block text-sm font-medium text-amber-950">Animal Type</label>
-                <div class="flex gap-4">
-                    <label v-for="option in animalTypes" :key="option.value" class="relative">
-                        <input type="radio" :value="option.value" v-model="form.animal_type" class="sr-only" @change="form.breed = null" />
-                        <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200" :class="form.animal_type === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
-                            <span class="mt-2 text-sm" :class="form.animal_type === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
+                <!-- Breed -->
+                <div v-show="form.animal_type" class="space-y-2">
+                    <Label for="breed" class="text-amber-950">Breed</Label>
+                    <Select v-model="form.breed_id">
+                        <SelectTrigger class="w-full">
+                            <SelectValue placeholder="Select a breed" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem v-for="breed in computedBreeds" :key="breed.id" :value="breed.id">
+                                {{ breed.name }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <div v-if="!computedBreeds.length" class="text-red-500 text-sm mt-1">Please select an animal type to view available breeds.</div>
+                </div>
+
+                <!-- Name -->
+                <div class="space-y-2">
+                    <Label for="name" class="text-amber-950">Name (Optional)</Label>
+                    <Input v-model="form.name" id="name" type="text" placeholder="Enter animal's name" />
+                    <div v-if="!form.name && errors.name" class="text-red-500 text-sm mt-1">{{ errors.name }}</div>
+                </div>
+
+                <!-- Gender -->
+                <div class="space-y-2">
+                    <Label class="text-amber-950">Gender</Label>
+                    <RadioGroup v-model="form.gender" class="flex gap-4">
+                        <div v-for="option in genders" :key="option.value" class="flex items-center space-x-2">
+                            <RadioGroupItem :value="option.value" :id="`gender-${option.value}`" />
+                            <Label :for="`gender-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ option.name }}</Label>
                         </div>
-                    </label>
+                    </RadioGroup>
                 </div>
-            </div>
 
-            <!-- Breed -->
-            <div v-show="form.animal_type" class="space-y-2">
-                <label for="breed" class="block text-sm font-medium text-amber-950">Breed</label>
-                <select v-if="true" v-model="form.breed_id" id="breed" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
-                    <option v-for="breed in computedBreeds" :key="breed.id" :value="breed.id">{{ breed.name }}</option>
-                </select>
-                <input v-else type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" placeholder="No breeds available" disabled />
-                <div v-if="!computedBreeds.length" class="text-red-500 text-sm mt-1">Please select an animal type to view available breeds.</div>
-            </div>
-
-            <!-- Name -->
-            <div class="space-y-2">
-                <label for="name" class="block text-sm font-medium text-amber-950">Name (Optional)</label>
-                <input v-model="form.name" id="name" type="text" placeholder="Enter animal's name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-                <div v-if="!form.name && errors.name" class="text-red-500 text-sm mt-1">{{ errors.name }}</div>
-            </div>
-
-            <!-- Gender -->
-            <div class="space-y-2">
-                <label class="block text-sm font-medium text-amber-950">Gender</label>
-                <div class="flex gap-4">
-                    <label v-for="option in genders" :key="option.value" class="inline-flex items-center">
-                        <input type="radio" :value="option.value" v-model="form.gender" class="form-radio h-5 w-5 text-amber-600" />
-                        <span class="ml-2 text-amber-900">{{ option.name }}</span>
-                    </label>
+                <!-- Color -->
+                <div class="space-y-2">
+                    <Label for="color" class="text-amber-950">Color</Label>
+                    <Input v-model="form.color" id="color" type="text" placeholder="Enter color" />
                 </div>
-            </div>
 
-            <!-- Color -->
-            <div class="space-y-2">
-                <label for="color" class="block text-sm font-medium text-amber-950">Color</label>
-                <input v-model="form.color" id="color" type="text" placeholder="Enter color" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
-
-            <!-- Age -->
-            <div class="space-y-2">
-                <label for="age" class="block text-sm font-medium text-amber-950">Age (Optional)</label>
-                <input v-model.number="form.age" id="age" type="number" min="0" placeholder="Enter age" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
-
-            <!-- Size -->
-            <div class="space-y-2">
-                <label class="block text-sm font-medium text-amber-950">Size</label>
-                <div class="flex gap-4">
-                    <label v-for="option in sizes" :key="option.value" class="inline-flex items-center">
-                        <input type="radio" :value="option.value" v-model="form.size" class="form-radio h-5 w-5 text-amber-600" />
-                        <span class="ml-2 text-amber-900">{{ option.name }}</span>
-                    </label>
+                <!-- Age -->
+                <div class="space-y-2">
+                    <Label for="age" class="text-amber-950">Age (Optional)</Label>
+                    <Input v-model.number="form.age" id="age" type="number" min="0" placeholder="Enter age" />
                 </div>
-            </div>
 
-            <!-- Date of Loss/Finding -->
-            <div class="space-y-2">
-                <label for="date" class="block text-sm font-medium text-amber-950">Date of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</label>
-                <input v-model="form.event_date" id="date" type="date" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
-        </div>
+                <!-- Size -->
+                <div class="space-y-2">
+                    <Label class="text-amber-950">Size</Label>
+                    <RadioGroup v-model="form.size" class="flex gap-4">
+                        <div v-for="option in sizes" :key="option.value" class="flex items-center space-x-2">
+                            <RadioGroupItem :value="option.value" :id="`size-${option.value}`" />
+                            <Label :for="`size-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ option.name }}</Label>
+                        </div>
+                    </RadioGroup>
+                </div>
+
+                <!-- Date of Loss/Finding -->
+                <div class="space-y-2">
+                    <Label for="date" class="text-amber-950">Date of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</Label>
+                    <Input v-model="form.event_date" id="date" type="date" />
+                </div>
+            </CardContent>
+        </Card>
 
         <!-- Photo Upload -->
-        <div class="bg-white p-8 rounded-lg space-y-2">
-            <label for="photo" class="block text-sm font-medium text-amber-950">Upload Photo</label>
-            <input type="file" id="photo" @change="onFileChange" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            <img v-if="form.photo_file" :src="getPhotoUrl(form.photo_file)" alt="Uploaded Photo" class="w-full aspect-[2/1] object-cover rounded-lg mb-4" />
-        </div>
+        <Card class="bg-white">
+            <CardHeader>
+                <CardTitle class="text-lg text-amber-950">Upload Photo</CardTitle>
+            </CardHeader>
+            <CardContent class="space-y-4">
+                <Input type="file" id="photo" @change="onFileChange" class="cursor-pointer" />
+                <img v-if="form.photo_file" :src="getPhotoUrl(form.photo_file)" alt="Uploaded Photo" class="w-full aspect-[2/1] object-cover rounded-lg" />
+            </CardContent>
+        </Card>
 
         <!-- Location Information -->
-        <div class="bg-white p-8 rounded-lg space-y-6">
-            <h3 class="text-lg font-semibold text-amber-950">Place of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</h3>
+        <Card class="bg-white">
+            <CardHeader>
+                <CardTitle class="text-lg text-amber-950">Place of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</CardTitle>
+            </CardHeader>
+            <CardContent class="space-y-6">
+                <div class="space-y-2">
+                    <Label for="region" class="text-amber-950">Region</Label>
+                    <Select v-model="form.region_id">
+                        <SelectTrigger class="w-full">
+                            <SelectValue placeholder="Select a region" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem v-for="region in regionData" :key="region.id" :value="region.id">
+                                {{ region.name }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
 
-            <div class="space-y-2">
-                <label for="region" class="block text-sm font-medium text-amber-950">Region</label>
-                <select v-model="form.region_id" id="region" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
-                    <option v-for="region in regionData" :key="region.id" :value="region.id">{{ region.name }}</option>
-                </select>
-            </div>
+                <div class="space-y-2">
+                    <Label for="district" class="text-amber-950">District</Label>
+                    <Select v-model="form.district_id">
+                        <SelectTrigger class="w-full">
+                            <SelectValue placeholder="Select a district" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem v-for="district in computedDistricts" :key="district.id" :value="district.id">
+                                {{ district.name }}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
 
-            <div class="space-y-2">
-                <label for="district" class="block text-sm font-medium text-amber-950">District</label>
-                <select v-model="form.district_id" id="district" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4">
-                    <option v-for="district in computedDistricts" :key="district.id" :value="district.id">{{ district.name }}</option>
-                </select>
-            </div>
+                <div class="space-y-2">
+                    <Label for="city" class="text-amber-950">City</Label>
+                    <Input v-model="form.city" id="city" type="text" />
+                </div>
 
-            <div class="space-y-2">
-                <label for="city" class="block text-sm font-medium text-amber-950">City</label>
-                <input v-model="form.city" id="city" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
+                <div class="space-y-2">
+                    <Label for="street" class="text-amber-950">Street and House Number</Label>
+                    <Input v-model="form.street" id="street" type="text" />
+                </div>
 
-            <div class="space-y-2">
-                <label for="street" class="block text-sm font-medium text-amber-950">Street and House Number</label>
-                <input v-model="form.street" id="street" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
-
-            <div class="space-y-2">
-                <label for="zip" class="block text-sm font-medium text-amber-950">ZIP</label>
-                <input v-model="form.zip" id="zip" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
-        </div>
+                <div class="space-y-2">
+                    <Label for="zip" class="text-amber-950">ZIP</Label>
+                    <Input v-model="form.zip" id="zip" type="text" />
+                </div>
+            </CardContent>
+        </Card>
 
         <!-- Contact Information -->
-        <div class="bg-white p-8 rounded-lg space-y-6">
-            <h3 class="text-lg font-semibold text-amber-950">{{ form.event_type === 'lost' ? 'Owner' : 'Finder' }} Information</h3>
+        <Card class="bg-white">
+            <CardHeader>
+                <CardTitle class="text-lg text-amber-950">{{ form.event_type === 'lost' ? 'Owner' : 'Finder' }} Information</CardTitle>
+            </CardHeader>
+            <CardContent class="space-y-6">
+                <div class="space-y-2">
+                    <Label for="fullName" class="text-amber-950">Full Name (Optional)</Label>
+                    <Input v-model="form.full_name" id="fullName" type="text" />
+                </div>
 
-            <div class="space-y-2">
-                <label for="fullName" class="block text-sm font-medium text-amber-950">Full Name (Optional)</label>
-                <input v-model="form.full_name" id="fullName" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
+                <div class="space-y-2">
+                    <Label for="email" class="text-amber-950">Email</Label>
+                    <Input v-model="form.email" id="email" type="email" />
+                </div>
 
-            <div class="space-y-2">
-                <label for="email" class="block text-sm font-medium text-amber-950">Email</label>
-                <input v-model="form.email" id="email" type="email" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
+                <div class="space-y-2">
+                    <Label for="phone" class="text-amber-950">Phone</Label>
+                    <Input v-model="form.phone" id="phone" type="tel" />
+                </div>
+            </CardContent>
+        </Card>
 
-            <div class="space-y-2">
-                <label for="phone" class="block text-sm font-medium text-amber-950">Phone</label>
-                <input v-model="form.phone" id="phone" type="tel" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 sm:text-sm py-3 px-4" />
-            </div>
-        </div>
-
-        <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-amber-950 hover:bg-amber-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500">Submit Report</button>
+        <Button type="submit" class="w-full bg-amber-950 hover:bg-amber-900">Submit Report</Button>
     </form>
 </template>
 
@@ -157,6 +190,12 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { AnimalBreed, AnimalFormData, District, Region } from '@/types';
 import { ANIMAL_TYPES, EVENT_TYPES, GENDERS, SIZES } from '@/constants/formOptions';
 import { FORM_FIELD_LABELS } from '@/constants/formFieldLabels';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const props = defineProps<{
     initialType?: 'lost' | 'found';
@@ -337,6 +376,10 @@ const onFileChange = (event: Event) => {
     const file = target.files?.[0] ?? null;
 
     form.value.photo_file = file;
+};
+
+const getPhotoUrl = (file: File) => {
+    return photoPreview.value || '';
 };
 
 onBeforeUnmount(() => {

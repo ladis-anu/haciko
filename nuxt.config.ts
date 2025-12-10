@@ -1,7 +1,22 @@
 import { defineNuxtConfig } from 'nuxt/config';
 
 export default defineNuxtConfig({
-    modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n'],
+    modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n', 'shadcn-nuxt'],
+
+    shadcn: {
+        prefix: '',
+        componentDir: './app/components/ui'
+    },
+
+    build: {
+        transpile: ['reka-ui', 'lucide-vue-next']
+    },
+
+    vite: {
+        optimizeDeps: {
+            include: ['reka-ui', 'lucide-vue-next', 'class-variance-authority', 'clsx', 'tailwind-merge'],
+        },
+    },
 
     /* Disable page and layout transitions */
     /*
