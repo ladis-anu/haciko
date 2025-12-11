@@ -9,12 +9,17 @@ export default defineNuxtConfig({
     },
 
     build: {
-        transpile: ['reka-ui', 'lucide-vue-next']
+        transpile: ['radix-vue', 'reka-ui', 'lucide-vue-next'],
     },
 
     vite: {
         optimizeDeps: {
-            include: ['reka-ui', 'lucide-vue-next', 'class-variance-authority', 'clsx', 'tailwind-merge'],
+            include: ['radix-vue', 'reka-ui', 'lucide-vue-next', 'class-variance-authority', 'clsx', 'tailwind-merge'],
+        },
+        build: {
+            commonjsOptions: {
+                transformMixedEsModules: true
+            }
         },
     },
 
