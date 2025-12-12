@@ -5,7 +5,7 @@ export default defineNuxtConfig({
 
     shadcn: {
         prefix: '',
-        componentDir: './app/components/ui'
+        componentDir: './app/components/ui',
     },
 
     build: {
@@ -14,12 +14,12 @@ export default defineNuxtConfig({
 
     vite: {
         optimizeDeps: {
-            include: ['radix-vue', 'reka-ui', 'lucide-vue-next', 'class-variance-authority', 'clsx', 'tailwind-merge'],
+            include: ['radix-vue', 'reka-ui', 'lucide-vue-next', 'class-variance-authority', 'clsx', 'tailwind-merge', '@supabase/supabase-js'],
         },
         build: {
             commonjsOptions: {
-                transformMixedEsModules: true
-            }
+                transformMixedEsModules: true,
+            },
         },
     },
 
@@ -32,7 +32,7 @@ export default defineNuxtConfig({
     */
 
     nitro: {
-        moduleSideEffects: ['punycode']
+        moduleSideEffects: ['punycode'],
     },
 
     hooks: {
@@ -40,7 +40,7 @@ export default defineNuxtConfig({
             if (import.meta.env?.MODE !== 'production') {
                 process.env.NODE_NO_WARNINGS = '1';
             }
-        }
+        },
     },
 
     plugins: ['~/plugins/AnimalUtils.ts', '~/plugins/DateUtils.ts', '~/plugins/FileUtils.ts'],
