@@ -1,7 +1,27 @@
 import { defineNuxtConfig } from 'nuxt/config';
 
 export default defineNuxtConfig({
-    modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n'],
+    modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n', 'shadcn-nuxt'],
+
+    shadcn: {
+        prefix: '',
+        componentDir: './app/components/ui',
+    },
+
+    build: {
+        transpile: ['radix-vue', 'reka-ui', 'lucide-vue-next'],
+    },
+
+    vite: {
+        optimizeDeps: {
+            include: ['radix-vue', 'reka-ui', 'lucide-vue-next', 'class-variance-authority', 'clsx', 'tailwind-merge', '@supabase/supabase-js'],
+        },
+        build: {
+            commonjsOptions: {
+                transformMixedEsModules: true,
+            },
+        },
+    },
 
     /* Disable page and layout transitions */
     /*
@@ -12,7 +32,7 @@ export default defineNuxtConfig({
     */
 
     nitro: {
-        moduleSideEffects: ['punycode']
+        moduleSideEffects: ['punycode'],
     },
 
     hooks: {
@@ -20,7 +40,7 @@ export default defineNuxtConfig({
             if (import.meta.env?.MODE !== 'production') {
                 process.env.NODE_NO_WARNINGS = '1';
             }
-        }
+        },
     },
 
     plugins: ['~/plugins/AnimalUtils.ts', '~/plugins/DateUtils.ts', '~/plugins/FileUtils.ts'],
@@ -61,4 +81,3 @@ export default defineNuxtConfig({
 
     compatibilityDate: '2025-07-15',
 });
-
