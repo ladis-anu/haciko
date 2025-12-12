@@ -23,7 +23,7 @@
                     <Label class="text-amber-950">Animal Type</Label>
                     <div class="flex gap-4">
                         <label v-for="option in animalTypes" :key="option.value" class="relative">
-                            <input type="radio" :value="option.value" v-model="form.animal_type" class="sr-only" @change="form.breed = null" />
+                            <input type="radio" :value="option.value" v-model="form.animal_type" class="sr-only" @change="form.breed_id = null" />
                             <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200" :class="form.animal_type === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
                                 <span class="mt-2 text-sm" :class="form.animal_type === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
                             </div>
@@ -32,7 +32,7 @@
                 </div>
 
                 <!-- Breed -->
-                <div v-show="form.animal_type" class="space-y-2">
+                <div v-if="form.animal_type && form.animal_type !== 'other'" class="space-y-2">
                     <Label for="breed" class="text-amber-950">Breed</Label>
                     <Select v-model="form.breed_id">
                         <SelectTrigger class="w-full">
@@ -45,6 +45,7 @@
                         </SelectContent>
                     </Select>
                     <div v-if="!computedBreeds.length" class="text-red-500 text-sm mt-1">Please select an animal type to view available breeds.</div>
+                    <p v-if="errors.breed_id" class="text-sm text-rose-600">{{ errors.breed_id }}</p>
                 </div>
 
                 <!-- Name -->
@@ -232,6 +233,8 @@ const sizes = SIZES;
 
 const numericSelectionFields: Array<keyof AnimalFormData> = ['region_id', 'district_id'];
 
+const requiresBreed = computed(() => Boolean(form.value.animal_type) && form.value.animal_type !== 'other');
+
 const isEmptyValue = (value: unknown, field: keyof AnimalFormData) => {
     if (value === null || value === undefined) return true;
 
@@ -287,6 +290,16 @@ watch(
     () => form.value.animal_type,
     () => {
         form.value.breed_id = null;
+        clearError('breed_id');
+    },
+);
+
+watch(
+    () => form.value.breed_id,
+    newValue => {
+        if (!isEmptyValue(newValue, 'breed_id')) {
+            clearError('breed_id');
+        }
     },
 );
 
@@ -302,7 +315,7 @@ const { data: districtData } = await useFetch<District[]>('/api/district');
 const { data: breedData } = await useFetch<AnimalBreed[]>('/api/breed');
 
 const computedBreeds = computed(() => {
-    if (!form.value.animal_type) return [];
+    if (!form.value.animal_type || form.value.animal_type === 'other') return [];
     return breedData.value?.filter(breed => breed.animal_type === form.value.animal_type) ?? [];
 });
 
@@ -367,6 +380,11 @@ const validateForm = () => {
             isValid = false;
         }
     });
+
+    if (requiresBreed.value && isEmptyValue(form.value.breed_id, 'breed_id')) {
+        errors.breed_id = `${FORM_FIELD_LABELS.breed_id} is required.`;
+        isValid = false;
+    }
 
     return isValid;
 };
