@@ -3,6 +3,13 @@ import { defineNuxtConfig } from 'nuxt/config';
 export default defineNuxtConfig({
     modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase', 'nuxt-svgo', '@nuxtjs/i18n', 'shadcn-nuxt'],
 
+    imports: {
+        dirs: ['composables'],
+        dirsScanOptions: {
+            types: false,
+        },
+    },
+
     shadcn: {
         prefix: '',
         componentDir: './app/components/ui',
@@ -52,8 +59,18 @@ export default defineNuxtConfig({
     },
 
     i18n: {
-        vueI18n: './i18n/i18n.config.ts',
+        vueI18n: './i18n.config.ts',
         defaultLocale: 'cs',
+        strategy: 'no_prefix',
+        locales: [
+            { code: 'cs', name: 'Čeština' },
+            { code: 'en', name: 'English' },
+        ],
+        detectBrowserLanguage: {
+            useCookie: true,
+            cookieKey: 'i18n_redirected',
+            fallbackLocale: 'cs',
+        },
     },
 
     supabase: {

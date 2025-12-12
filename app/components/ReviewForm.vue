@@ -1,15 +1,15 @@
 <template>
     <div class="space-y-8">
-        <h2 class="text-2xl font-bold text-amber-950">Review Your Report</h2>
+        <h2 class="text-2xl font-bold text-amber-950">{{ $t('form.review.title') }}</h2>
 
         <div v-for="[key, value] in Object.entries(localFormData)" :key="key" class="border-b border-amber-200 pb-4">
             <h3 class="text-lg font-semibold text-amber-950 capitalize">{{ formatKey(key) }}</h3>
-            <p class="text-amber-900">{{ value !== null ? value : 'Not provided' }}</p>
+            <p class="text-amber-900">{{ value !== null ? value : $t('common.notProvided') }}</p>
         </div>
 
         <div class="flex justify-between">
-            <button @click="editForm" class="py-2 px-4 border border-amber-600 rounded-md text-amber-600 hover:bg-amber-50">Edit</button>
-            <button @click="submitForm" class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700">Confirm Submission</button>
+            <button @click="editForm" class="py-2 px-4 border border-amber-600 rounded-md text-amber-600 hover:bg-amber-50">{{ $t('common.edit') }}</button>
+            <button @click="submitForm" class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700">{{ $t('form.review.confirm') }}</button>
         </div>
     </div>
 </template>

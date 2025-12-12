@@ -7,7 +7,7 @@
             </div>
         </main>
         <footer class="bg-secondary border-t">
-            <div class="container py-4 text-center text-sm text-muted-foreground">Pet Finder ©{{ new Date().getFullYear() }} Created by Your Team</div>
+            <div class="container py-4 text-center text-sm text-muted-foreground">{{ $t('footer.text', { year: new Date().getFullYear() }) }}</div>
         </footer>
     </div>
 </template>

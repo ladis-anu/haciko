@@ -19,6 +19,16 @@
             </NavigationMenu>
 
             <div class="flex items-center gap-4">
+                <Select :model-value="locale" @update:model-value="onLocaleChange">
+                    <SelectTrigger class="w-[140px]">
+                        <SelectValue :placeholder="$t('nav.language')" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem v-for="l in localeOptions" :key="l.code" :value="l.code">
+                            {{ l.name }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
                 <template v-if="isLoggedIn">
                     <Button as-child v-if="userEmail" variant="ghost" class="truncate max-w-[160px]" :title="userEmail">
                         <NuxtLink to="/dashboard">
@@ -26,18 +36,18 @@
                         </NuxtLink>
                     </Button>
                     <Button variant="ghost" :disabled="isLoggingOut" @click="logout">
-                        {{ isLoggingOut ? 'Logging out…' : 'Logout' }}
+                        {{ isLoggingOut ? $t('auth.loggingOut') : $t('auth.logout') }}
                     </Button>
                 </template>
                 <template v-else>
                     <Button as-child variant="ghost">
                         <NuxtLink to="/login">
-                            Login
+                            {{ $t('auth.login') }}
                         </NuxtLink>
                     </Button>
                     <Button as-child>
                         <NuxtLink to="/register">
-                            Register
+                            {{ $t('auth.register') }}
                         </NuxtLink>
                     </Button>
                 </template>
@@ -58,6 +68,7 @@ import {
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu'
 import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface NavLink {
     label: string;
@@ -67,12 +78,25 @@ interface NavLink {
 const supabase = useSupabaseClient();
 const { isLoggedIn, userMeta } = useUser();
 
-const navLinks: NavLink[] = [
-    { label: 'Home', to: '/' },
-    { label: 'Lost Animals', to: '/lost' },
-    { label: 'Found Animals', to: '/found' },
-    { label: 'Report', to: '/report' },
-];
+const { t, locale, locales, setLocale } = useI18n();
+
+const localeOptions = computed(() => {
+    const raw = (locales as unknown as { value?: unknown }).value ?? locales;
+    if (Array.isArray(raw)) return raw as Array<{ code: string; name: string }>;
+    return [];
+});
+
+const onLocaleChange = (value: unknown) => {
+    if (typeof value !== 'string') return;
+    void setLocale(value as 'cs' | 'en');
+};
+
+const navLinks = computed<NavLink[]>(() => [
+    { label: t('nav.home'), to: '/' },
+    { label: t('nav.lost'), to: '/lost' },
+    { label: t('nav.found'), to: '/found' },
+    { label: t('nav.report'), to: '/report' },
+]);
 
 const isLoggingOut = ref(false);
 const logoutError: Ref<string | null> = ref(null);
@@ -91,7 +115,7 @@ const logout = async () => {
         await navigateTo('/');
     } catch (error) {
         console.error('Failed to sign out', error);
-        logoutError.value = 'Failed to sign out. Please try again.';
+        logoutError.value = t('auth.logoutFailed');
     } finally {
         isLoggingOut.value = false;
     }

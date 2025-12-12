@@ -1,6 +1,6 @@
 <template>
     <div class="max-w-2xl mx-auto">
-        <h1 class="text-3xl font-bold mb-6 text-amber-950">{{ eventType === 'lost' ? 'Report a Lost Pet' : 'Report a Found Pet' }}</h1>
+        <h1 class="text-3xl font-bold mb-6 text-amber-950">{{ eventType === 'lost' ? $t('pages.report.titleLost') : $t('pages.report.titleFound') }}</h1>
         <ReportForm v-if="!isReview" :savedFormData="reviewData" :initialType="eventType" @moveToReview="handleMoveToReview" />
         <ReviewForm v-else :formData="reviewData" @confirm="confirmSubmission" @edit="editForm" />
     </div>
@@ -9,6 +9,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+
+const { t } = useI18n();
 
 const route = useRoute();
 const eventType = ref('lost');
@@ -83,7 +85,7 @@ async function confirmSubmission(formData) {
         //navigateTo('/dashboard');
     } catch (error) {
         console.error('Error submitting report:', error);
-        alert('Error submitting report look to dev console');
+        alert(t('pages.report.submitError'));
     }
 }
 </script>

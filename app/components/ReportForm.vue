@@ -2,11 +2,11 @@
     <form @submit.prevent="onSubmit" class="space-y-8 mb-16">
         <!-- Event Type -->
         <div class="space-y-2">
-            <Label class="text-amber-950">Event Type</Label>
+            <Label class="text-amber-950">{{ $t('form.report.eventType') }}</Label>
             <RadioGroup v-model="form.event_type" class="flex gap-4">
                 <div v-for="option in eventTypes" :key="option.value" class="flex items-center space-x-2">
                     <RadioGroupItem :value="option.value" :id="`event-${option.value}`" />
-                    <Label :for="`event-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ option.name }}</Label>
+                    <Label :for="`event-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ $t(`animal.events.${option.value}`) }}</Label>
                 </div>
             </RadioGroup>
             <p v-if="errors.event_type" class="text-sm text-rose-600">{{ errors.event_type }}</p>
@@ -15,17 +15,17 @@
         <!-- Animal Information -->
         <Card class="bg-white">
             <CardHeader>
-                <CardTitle class="text-lg text-amber-950">Animal Information</CardTitle>
+                <CardTitle class="text-lg text-amber-950">{{ $t('form.report.animalInfo') }}</CardTitle>
             </CardHeader>
             <CardContent class="space-y-6">
                 <!-- Animal Type -->
                 <div class="space-y-2">
-                    <Label class="text-amber-950">Animal Type</Label>
+                    <Label class="text-amber-950">{{ $t('form.report.animalType') }}</Label>
                     <div class="flex gap-4">
                         <label v-for="option in animalTypes" :key="option.value" class="relative">
                             <input type="radio" :value="option.value" v-model="form.animal_type" class="sr-only" @change="form.breed_id = null" />
                             <div class="w-24 h-24 flex flex-col items-center justify-center bg-white border-2 rounded-lg cursor-pointer transition-all duration-200" :class="form.animal_type === option.value ? 'border-amber-600 bg-white' : 'border-gray-300 hover:border-amber-400'">
-                                <span class="mt-2 text-sm" :class="form.animal_type === option.value ? 'text-amber-900' : 'text-gray-700'">{{ option.name }}</span>
+                                <span class="mt-2 text-sm" :class="form.animal_type === option.value ? 'text-amber-900' : 'text-gray-700'">{{ $t(`animal.types.${option.value}`) }}</span>
                             </div>
                         </label>
                     </div>
@@ -33,10 +33,10 @@
 
                 <!-- Breed -->
                 <div v-if="form.animal_type && form.animal_type !== 'other'" class="space-y-2">
-                    <Label for="breed" class="text-amber-950">Breed</Label>
+                    <Label for="breed" class="text-amber-950">{{ $t('form.report.breed') }}</Label>
                     <Select v-model="form.breed_id">
                         <SelectTrigger class="w-full">
-                            <SelectValue placeholder="Select a breed" />
+                            <SelectValue :placeholder="$t('form.report.selectBreed')" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem v-for="breed in computedBreeds" :key="breed.id" :value="breed.id">
@@ -44,54 +44,54 @@
                             </SelectItem>
                         </SelectContent>
                     </Select>
-                    <div v-if="!computedBreeds.length" class="text-red-500 text-sm mt-1">Please select an animal type to view available breeds.</div>
+                    <div v-if="!computedBreeds.length" class="text-red-500 text-sm mt-1">{{ $t('form.report.selectTypeForBreeds') }}</div>
                     <p v-if="errors.breed_id" class="text-sm text-rose-600">{{ errors.breed_id }}</p>
                 </div>
 
                 <!-- Name -->
                 <div class="space-y-2">
-                    <Label for="name" class="text-amber-950">Name (Optional)</Label>
-                    <Input v-model="form.name" id="name" type="text" placeholder="Enter animal's name" />
+                    <Label for="name" class="text-amber-950">{{ $t('form.report.nameOptional') }}</Label>
+                    <Input v-model="form.name" id="name" type="text" :placeholder="$t('form.report.namePlaceholder')" />
                     <div v-if="!form.name && errors.name" class="text-red-500 text-sm mt-1">{{ errors.name }}</div>
                 </div>
 
                 <!-- Gender -->
                 <div class="space-y-2">
-                    <Label class="text-amber-950">Gender</Label>
+                    <Label class="text-amber-950">{{ $t('form.report.gender') }}</Label>
                     <RadioGroup v-model="form.gender" class="flex gap-4">
                         <div v-for="option in genders" :key="option.value" class="flex items-center space-x-2">
                             <RadioGroupItem :value="option.value" :id="`gender-${option.value}`" />
-                            <Label :for="`gender-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ option.name }}</Label>
+                            <Label :for="`gender-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ $t(`animal.genders.${option.value}`) }}</Label>
                         </div>
                     </RadioGroup>
                 </div>
 
                 <!-- Color -->
                 <div class="space-y-2">
-                    <Label for="color" class="text-amber-950">Color</Label>
-                    <Input v-model="form.color" id="color" type="text" placeholder="Enter color" />
+                    <Label for="color" class="text-amber-950">{{ $t('form.report.color') }}</Label>
+                    <Input v-model="form.color" id="color" type="text" :placeholder="$t('form.report.colorPlaceholder')" />
                 </div>
 
                 <!-- Age -->
                 <div class="space-y-2">
-                    <Label for="age" class="text-amber-950">Age (Optional)</Label>
-                    <Input v-model.number="form.age" id="age" type="number" min="0" placeholder="Enter age" />
+                    <Label for="age" class="text-amber-950">{{ $t('form.report.ageOptional') }}</Label>
+                    <Input v-model.number="form.age" id="age" type="number" min="0" :placeholder="$t('form.report.agePlaceholder')" />
                 </div>
 
                 <!-- Size -->
                 <div class="space-y-2">
-                    <Label class="text-amber-950">Size</Label>
+                    <Label class="text-amber-950">{{ $t('form.report.size') }}</Label>
                     <RadioGroup v-model="form.size" class="flex gap-4">
                         <div v-for="option in sizes" :key="option.value" class="flex items-center space-x-2">
                             <RadioGroupItem :value="option.value" :id="`size-${option.value}`" />
-                            <Label :for="`size-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ option.name }}</Label>
+                            <Label :for="`size-${option.value}`" class="text-amber-900 font-normal cursor-pointer">{{ $t(`animal.sizes.${option.value}`) }}</Label>
                         </div>
                     </RadioGroup>
                 </div>
 
                 <!-- Date of Loss/Finding -->
                 <div class="space-y-2">
-                    <Label for="date" class="text-amber-950">Date of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</Label>
+                    <Label for="date" class="text-amber-950">{{ form.event_type === 'lost' ? $t('form.report.dateOfLoss') : $t('form.report.dateOfFinding') }}</Label>
                     <Input v-model="form.event_date" id="date" type="date" />
                 </div>
             </CardContent>
@@ -100,7 +100,7 @@
         <!-- Photo Upload -->
         <Card class="bg-white">
             <CardHeader>
-                <CardTitle class="text-lg text-amber-950">Upload Photo</CardTitle>
+                <CardTitle class="text-lg text-amber-950">{{ $t('form.report.uploadPhoto') }}</CardTitle>
             </CardHeader>
             <CardContent class="space-y-4">
                 <Input type="file" id="photo" @change="onFileChange" class="cursor-pointer" />
@@ -111,14 +111,14 @@
         <!-- Location Information -->
         <Card class="bg-white">
             <CardHeader>
-                <CardTitle class="text-lg text-amber-950">Place of {{ form.event_type === 'lost' ? 'Loss' : 'Finding' }}</CardTitle>
+                <CardTitle class="text-lg text-amber-950">{{ form.event_type === 'lost' ? $t('form.report.placeOfLoss') : $t('form.report.placeOfFinding') }}</CardTitle>
             </CardHeader>
             <CardContent class="space-y-6">
                 <div class="space-y-2">
-                    <Label for="region" class="text-amber-950">Region</Label>
+                    <Label for="region" class="text-amber-950">{{ $t('form.report.region') }}</Label>
                     <Select v-model="form.region_id">
                         <SelectTrigger class="w-full">
-                            <SelectValue placeholder="Select a region" />
+                            <SelectValue :placeholder="$t('form.report.selectRegion')" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem v-for="region in regionData" :key="region.id" :value="region.id">
@@ -129,10 +129,10 @@
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="district" class="text-amber-950">District</Label>
+                    <Label for="district" class="text-amber-950">{{ $t('form.report.district') }}</Label>
                     <Select v-model="form.district_id">
                         <SelectTrigger class="w-full">
-                            <SelectValue placeholder="Select a district" />
+                            <SelectValue :placeholder="$t('form.report.selectDistrict')" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem v-for="district in computedDistricts" :key="district.id" :value="district.id">
@@ -143,17 +143,17 @@
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="city" class="text-amber-950">City</Label>
+                    <Label for="city" class="text-amber-950">{{ $t('form.report.city') }}</Label>
                     <Input v-model="form.city" id="city" type="text" />
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="street" class="text-amber-950">Street and House Number</Label>
+                    <Label for="street" class="text-amber-950">{{ $t('form.report.street') }}</Label>
                     <Input v-model="form.street" id="street" type="text" />
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="zip" class="text-amber-950">ZIP</Label>
+                    <Label for="zip" class="text-amber-950">{{ $t('form.report.zip') }}</Label>
                     <Input v-model="form.zip" id="zip" type="text" />
                 </div>
             </CardContent>
@@ -162,41 +162,45 @@
         <!-- Contact Information -->
         <Card class="bg-white">
             <CardHeader>
-                <CardTitle class="text-lg text-amber-950">{{ form.event_type === 'lost' ? 'Owner' : 'Finder' }} Information</CardTitle>
+                <CardTitle class="text-lg text-amber-950">{{ form.event_type === 'lost' ? $t('form.report.contactInfoOwner') : $t('form.report.contactInfoFinder') }}</CardTitle>
             </CardHeader>
             <CardContent class="space-y-6">
                 <div class="space-y-2">
-                    <Label for="fullName" class="text-amber-950">Full Name (Optional)</Label>
+                    <Label for="fullName" class="text-amber-950">{{ $t('form.report.fullNameOptional') }}</Label>
                     <Input v-model="form.full_name" id="fullName" type="text" />
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="email" class="text-amber-950">Email</Label>
+                    <Label for="email" class="text-amber-950">{{ $t('form.report.email') }}</Label>
                     <Input v-model="form.email" id="email" type="email" />
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="phone" class="text-amber-950">Phone</Label>
+                    <Label for="phone" class="text-amber-950">{{ $t('form.report.phone') }}</Label>
                     <Input v-model="form.phone" id="phone" type="tel" />
                 </div>
             </CardContent>
         </Card>
 
-        <Button type="submit" class="w-full bg-amber-950 hover:bg-amber-900">Submit Report</Button>
+        <Button type="submit" class="w-full bg-amber-950 hover:bg-amber-900">{{ $t('form.report.submit') }}</Button>
     </form>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
-import type { AnimalBreed, AnimalFormData, District, Region } from '#shared/types';
+import type { AnimalBreed } from '#shared/types/AnimalBreed';
+import type { AnimalFormData } from '#shared/types/AnimalFormData';
+import type { District } from '#shared/types/District';
+import type { Region } from '#shared/types/Region';
 import { ANIMAL_TYPES, EVENT_TYPES, GENDERS, SIZES } from '@/constants/formOptions';
-import { FORM_FIELD_LABELS } from '@/constants/formFieldLabels';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+
+const { t } = useI18n();
 
 const props = defineProps<{
     initialType?: 'lost' | 'found';
@@ -376,13 +380,13 @@ const validateForm = () => {
 
     requiredFields.forEach(field => {
         if (isEmptyValue(form.value[field], field)) {
-            errors[field] = `${FORM_FIELD_LABELS[field]} is required.`;
+            errors[field] = t('validation.required', { field: t(`form.fields.${field}`) });
             isValid = false;
         }
     });
 
     if (requiresBreed.value && isEmptyValue(form.value.breed_id, 'breed_id')) {
-        errors.breed_id = `${FORM_FIELD_LABELS.breed_id} is required.`;
+        errors.breed_id = t('validation.required', { field: t('form.fields.breed_id') });
         isValid = false;
     }
 
