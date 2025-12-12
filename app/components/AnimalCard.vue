@@ -26,7 +26,7 @@
 <script setup lang="ts">
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button';
-import type { AnimalDetail } from '@/types';
+import type { AnimalDetail } from '#shared/types';
 const props = defineProps<{
     animal: AnimalDetail;
 }>();

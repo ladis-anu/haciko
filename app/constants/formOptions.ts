@@ -1,4 +1,4 @@
-import type { AnimalGender, AnimalSize, AnimalTypeFormField, EventType } from '@/types';
+import type { AnimalGender, AnimalSize, AnimalTypeFormField, EventType } from '#shared/types';
 
 export const EVENT_TYPES: EventType[] = [
     { name: 'Lost', value: 'lost' },

@@ -187,7 +187,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
-import type { AnimalBreed, AnimalFormData, District, Region } from '@/types';
+import type { AnimalBreed, AnimalFormData, District, Region } from '#shared/types';
 import { ANIMAL_TYPES, EVENT_TYPES, GENDERS, SIZES } from '@/constants/formOptions';
 import { FORM_FIELD_LABELS } from '@/constants/formFieldLabels';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import type { AnimalFormData } from '@/types/AnimalFormData';
+import type { AnimalFormData } from '#shared/types/AnimalFormData';
 
 const props = defineProps<{
     formData: AnimalFormData;

@@ -1,4 +1,4 @@
-import type { AnimalDetail } from '@/types/AnimalFormData';
+import type { AnimalDetail } from '#shared/types/AnimalFormData';
 
 class AnimalUtils {
     static animalPhoto(animal: AnimalDetail): string {
