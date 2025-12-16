@@ -1,9 +1,9 @@
 <template>
     <div>
-        <h1 class="text-3xl font-bold mb-6">Lost Animals</h1>
-        <div v-if="status === 'pending'" class="text-center">Loading...</div>
-        <div v-else-if="error" class="text-center text-red-600">Failed to load lost animals. Please try again later.</div>
-        <div v-else-if="!lostAnimals || lostAnimals.length === 0" class="text-center">No lost animals found.</div>
+        <h1 class="text-3xl font-bold mb-6">{{ $t('pages.lost.title') }}</h1>
+        <div v-if="status === 'pending'" class="text-center">{{ $t('common.loading') }}</div>
+        <div v-else-if="error" class="text-center text-red-600">{{ $t('pages.lost.loadFailed') }}</div>
+        <div v-else-if="!lostAnimals || lostAnimals.length === 0" class="text-center">{{ $t('pages.lost.empty') }}</div>
         <div v-else class="grid gap-4 md:grid-cols-3">
             <AnimalCard v-for="animal in lostAnimals" :key="animal.id" :animal="animal" />
         </div>

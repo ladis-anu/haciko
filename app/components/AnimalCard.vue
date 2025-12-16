@@ -8,7 +8,7 @@
         </CardHeader>
         <CardContent>
             <p class="text-gray-600 mb-2">{{ animal.animal_type }} - {{ animal.event_type }}</p>
-            <p class="text-sm text-gray-500 mb-2">Last seen: {{ $dateUtils.formatDate(animal.last_seen) }}</p>
+            <p class="text-sm text-gray-500 mb-2">{{ $t('animal.lastSeen') }}: {{ $dateUtils.formatDate(animal.last_seen) }}</p>
         </CardContent>
         <CardFooter class="flex justify-between items-center">
             <Button :class="actionButtonVariant" @click="handleAction">
@@ -16,7 +16,7 @@
             </Button>
             <Button as-child variant="outline">
                 <NuxtLink :to="`/animal/${animal.id}`">
-                    View Details
+                    {{ $t('animal.viewDetails') }}
                 </NuxtLink>
             </Button>
         </CardFooter>
@@ -26,12 +26,13 @@
 <script setup lang="ts">
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button';
-import type { AnimalDetail } from '@/types';
+import type { AnimalDetail } from '#shared/types/AnimalFormData';
 const props = defineProps<{
     animal: AnimalDetail;
 }>();
 
 const { $animalUtils, $dateUtils } = useNuxtApp();
+const { t } = useI18n();
 
 const isLost = computed(() => {
     const status = props.animal.status?.toLowerCase();
@@ -39,7 +40,7 @@ const isLost = computed(() => {
     return status === 'lost' || eventType === 'lost';
 });
 const actionButtonVariant = computed(() => (isLost.value ? 'bg-amber-600 hover:bg-amber-700' : 'bg-green-600 hover:bg-green-700'));
-const actionLabel = computed(() => (isLost.value ? 'Report Found' : 'Claim Pet'));
+const actionLabel = computed(() => (isLost.value ? t('animal.reportFound') : t('animal.claimPet')));
 
 const handleAction = () => {
     const actionType = isLost.value ? 'found' : 'claim';

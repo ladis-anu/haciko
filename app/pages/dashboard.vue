@@ -1,9 +1,9 @@
 <template>
     <div>
-        <h1 class="text-3xl font-bold mb-6">My Dashboard</h1>
-        <div v-if="loading" class="text-center">Loading...</div>
+        <h1 class="text-3xl font-bold mb-6">{{ $t('pages.dashboard.title') }}</h1>
+        <div v-if="loading" class="text-center">{{ $t('common.loading') }}</div>
         <div v-else-if="error" class="text-center text-red-600">{{ error }}</div>
-        <div v-else-if="userAnimals.length === 0" class="text-center">You haven't reported any animals yet.</div>
+        <div v-else-if="userAnimals.length === 0" class="text-center">{{ $t('pages.dashboard.empty') }}</div>
         <div v-else class="grid gap-4 md:grid-cols-3">
             <AnimalCard v-for="animal in userAnimals" :key="animal.id" :animal="animal" />
         </div>
@@ -18,6 +18,8 @@ definePageMeta({
 import { ref, onMounted, watch } from 'vue';
 import { useSupabaseClient, useRoute } from '#imports';
 import AnimalCard from '~/components/AnimalCard.vue';
+
+const { t } = useI18n();
 
 const supabase = useSupabaseClient();
 const { userMeta, isLoggedIn } = useUser();
@@ -36,7 +38,7 @@ async function fetchUserAnimals() {
         userAnimals.value = userAnimalsData || [];
     } catch (e) {
         console.error('Error fetching user animals:', e);
-        error.value = 'Failed to load your reports. Please try again later.';
+        error.value = t('pages.dashboard.loadFailed');
     } finally {
         loading.value = false;
     }

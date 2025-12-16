@@ -3,13 +3,13 @@
         <h1 class="text-3xl font-bold mb-4">{{ animal.name }}</h1>
         <img :src="$animalUtils.animalPhoto(animal)" :alt="animal.name" class="w-full aspect-[2/1] object-cover rounded-lg mb-4" />
         <div class="bg-white shadow rounded-lg p-6">
-            <p><strong>Type:</strong> {{ animal.animal_type }}</p>
-            <p><strong>Status:</strong> {{ animal.event_type }}</p>
-            <p><strong>Last Seen:</strong> {{ $dateUtils.formatDate(animal.last_seen) }}</p>
+            <p><strong>{{ $t('pages.animal.type') }}:</strong> {{ animal.animal_type }}</p>
+            <p><strong>{{ $t('pages.animal.status') }}:</strong> {{ animal.event_type }}</p>
+            <p><strong>{{ $t('pages.animal.lastSeen') }}:</strong> {{ $dateUtils.formatDate(animal.last_seen) }}</p>
         </div>
         <div class="mt-4">
             <button :class="['px-4 py-2 rounded text-white text-sm font-medium', animal.status === 'Lost' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-green-600 hover:bg-green-700']" @click="handleAction">
-                {{ animal.status === 'Lost' ? 'Report Found' : 'Claim Pet' }}
+                {{ animal.status === 'Lost' ? $t('animal.reportFound') : $t('animal.claimPet') }}
             </button>
         </div>
 
@@ -18,8 +18,8 @@
             <pre>{{ animal }}</pre>
         </div>
     </div>
-    <div v-else-if="status === 'pending'" class="text-center mt-8">Loading...</div>
-    <div v-else class="text-center mt-8 text-red-600">Animal not found</div>
+    <div v-else-if="status === 'pending'" class="text-center mt-8">{{ $t('common.loading') }}</div>
+    <div v-else class="text-center mt-8 text-red-600">{{ $t('pages.animal.notFound') }}</div>
 </template>
 
 <script setup>

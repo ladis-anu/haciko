@@ -1,4 +1,4 @@
-import type { AnimalFormData } from '@/types';
+import type { AnimalFormData } from '#shared/types/AnimalFormData';
 
 export const FORM_FIELD_LABELS: Record<keyof AnimalFormData, string> = {
     event_type: 'Event Type',

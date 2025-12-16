@@ -23,7 +23,5 @@ logs
 .env.*
 !.env.example
 
-# VS Code configuration
-.vscode
 .gemini/
 gha-creds-*.json
