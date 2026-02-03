@@ -28,6 +28,10 @@ export default defineI18nConfig(() => ({
                 notProvided: 'Not provided',
                 confirm: 'Confirm',
                 edit: 'Edit',
+                copy: 'Copy',
+                copied: 'Copied',
+                copyFailed: 'Copy failed',
+                tryAgain: 'Please try again.',
             },
             validation: {
                 required: '{field} is required.',
@@ -101,6 +105,10 @@ export default defineI18nConfig(() => ({
                     titleLost: 'Report a Lost Pet',
                     titleFound: 'Report a Found Pet',
                     submitError: 'Error submitting report. Check dev console.',
+                    submitSuccess: 'Your report was submitted successfully.',
+                    submitting: 'Submitting your report...',
+                    goToDashboard: 'Go to dashboard',
+                    submitAnother: 'Submit another report',
                 },
                 login: {
                     title: 'Login',
@@ -122,6 +130,9 @@ export default defineI18nConfig(() => ({
                     status: 'Status',
                     lastSeen: 'Last Seen',
                     notFound: 'Animal not found',
+                    details: 'Animal Details',
+                    location: 'Location',
+                    contact: 'Contact Information',
                 },
             },
             form: {
@@ -214,6 +225,10 @@ export default defineI18nConfig(() => ({
                 notProvided: 'Neuvedeno',
                 confirm: 'Potvrdit',
                 edit: 'Upravit',
+                copy: 'Kopírovat',
+                copied: 'Zkopírováno',
+                copyFailed: 'Kopírování se nezdařilo',
+                tryAgain: 'Zkuste to prosím znovu.',
             },
             validation: {
                 required: 'Pole {field} je povinné.',
@@ -287,6 +302,10 @@ export default defineI18nConfig(() => ({
                     titleLost: 'Nahlásit ztracené zvíře',
                     titleFound: 'Nahlásit nalezené zvíře',
                     submitError: 'Chyba při odesílání hlášení. Zkontrolujte konzoli.',
+                    submitSuccess: 'Hlášení bylo úspěšně odesláno.',
+                    submitting: 'Odesílání hlášení...',
+                    goToDashboard: 'Přejít na nástěnku',
+                    submitAnother: 'Odeslat další hlášení',
                 },
                 login: {
                     title: 'Přihlášení',
@@ -308,6 +327,9 @@ export default defineI18nConfig(() => ({
                     status: 'Stav',
                     lastSeen: 'Naposledy viděno',
                     notFound: 'Zvíře nebylo nalezeno',
+                    details: 'Detaily zvířete',
+                    location: 'Lokalita',
+                    contact: 'Kontaktní informace',
                 },
             },
             form: {

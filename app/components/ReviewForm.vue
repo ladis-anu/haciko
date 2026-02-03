@@ -8,8 +8,18 @@
         </div>
 
         <div class="flex justify-between">
-            <button @click="editForm" class="py-2 px-4 border border-amber-600 rounded-md text-amber-600 hover:bg-amber-50">{{ $t('common.edit') }}</button>
-            <button @click="submitForm" class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700">{{ $t('form.review.confirm') }}</button>
+            <button
+                @click="editForm"
+                class="py-2 px-4 border border-amber-600 rounded-md text-amber-600 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
+                :disabled="isSubmitting">
+                {{ $t('common.edit') }}
+            </button>
+            <button
+                @click="submitForm"
+                class="py-2 px-4 bg-amber-600 text-white rounded-md hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
+                :disabled="isSubmitting">
+                {{ $t('form.review.confirm') }}
+            </button>
         </div>
     </div>
 </template>
@@ -19,6 +29,7 @@ import type { AnimalFormData } from '#shared/types/AnimalFormData';
 
 const props = defineProps<{
     formData: AnimalFormData;
+    isSubmitting?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -33,11 +44,13 @@ function formatKey(key: string): string {
 }
 
 function submitForm() {
+    if (props.isSubmitting) return;
     console.log(localFormData);
     emit('confirm', localFormData);
 }
 
 function editForm() {
+    if (props.isSubmitting) return;
     emit('edit', localFormData);
 }
 </script>

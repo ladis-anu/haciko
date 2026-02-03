@@ -245,7 +245,7 @@
     savedFormData?: AnimalFormData;
   }>();
 
-  const form = ref<AnimalFormData>({
+  const buildDefaultForm = (): AnimalFormData => ({
     event_type: props.initialType || props.savedFormData?.event_type || 'lost',
     animal_type: props.savedFormData?.animal_type || '',
     breed_id: props.savedFormData?.breed_id ?? null,
@@ -265,6 +265,12 @@
     phone: props.savedFormData?.phone || '',
     photo_file: props.savedFormData?.photo_file || null,
   });
+
+  const storedForm = useState<AnimalFormData | null>('reportFormData', () => buildDefaultForm());
+  if (storedForm.value === null) {
+    storedForm.value = buildDefaultForm();
+  }
+  const form = ref<AnimalFormData>({ ...storedForm.value });
 
   const errors = reactive<Partial<Record<keyof AnimalFormData, string>>>({});
 
@@ -316,6 +322,24 @@
       delete errors[field];
     }
   };
+
+  watch(
+    () => form.value,
+    (newValue) => {
+      storedForm.value = { ...newValue };
+    },
+    { deep: true },
+  );
+
+  watch(
+    () => props.savedFormData,
+    (newValue) => {
+      if (!newValue) return;
+      form.value = { ...newValue };
+      storedForm.value = { ...newValue };
+    },
+    { deep: true },
+  );
 
   requiredFields.forEach((field) => {
     watch(

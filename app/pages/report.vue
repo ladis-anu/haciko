@@ -1,38 +1,75 @@
 <template>
     <div class="max-w-2xl mx-auto">
         <h1 class="text-3xl font-bold mb-6 text-amber-950">{{ eventType === 'lost' ? $t('pages.report.titleLost') : $t('pages.report.titleFound') }}</h1>
+        <div
+            v-if="submissionMessage"
+            class="mb-6 rounded-md border px-4 py-3 text-sm"
+            :class="
+                submissionState === 'success'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-rose-200 bg-rose-50 text-rose-900'
+            ">
+            <p ref="feedbackRef">{{ submissionMessage }}</p>
+            <div v-if="submissionState === 'success'" class="mt-3 flex flex-wrap gap-2">
+                <Button class="bg-amber-950 hover:bg-amber-900" @click="navigateTo('/dashboard')">
+                    {{ $t('pages.report.goToDashboard') }}
+                </Button>
+                <Button variant="outline" class="border-amber-600 text-amber-900 hover:bg-amber-50" @click="resetForm">
+                    {{ $t('pages.report.submitAnother') }}
+                </Button>
+            </div>
+        </div>
+        <div v-else-if="submissionState === 'submitting'" class="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {{ $t('pages.report.submitting') }}
+        </div>
         <ReportForm v-if="!isReview" :savedFormData="reviewData" :initialType="eventType" @moveToReview="handleMoveToReview" />
-        <ReviewForm v-else :formData="reviewData" @confirm="confirmSubmission" @edit="editForm" />
+        <ReviewForm
+            v-else
+            :formData="reviewData"
+            :isSubmitting="submissionState === 'submitting'"
+            @confirm="confirmSubmission"
+            @edit="editForm" />
     </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue';
+<script setup lang="ts">
+import { nextTick, ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import type { AnimalFormData } from '#shared/types/AnimalFormData';
+import { Button } from '@/components/ui/button';
 
 const { t } = useI18n();
 
 const route = useRoute();
 const eventType = ref('lost');
 const isReview = ref(false);
-const reviewData = ref(null);
+const reviewData = ref<AnimalFormData | null>(null);
+const submissionState = ref<'idle' | 'submitting' | 'success' | 'error'>('idle');
+const submissionMessage = ref<string | null>(null);
+const feedbackRef = ref<HTMLElement | null>(null);
 
 onMounted(() => {
     eventType.value = route.query.type === 'found' ? 'found' : 'lost';
 });
 
-function handleMoveToReview(formData) {
+function handleMoveToReview(formData: AnimalFormData) {
     reviewData.value = formData;
     isReview.value = true;
+    submissionState.value = 'idle';
+    submissionMessage.value = null;
 }
 
-function editForm(formData) {
+function editForm(formData: AnimalFormData) {
     reviewData.value = formData;
     isReview.value = false;
+    submissionState.value = 'idle';
+    submissionMessage.value = null;
 }
 
-async function confirmSubmission(formData) {
+async function confirmSubmission(formData: AnimalFormData) {
     const supabase = useSupabaseClient();
+    submissionState.value = 'submitting';
+    submissionMessage.value = null;
     try {
         console.log('Submitting data:', JSON.stringify(formData, null, 2)); // Log the data being submitted
 
@@ -82,10 +119,30 @@ async function confirmSubmission(formData) {
             throw new Error(`Supabase error: ${errorMessage}`);
         }
 
+        submissionState.value = 'success';
+        submissionMessage.value = t('pages.report.submitSuccess');
+        clearStoredForm();
         //navigateTo('/dashboard');
+        await nextTick();
+        feedbackRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
         console.error('Error submitting report:', error);
-        alert(t('pages.report.submitError'));
+        submissionState.value = 'error';
+        submissionMessage.value = t('pages.report.submitError');
+        await nextTick();
+        feedbackRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+}
+
+function resetForm() {
+    reviewData.value = null;
+    isReview.value = false;
+    submissionState.value = 'idle';
+    submissionMessage.value = null;
+}
+
+function clearStoredForm() {
+    const storedForm = useState<AnimalFormData | null>('reportFormData', () => null);
+    storedForm.value = null;
 }
 </script>

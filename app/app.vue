@@ -3,6 +3,7 @@
     <NuxtLayout>
         <NuxtPage />
     </NuxtLayout>
+    <ToastHost />
 </template>
 
 <script setup lang="ts">
