@@ -1,29 +1,29 @@
-// TODO: need revision
+import type { AnimalType } from './AnimalType';
 
 export interface AnimalFormData {
-    event_type: 'lost' | 'found';
-    animal_type: string;
-    breed_id?: number | null;
-    name: string;
-    gender: string;
-    color: string;
-    age?: number | null;
-    size: string;
-    event_date: string;
-    region_id: number;
-    district_id: number;
-    city: string;
-    street: string;
-    zip: string;
-    full_name: string;
-    email: string;
-    phone: string;
-    photo_file: File | null;
+  event_type: 'lost' | 'found';
+  animal_type: AnimalType;
+  breed_id: number | null;
+  name: string | null;
+  gender: 'male' | 'female' | 'unknown' | null;
+  color: string | null;
+  age: number | null;
+  size: 'tiny' | 'small' | 'medium' | 'large' | null;
+  event_date: string | null;
+  region_id: number | null;
+  district_id: number | null;
+  city: string | null;
+  street: string | null;
+  zip: string | null;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  photo_urls: Array<string> | null;
+  photo_url: string | null;
 }
 
 export interface AnimalDetail extends AnimalFormData {
-    status: string;
-    id: number;
-    last_seen: string;
-    photo_url: string;
+  id: number;
+  status: string | null;
+  last_seen: string | null;
 }

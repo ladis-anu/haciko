@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": [
+    "./node_modules/ultracite/config/oxlint/core/.oxlintrc.json",
+    "./node_modules/ultracite/config/oxlint/react/.oxlintrc.json",
+    "./node_modules/ultracite/config/oxlint/next/.oxlintrc.json"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "restriction": "error",
+    "style": "off",
+    "pedantic": "off"
+  },
+  "rules": {
+    // This codebase intentionally uses a mix of `function` declarations and expressions,
+    // and uses PascalCase in shared type file names.
+    "func-style": "off",
+    "unicorn/filename-case": "off",
+
+    // Reduce churn when adopting Ultracite in an existing codebase. These rules are
+    // useful in greenfield projects but create a lot of low-signal noise here.
+    "react_perf/jsx-no-new-function-as-prop": "off",
+    "nextjs/no-img-element": "off",
+    "react/exhaustive-deps": "warn",
+    "no-void": "off",
+    "no-plusplus": "off",
+    "no-eq-null": "off",
+    "complexity": "off",
+    "unicorn/no-array-for-each": "off",
+    "unicorn/consistent-function-scoping": "off"
+  }
+}

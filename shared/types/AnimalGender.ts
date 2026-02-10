@@ -1,4 +1,4 @@
 export interface AnimalGender {
-    value: 'male' | 'female' | 'unknown';
-    name: string;
+  value: 'male' | 'female' | 'unknown';
+  name: string;
 }

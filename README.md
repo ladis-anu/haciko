@@ -1,45 +1,41 @@
 # Pet Finder 🐾
 
-A lost & found pet platform built with Nuxt 4, allowing users to report and search for lost or found animals in their area.
+A lost & found pet platform built with Next.js, allowing users to report and search for lost or found animals in their area.
 
 ## Tech Stack
 
-- **[Nuxt 4](https://nuxt.com/)** - Vue.js meta-framework
-- **[Vue 3.5](https://vuejs.org/)** - Progressive JavaScript framework
-- **[Tailwind CSS](https://tailwindcss.com/)** - Utility-first CSS framework
+- **[Next.js](https://nextjs.org/)** - React meta-framework (App Router)
+- **[React](https://react.dev/)** - UI library
+- **[TypeScript](https://www.typescriptlang.org/)** - Type-safe JavaScript
+- **[Tailwind CSS v4](https://tailwindcss.com/)** - Utility-first CSS framework
+- **[shadcn/ui](https://ui.shadcn.com/)** - Component library (Radix UI + Tailwind)
 - **[Supabase](https://supabase.com/)** - Backend-as-a-Service (Auth & Database)
-- **[Pinia](https://pinia.vuejs.org/)** - State management
-- **[i18n](https://i18n.nuxtjs.org/)** - Internationalization
+- **[next-intl](https://next-intl.dev/)** - Internationalization
 
 ## Project Structure
 
 ```
-├── app/                    # Frontend application code
-│   ├── assets/            # Static assets (CSS, SVG)
-│   ├── components/        # Vue components
-│   ├── composables/       # Composition API utilities
-│   ├── constants/         # Constants & form options
-│   ├── layouts/           # Page layouts
-│   ├── middleware/        # Route middleware (auth)
-│   ├── pages/             # Application pages/routes
-│   └── plugins/           # Nuxt plugins
-├── server/                # Server-side API routes
-├── types/                 # TypeScript type definitions
+├── app/                    # Next App Router (routes + layouts)
+├── components/             # React components (incl. shadcn/ui)
+├── lib/                    # Utilities (cn, Supabase wrappers, etc.)
+├── messages/               # i18n messages (cs/en)
 ├── public/                # Static public files
-└── i18n/                  # Internationalization config
+├── shared/                # Shared TypeScript types
+└── legacy/nuxt/            # Archived Nuxt 4 app (reference only)
 ```
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and configure your Supabase credentials:
-   ```
-   NUXT_PUBLIC_SUPABASE_URL=your_supabase_url
-   NUXT_PUBLIC_SUPABASE_KEY=your_supabase_anon_key
+1. Copy `.env.example` to `.env.local` and configure your Supabase credentials:
+
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
 
 2. Install dependencies:
    ```bash
-   npm install
+   pnpm install
    ```
 
 ## Development
@@ -58,10 +54,10 @@ Build for production:
 npm run build
 ```
 
-Preview production build:
+Start production server:
 
 ```bash
-npm run preview
+npm run start
 ```
 
 ## Features
@@ -72,4 +68,3 @@ npm run preview
 - 📍 Location-based filtering
 - 🖼️ Photo uploads
 - 🌐 Multi-language support (Czech/English)
-

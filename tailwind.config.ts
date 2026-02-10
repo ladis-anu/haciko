@@ -1,15 +1,8 @@
-import type { Config } from 'tailwindcss'
-const animate = require('tailwindcss-animate')
+import type { Config } from 'tailwindcss';
+import animate from 'tailwindcss-animate';
 
 export default {
-  content: [
-    './app/components/**/*.{js,vue,ts}',
-    './app/layouts/**/*.vue',
-    './app/pages/**/*.vue',
-    './app/plugins/**/*.{js,ts}',
-    './app/app.vue',
-    './app/error.vue',
-  ],
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   theme: {
     container: {
       center: true,
@@ -19,6 +12,10 @@ export default {
       },
     },
     extend: {
+      maxWidth: {
+        // Match the design intent in this repo (see `container.screens.2xl` above).
+        '7xl': '1400px',
+      },
       colors: {
         tussock: {
           50: '#f9f6ed',
@@ -68,8 +65,8 @@ export default {
         },
       },
       borderRadius: {
-        lg: `var(--radius)`,
-        md: `calc(var(--radius) - 2px)`,
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
       keyframes: {
@@ -89,4 +86,4 @@ export default {
     },
   },
   plugins: [animate],
-} satisfies Config
+} satisfies Config;

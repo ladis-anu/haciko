@@ -1,4 +1,4 @@
 export interface EventType {
-    name: string;
-    value: 'lost' | 'found';
+  name: string;
+  value: 'lost' | 'found';
 }

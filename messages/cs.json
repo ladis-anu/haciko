@@ -1,0 +1,361 @@
+{
+  "locales": {
+    "cs": "Čeština",
+    "en": "English"
+  },
+  "nav": {
+    "home": "Domů",
+    "lost": "Ztracená zvířata",
+    "found": "Nalezená zvířata",
+    "report": "Nahlásit",
+    "dashboard": "Přehled",
+    "language": "Jazyk",
+    "openMenu": "Otevřít menu"
+  },
+  "a11y": {
+    "mainNavigation": "Hlavní navigace"
+  },
+  "auth": {
+    "login": "Přihlásit se",
+    "register": "Registrovat se",
+    "logout": "Odhlásit se",
+    "loggingOut": "Odhlašuji…",
+    "logoutFailed": "Odhlášení se nepodařilo. Zkuste to prosím znovu.",
+    "email": "E-mail",
+    "password": "Heslo",
+    "signIn": "Přihlásit",
+    "signUp": "Registrovat",
+    "signInWith": "Přihlašte se ke svému účtu",
+    "createAccount": "Vytvořte nový účet",
+    "or": "Nebo",
+    "continueWithGoogle": "Pokračovat přes Google",
+    "noAccount": "Nemáte účet?",
+    "alreadyHaveAccount": "Máte již účet?"
+  },
+  "common": {
+    "loading": "Načítání...",
+    "notProvided": "Neuvedeno",
+    "confirm": "Potvrdit",
+    "back": "Zpět",
+    "cancel": "Zrušit",
+    "edit": "Upravit"
+  },
+  "validation": {
+    "required": "Pole {field} je povinné.",
+    "invalid": "Pole {field} není platné."
+  },
+  "meta": {
+    "description": "Platforma pro ztracená a nalezená zvířata"
+  },
+  "system": {
+    "supabaseNotConfigured": "Supabase není nakonfigurován.",
+    "supabaseEnvInstructions": "Nastavte <code>NEXT_PUBLIC_SUPABASE_URL</code> a <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (nebo <code>NEXT_PUBLIC_SUPABASE_KEY</code>)."
+  },
+  "animal": {
+    "types": {
+      "dog": "Pes",
+      "cat": "Kočka",
+      "bird": "Pták",
+      "other": "Jiné"
+    },
+    "events": {
+      "lost": "Ztracené",
+      "found": "Nalezené"
+    },
+    "listingStatus": {
+      "lost": "Ztracené",
+      "saved": "Zpět doma"
+    },
+    "genders": {
+      "male": "Samec",
+      "female": "Samice",
+      "unknown": "Neznámé"
+    },
+    "sizes": {
+      "tiny": "Drobné",
+      "small": "Malé",
+      "medium": "Střední",
+      "large": "Velké"
+    },
+    "lastSeen": "Naposledy viděno",
+    "viewDetails": "Zobrazit detail",
+    "reportFound": "Nahlásit nalezení",
+    "claimPet": "Přihlásit se k nalezení",
+    "contactLostReporter": "Našel/la jsem toto zvíře"
+  },
+  "filters": {
+    "title": "Filtrovat zvířata",
+    "activeFilters": "Aktivní filtry",
+    "clear": "Vymazat",
+    "clearAll": "Vymazat všechny filtry",
+    "allFilters": "Všechny filtry",
+    "apply": "Použít filtry",
+    "reset": "Obnovit filtry",
+    "all": "Vše",
+    "searchPlaceholder": "Hledat...",
+    "emptyOptions": "Žádné výsledky.",
+    "sort": {
+      "placeholder": "Seřadit",
+      "created_desc": "Nejnovější",
+      "created_asc": "Nejstarší",
+      "last_seen_desc": "Naposledy viděno: nejnověji",
+      "last_seen_asc": "Naposledy viděno: nejstarší"
+    },
+    "animalInfo": "Informace o zvířeti",
+    "location": "Umístění",
+    "dateRange": "Rozsah data",
+    "presets": {
+      "all": "Celá historie",
+      "7d": "Posledních 7 dní",
+      "30d": "Posledních 30 dní",
+      "90d": "Poslední 3 měsíce",
+      "1y": "Poslední rok"
+    },
+    "custom": "Vlastní rozsah",
+    "from": "Od",
+    "to": "Do",
+    "noResults": "Nebyla nalezena žádná zvířata odpovídající filtrům.",
+    "tryDifferent": "Zkuste upravit filtry nebo je vymazat pro zobrazení všech výsledků.",
+    "resultsCount": "{count, plural, one {Zobrazuje se # výsledek} few {Zobrazuje se # výsledky} many {Zobrazuje se # výsledků} other {Zobrazuje se # výsledků}}",
+    "loadRegionsFailed": "Nepodařilo se načíst kraje. Zkuste to prosím později.",
+    "loadDistrictsFailed": "Nepodařilo se načíst okresy. Zkuste to prosím později.",
+    "loadBreedsFailed": "Nepodařilo se načíst plemena. Zkuste to prosím později."
+  },
+  "pages": {
+    "index": {
+      "title": "Vítejte v Pet Finder",
+      "recentlyLost": "Nedávno ztracená zvířata",
+      "recentlyFound": "Nedávno nalezená zvířata",
+      "seeAllLost": "Zobrazit všechna ztracená",
+      "seeAllFound": "Zobrazit všechna nalezená",
+      "cards": {
+        "reportLost": {
+          "title": "Nahlásit ztracené zvíře",
+          "subtitle": "Pomozte najít svého parťáka",
+          "description": "Vyplňte oznámení o ztrátě a zvyšte šanci na nalezení vašeho ztraceného zvířete.",
+          "actionText": "Nahlásit ztrátu"
+        },
+        "reportFound": {
+          "title": "Nahlásit nalezené zvíře",
+          "subtitle": "Pomozte vrátit zvíře domů",
+          "description": "Vyplňte oznámení o nalezení a pomozte zvíře vrátit majiteli.",
+          "actionText": "Nahlásit nalezení"
+        },
+        "browse": {
+          "title": "Procházet oznámení",
+          "subtitle": "Zobrazit nejnovější hlášení",
+          "description": "Procházejte nejnovější oznámení o ztracených a nalezených zvířatech ve vašem okolí.",
+          "actionText": "Procházet"
+        }
+      }
+    },
+    "lost": {
+      "title": "Ztracená zvířata",
+      "loadFailed": "Ztracená zvířata se nepodařilo načíst. Zkuste to prosím později.",
+      "empty": "Nebylo nalezeno žádné ztracené zvíře."
+    },
+    "found": {
+      "title": "Nalezená zvířata",
+      "loadFailed": "Nalezená zvířata se nepodařilo načíst. Zkuste to prosím později.",
+      "empty": "Zatím nebylo nahlášeno žádné nalezené zvíře."
+    },
+    "report": {
+      "titleLost": "Nahlásit ztracené zvíře",
+      "titleFound": "Nahlásit nalezené zvíře",
+      "editTitleLost": "Upravit hlášení ztraceného zvířete",
+      "editTitleFound": "Upravit hlášení nalezeného zvířete",
+      "reviewCta": "Zkontrolovat",
+      "tryAgain": "Zkusit znovu",
+      "backToEdit": "Zpět k úpravám",
+      "loginRequiredTitle": "Je potřeba se přihlásit",
+      "loginRequiredDescription": "Pro odeslání hlášení se přihlaste nebo si vytvořte účet.",
+      "loginRequired": "Pro odeslání hlášení se prosím přihlaste nebo si vytvořte účet.",
+      "permissionDenied": "Odeslání bylo zablokováno kvůli oprávněním. Pokud jste odhlášeni, přihlaste se a zkuste to znovu.",
+      "submitError": "Chyba při odesílání hlášení. Zkontrolujte konzoli.",
+      "submitSuccess": "Hlášení bylo úspěšně odesláno.",
+      "submitting": "Odesílání hlášení...",
+      "uploadingPhoto": "Nahrávám fotku...",
+      "savingReport": "Ukládám hlášení...",
+      "photoUploadFailed": "Nahrávání fotky se nezdařilo.",
+      "removePhoto": "Odstranit fotku",
+      "removeSelectedPhoto": "Odstranit vybranou fotku",
+      "retryUpload": "Zkusit nahrát znovu",
+      "removeAllPhotos": "Odstranit všechny fotky",
+      "tooManyPhotos": "Můžete nahrát maximálně {max} fotek.",
+      "confirmationEmailSending": "Odesílám potvrzovací e-mail...",
+      "confirmationEmailSent": "Potvrzovací e-mail byl odeslán.",
+      "confirmationEmailFailed": "Potvrzovací e-mail se nepodařilo odeslat.",
+      "updating": "Ukládání změn...",
+      "updateSuccess": "Hlášení bylo úspěšně upraveno.",
+      "updateError": "Chyba při úpravě hlášení. Zkontrolujte konzoli.",
+      "goToDashboard": "Přejít na nástěnku",
+      "submitAnother": "Odeslat další hlášení"
+    },
+    "login": {
+      "title": "Přihlášení",
+      "submit": "Přihlásit se",
+      "unknownError": "Došlo k neznámé chybě"
+    },
+    "register": {
+      "title": "Registrace",
+      "submit": "Registrovat se",
+      "success": "Registrace proběhla úspěšně. Zkontrolujte e-mail pro potvrzení účtu."
+    },
+    "dashboard": {
+      "title": "Moje nástěnka",
+      "empty": "Zatím jste nenahlásili žádné zvíře.",
+      "loadFailed": "Vaše hlášení se nepodařilo načíst. Zkuste to prosím později."
+    },
+    "confirm": {
+      "title": "Potvrzení",
+      "messages": {
+        "confirming": "Potvrzuji...",
+        "missingCode": "Chybí potvrzovací kód.",
+        "confirmedRedirecting": "Potvrzeno. Přesměrovávám...",
+        "confirmationFailed": "Potvrzení selhalo."
+      }
+    },
+    "animal": {
+      "type": "Druh",
+      "status": "Stav",
+      "lastSeen": "Naposledy viděno",
+      "location": "Místo",
+      "photoAltFallback": "Fotografie zvířete",
+      "notFound": "Zvíře nebylo nalezeno",
+      "contactDialog": {
+        "title": "Kontakt",
+        "descriptionLost": "Kontaktujete majitele ztraceného zvířete.",
+        "descriptionFound": "Kontaktujete nálezce nalezeného zvířete.",
+        "senderEmail": "Váš e-mail",
+        "senderName": "Vaše jméno (volitelné)",
+        "senderPhone": "Váš telefon (volitelné)",
+        "messageLabel": "Zpráva (volitelné)",
+        "messagePlaceholder": "Napište krátkou zprávu, kde a kdy jste zvíře viděli.",
+        "copyEmail": "Kopírovat e-mail",
+        "copyPhone": "Kopírovat telefon",
+        "copied": "Zkopírováno do schránky.",
+        "sendAction": "Odeslat zprávu",
+        "sending": "Odesílám...",
+        "sentSuccess": "Zpráva byla odeslána.",
+        "sendError": "Zprávu se nepodařilo odeslat. Zkuste to prosím později."
+      }
+    },
+    "notFound": {
+      "message": "Stránka nebyla nalezena."
+    }
+  },
+  "form": {
+    "report": {
+      "eventType": "Typ hlášení",
+      "listingStatus": {
+        "label": "Stav hlášení",
+        "savedCheckbox": "Označeno jako zpět doma",
+        "savedHelp": "Po zapnutí bude hlášení označeno jako vyřešené a v seznamech bude vizuálně ztlumené."
+      },
+      "animalInfo": "Informace o zvířeti",
+      "animalType": "Druh zvířete",
+      "breed": "Plemeno",
+      "selectBreed": "Vyberte plemeno",
+      "selectTypeForBreeds": "Vyberte prosím druh zvířete pro zobrazení dostupných plemen.",
+      "photos": "Fotografie",
+      "addPhotos": "Přidat fotografie",
+      "coverHint": "První fotka se použije jako hlavní",
+      "coverBadge": "Hlavní",
+      "nameOptional": "Jméno (volitelné)",
+      "namePlaceholder": "Zadejte jméno zvířete",
+      "gender": "Pohlaví",
+      "color": "Barva",
+      "colorPlaceholder": "Zadejte barvu",
+      "ageOptional": "Věk (volitelné)",
+      "agePlaceholder": "Zadejte věk",
+      "size": "Velikost",
+      "dateOfLoss": "Datum ztráty",
+      "dateOfFinding": "Datum nalezení",
+      "uploadPhoto": "Nahrát fotografii",
+      "placeOfLoss": "Místo ztráty",
+      "placeOfFinding": "Místo nalezení",
+      "region": "Kraj",
+      "selectRegion": "Vyberte kraj",
+      "district": "Okres",
+      "selectDistrict": "Vyberte okres",
+      "city": "Město",
+      "street": "Ulice a číslo popisné",
+      "zip": "PSČ",
+      "contactInfoOwner": "Kontakt na majitele",
+      "contactInfoFinder": "Kontakt na nálezce",
+      "fullNameOptional": "Jméno a příjmení (volitelné)",
+      "email": "E-mail",
+      "phone": "Telefon",
+      "submit": "Odeslat hlášení",
+      "save": "Uložit změny"
+    },
+    "fields": {
+      "event_type": "Typ hlášení",
+      "animal_type": "Druh zvířete",
+      "breed_id": "Plemeno",
+      "name": "Jméno",
+      "gender": "Pohlaví",
+      "color": "Barva",
+      "age": "Věk",
+      "size": "Velikost",
+      "event_date": "Datum",
+      "region_id": "Kraj",
+      "district_id": "Okres",
+      "city": "Město",
+      "street": "Ulice a číslo popisné",
+      "zip": "PSČ",
+      "full_name": "Jméno a příjmení",
+      "email": "E-mail",
+      "phone": "Telefon",
+      "photo_file": "Fotografie"
+    },
+    "review": {
+      "title": "Zkontrolujte hlášení",
+      "confirm": "Potvrdit odeslání"
+    }
+  },
+  "footer": {
+    "text": "Pet Finder ©{year} Vytvořil váš tým"
+  },
+  "emails": {
+    "contact": {
+      "subject": {
+        "lost": "Haciko: Někdo našel vaše ztracené zvíře (#{animalId})",
+        "found": "Haciko: Žádost o převzetí nalezeného zvířete (#{animalId})"
+      },
+      "intro": {
+        "lost": "Někdo vás chce kontaktovat ohledně vašeho hlášení ztraceného zvířete.",
+        "found": "Někdo se hlásí o nalezené zvíře, které jste nahlásili."
+      },
+      "labels": {
+        "listing": "Odkaz",
+        "animal": "Zvíře",
+        "sender": "Odesílatel",
+        "message": "Zpráva",
+        "senderEmail": "E-mail",
+        "senderName": "Jméno",
+        "senderPhone": "Telefon"
+      },
+      "fallback": {
+        "noMessage": "(bez zprávy)"
+      }
+    },
+    "listingConfirmation": {
+      "subject": {
+        "lost": "Haciko: Hlášení vytvořeno (ztracené) (#{animalId})",
+        "found": "Haciko: Hlášení vytvořeno (nalezené) (#{animalId})"
+      },
+      "intro": {
+        "lost": "Vaše hlášení ztraceného zvířete bylo vytvořeno.",
+        "found": "Vaše hlášení nalezeného zvířete bylo vytvořeno."
+      },
+      "labels": {
+        "listing": "Odkaz",
+        "animal": "Zvíře",
+        "eventType": "Typ hlášení",
+        "location": "Místo"
+      },
+      "outro": "Děkujeme, že pomáháte spojovat zvířata s jejich rodinami."
+    }
+  }
+}

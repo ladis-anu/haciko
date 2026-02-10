@@ -1,0 +1,12 @@
+.agent/
+.agents/
+.claude/
+.codex/
+.cursor/
+.windsurf/
+
+.next/
+.output/
+output/
+tmp/
+test-results/

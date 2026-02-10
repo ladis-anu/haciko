@@ -1,7 +1,7 @@
 import type { AnimalType } from './AnimalType';
 
 export interface AnimalBreed {
-    id: number;
-    name: string;
-    animal_type: AnimalType;
+  id: number;
+  name: string;
+  animal_type: AnimalType;
 }

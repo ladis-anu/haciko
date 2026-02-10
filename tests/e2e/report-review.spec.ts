@@ -1,0 +1,100 @@
+import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
+
+async function mockLookups(page: Page, opts?: { breeds?: Array<{ id: number; name: string; animal_type: string }> }) {
+  const regions = [{ id: 1, name: 'Prague' }];
+  const districts = [{ id: 10, name: 'Prague 1', region_id: 1 }];
+  const breeds = opts?.breeds ?? [{ id: 100, name: 'Labrador Retriever', animal_type: 'dog' }];
+
+  await Promise.all([
+    page.route('**/api/region', async (route) => route.fulfill({ json: regions })),
+    page.route('**/api/district', async (route) => route.fulfill({ json: districts })),
+    page.route('**/api/breed', async (route) => route.fulfill({ json: breeds })),
+  ]);
+}
+
+test('report create flow shows a review step before submission', async ({ page }) => {
+  await mockLookups(page);
+  await page.goto(`${baseUrl}/en/report?type=lost`);
+
+  await page.locator('#eventDate').fill('2026-02-01');
+  await page.locator('#color').fill('Black');
+
+  await page.selectOption('#region', '1');
+  await page.selectOption('#district', '10');
+
+  await page.locator('#city').fill('Prague');
+  await page.locator('#street').fill('Main St 1');
+  await page.locator('#zip').fill('11000');
+
+  await page.locator('#email').fill('sender@example.com');
+  await page.locator('#phone').fill('777777777');
+
+  await page.getByRole('button', { name: 'Review' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Review Your Report' })).toBeVisible();
+  const confirm = page.getByRole('button', { name: 'Confirm Submission' });
+  await expect(confirm).toBeVisible();
+  await expect(confirm).toBeEnabled();
+  await expect(page.getByText('Prague 1')).toBeVisible();
+  await expect(page.getByText('sender@example.com')).toBeVisible();
+});
+
+test('report create flow shows validation feedback in the CTA area', async ({ page }) => {
+  await mockLookups(page);
+  await page.goto(`${baseUrl}/en/report?type=lost`);
+
+  await page.locator('#eventDate').fill('2026-02-01');
+
+  // Keep the input non-empty for native required validation, but fail our trim-based validation.
+  await page.locator('#color').fill(' ');
+
+  await page.selectOption('#region', '1');
+  await page.selectOption('#district', '10');
+
+  await page.locator('#city').fill('Prague');
+  await page.locator('#street').fill('Main St 1');
+  await page.locator('#zip').fill('11000');
+
+  await page.locator('#email').fill('sender@example.com');
+  await page.locator('#phone').fill('777777777');
+
+  await page.getByRole('button', { name: 'Review' }).click();
+
+  await expect(page.getByTestId('cta-area').getByTestId('form-status')).toBeVisible();
+});
+
+test('report breed autocomplete can search and persists to review', async ({ page }) => {
+  await mockLookups(page, {
+    breeds: [
+      { id: 100, name: 'Labrador Retriever', animal_type: 'dog' },
+      { id: 101, name: 'German Shepherd', animal_type: 'dog' },
+      { id: 200, name: 'Persian', animal_type: 'cat' },
+    ],
+  });
+  await page.goto(`${baseUrl}/en/report?type=lost`);
+
+  // Open breed autocomplete and search.
+  await page.locator('#breed').click();
+  await page.getByPlaceholder('Search...').fill('germ');
+  await page.getByRole('option', { name: 'German Shepherd' }).click();
+
+  await page.locator('#eventDate').fill('2026-02-01');
+  await page.locator('#color').fill('Black');
+
+  await page.selectOption('#region', '1');
+  await page.selectOption('#district', '10');
+
+  await page.locator('#city').fill('Prague');
+  await page.locator('#street').fill('Main St 1');
+  await page.locator('#zip').fill('11000');
+
+  await page.locator('#email').fill('sender@example.com');
+  await page.locator('#phone').fill('777777777');
+
+  await page.getByRole('button', { name: 'Review' }).click();
+
+  await expect(page.getByText('German Shepherd')).toBeVisible();
+});

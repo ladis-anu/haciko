@@ -1,0 +1,1762 @@
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { GripVertical, Loader2, Trash2, X } from 'lucide-react';
+import { z } from 'zod';
+
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+import type { AnimalBreed, District, Region } from '#shared/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SearchableSelect } from '@/components/ui/searchable-select';
+import { toDateInputValue } from '@/lib/date';
+import {
+  deleteReportDraftFiles,
+  deleteReportDraftFromSession,
+  loadReportDraftFiles,
+  loadReportDraftFromSession,
+  saveReportDraftFiles,
+  saveReportDraftToSession,
+} from '@/lib/report-draft';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { cn } from '@/lib/utils';
+
+type SubmissionState = 'idle' | 'submitting' | 'success' | 'error';
+type CreateStep = 'edit' | 'review' | 'result';
+type ConfirmationEmailState = 'idle' | 'sending' | 'sent' | 'error';
+type PhotoItemStatus = 'idle' | 'uploading' | 'uploaded' | 'error';
+
+type EventType = 'lost' | 'found';
+type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
+type Gender = 'male' | 'female' | 'unknown';
+type Size = 'tiny' | 'small' | 'medium' | 'large';
+
+const MAX_PHOTOS = 8;
+
+interface PhotoItem {
+  id: string;
+  // If present, the photo is newly selected and requires upload.
+  file?: File;
+  previewUrl?: string;
+  publicUrl?: string;
+  storagePath?: string;
+  status: PhotoItemStatus;
+  error: string | null;
+}
+
+const ANIMAL_TYPES: { value: AnimalType; labelKey: string }[] = [
+  { labelKey: 'animal.types.dog', value: 'dog' },
+  { labelKey: 'animal.types.cat', value: 'cat' },
+  { labelKey: 'animal.types.bird', value: 'bird' },
+  { labelKey: 'animal.types.other', value: 'other' },
+];
+
+const GENDERS: { value: Gender; labelKey: string }[] = [
+  { labelKey: 'animal.genders.male', value: 'male' },
+  { labelKey: 'animal.genders.female', value: 'female' },
+  { labelKey: 'animal.genders.unknown', value: 'unknown' },
+];
+
+const SIZES: { value: Size; labelKey: string }[] = [
+  { labelKey: 'animal.sizes.tiny', value: 'tiny' },
+  { labelKey: 'animal.sizes.small', value: 'small' },
+  { labelKey: 'animal.sizes.medium', value: 'medium' },
+  { labelKey: 'animal.sizes.large', value: 'large' },
+];
+
+export interface AnimalReportInitialValues {
+  event_type: EventType;
+  animal_type: AnimalType;
+  breed_id: number | null;
+  name: string | null;
+  gender: Gender | null;
+  color: string | null;
+  age: number | null;
+  size: Size | null;
+  event_date: string | null;
+  region_id: number | null;
+  district_id: number | null;
+  city: string | null;
+  street: string | null;
+  zip: string | null;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  photo_urls: Array<string> | null;
+  photo_url: string | null;
+  status: string | null;
+}
+
+export interface AnimalReportFormProps {
+  mode: 'create' | 'edit';
+  initialEventType?: EventType;
+  animalId?: number;
+  initialValues?: Partial<AnimalReportInitialValues>;
+}
+
+const createDraftSchema = z.object({
+  city: z.string().trim().min(1),
+  color: z.string().trim().min(1),
+  district_id: z.number().int().positive(),
+  email: z.string().trim().email(),
+  event_date: z.string().trim().min(1),
+  phone: z.string().trim().min(1),
+  region_id: z.number().int().positive(),
+  street: z.string().trim().min(1),
+  zip: z.string().trim().min(1),
+});
+
+export function AnimalReportForm({ mode, initialEventType, animalId, initialValues }: AnimalReportFormProps) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const searchParams = useSearchParams();
+  const isEdit = mode === 'edit';
+  const isCreate = mode === 'create';
+
+  const initialType: EventType = initialValues?.event_type ?? initialEventType ?? 'lost';
+  const [submissionState, setSubmissionState] = useState<SubmissionState>('idle');
+  const [submissionMessage, setSubmissionMessage] = useState<string | null>(null);
+  const [createStep, setCreateStep] = useState<CreateStep>('edit');
+  const [createdAnimalId, setCreatedAnimalId] = useState<number | null>(null);
+  const [confirmationEmailState, setConfirmationEmailState] = useState<ConfirmationEmailState>('idle');
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+
+  const [eventType, setEventType] = useState<EventType>(initialType);
+  const [animalType, setAnimalType] = useState<AnimalType>(initialValues?.animal_type ?? 'dog');
+  const [breedId, setBreedId] = useState<number | null>(initialValues?.breed_id ?? null);
+  const [name, setName] = useState<string>(initialValues?.name ?? '');
+  const [gender, setGender] = useState<Gender>((initialValues?.gender as Gender | null) ?? 'unknown');
+  const [color, setColor] = useState<string>(initialValues?.color ?? '');
+  const [age, setAge] = useState<string>(initialValues?.age != null ? String(initialValues.age) : '');
+  const [size, setSize] = useState<Size>((initialValues?.size as Size | null) ?? 'medium');
+  const [listingStatus, setListingStatus] = useState<'lost' | 'saved'>(() =>
+    initialValues?.status === 'saved' ? 'saved' : 'lost',
+  );
+  const [eventDate, setEventDate] = useState<string>(() => toDateInputValue(initialValues?.event_date ?? null));
+  const [regionId, setRegionId] = useState<number | null>(initialValues?.region_id ?? null);
+  const [districtId, setDistrictId] = useState<number | null>(initialValues?.district_id ?? null);
+  const [city, setCity] = useState<string>(initialValues?.city ?? '');
+  const [street, setStreet] = useState<string>(initialValues?.street ?? '');
+  const [zip, setZip] = useState<string>(initialValues?.zip ?? '');
+  const [fullName, setFullName] = useState<string>(initialValues?.full_name ?? '');
+  const [email, setEmail] = useState<string>(initialValues?.email ?? '');
+  const [phone, setPhone] = useState<string>(initialValues?.phone ?? '');
+
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const photoUploadsRef = useRef<Record<string, Promise<string | null>>>({});
+  const photosToDeleteRef = useRef<Set<string>>(new Set());
+  const createId = () =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+
+  const [photoLimitMessage, setPhotoLimitMessage] = useState<string | null>(null);
+  const [photoItems, setPhotoItems] = useState<PhotoItem[]>(() => {
+    const urls =
+      (initialValues?.photo_urls?.filter((u): u is string => typeof u === 'string' && u.trim().length > 0) ?? []) || [];
+    const fallback = initialValues?.photo_url && urls.length === 0 ? [initialValues.photo_url] : [];
+    const merged = urls.length ? urls : fallback;
+    return merged.map((url) => ({
+      error: null,
+      id: createId(),
+      publicUrl: url,
+      status: 'uploaded' as const,
+      storagePath: undefined,
+    }));
+  });
+  const photoItemsRef = useRef<PhotoItem[]>(photoItems);
+
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [breeds, setBreeds] = useState<AnimalBreed[]>([]);
+
+  const statusRef = useRef<HTMLDivElement | null>(null);
+
+  const hasMountedRef = useRef(false);
+  const skipRegionResetRef = useRef(true);
+  const skipTypeResetRef = useRef(true);
+  const previousAnimalTypeRef = useRef<AnimalType | null>(null);
+
+  useEffect(() => {
+    if (hasMountedRef.current) {
+      return;
+    }
+    hasMountedRef.current = true;
+    skipRegionResetRef.current = true;
+    skipTypeResetRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (initialValues?.event_type) {
+      return;
+    }
+    if (initialEventType) {
+      setEventType(initialEventType);
+    }
+  }, [initialEventType, initialValues?.event_type]);
+
+  useEffect(() => {
+    if (!isCreate) {
+      return;
+    }
+    const paramDraftId = searchParams.get('draft');
+    if (!paramDraftId) {
+      return;
+    }
+
+    const draft = loadReportDraftFromSession(paramDraftId);
+    if (!draft) {
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const photoIdsWithFiles = draft.photos.filter((p) => p.hasFile).map((p) => p.id);
+        const fileMap = await loadReportDraftFiles(paramDraftId, photoIdsWithFiles);
+        if (cancelled) {
+          return;
+        }
+
+        skipRegionResetRef.current = true;
+        skipTypeResetRef.current = true;
+
+        setDraftId(paramDraftId);
+        setEventType(draft.eventType);
+        setAnimalType(draft.animalType);
+        setBreedId(draft.breedId);
+        setName(draft.name);
+        setGender(draft.gender);
+        setColor(draft.color);
+        setAge(draft.age);
+        setSize(draft.size);
+        setEventDate(draft.eventDate);
+        setRegionId(draft.regionId);
+        setDistrictId(draft.districtId);
+        setCity(draft.city);
+        setStreet(draft.street);
+        setZip(draft.zip);
+        setFullName(draft.fullName);
+        setEmail(draft.email);
+        setPhone(draft.phone);
+
+        const restoredPhotos: PhotoItem[] = draft.photos
+          .map((p) => {
+            const file = fileMap.get(p.id) ?? null;
+            const previewUrl = file ? URL.createObjectURL(file) : undefined;
+            const publicUrl = p.publicUrl ?? undefined;
+            const storagePath = p.storagePath ?? undefined;
+            const status: PhotoItemStatus = publicUrl ? 'uploaded' : file ? 'idle' : 'idle';
+
+            if (!file && !publicUrl) {
+              return null;
+            }
+            const nextItem: PhotoItem = {
+              error: p.error,
+              file: file ?? undefined,
+              id: p.id,
+              previewUrl,
+              publicUrl,
+              status,
+              storagePath,
+            };
+            return nextItem;
+          })
+          .filter((p): p is PhotoItem => p !== null);
+
+        setPhotoItems(restoredPhotos);
+
+        const stepParam = searchParams.get('step');
+        if (stepParam === 'review') {
+          setCreateStep('review');
+        } else {
+          setCreateStep(draft.step);
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isCreate, searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadLookups() {
+      try {
+        const [regionsRes, districtsRes, breedsRes] = await Promise.all([
+          fetch('/api/region'),
+          fetch('/api/district'),
+          fetch('/api/breed'),
+        ]);
+
+        if (!regionsRes.ok || !districtsRes.ok || !breedsRes.ok) {
+          throw new Error('Failed to load lookups');
+        }
+
+        const [regionsJson, districtsJson, breedsJson] = (await Promise.all([
+          regionsRes.json(),
+          districtsRes.json(),
+          breedsRes.json(),
+        ])) as [Array<Region>, Array<District>, Array<AnimalBreed>];
+
+        if (cancelled) {
+          return;
+        }
+        setRegions(regionsJson);
+        setDistricts(districtsJson);
+        setBreeds(breedsJson);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    void loadLookups();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    photoItemsRef.current = photoItems;
+  }, [photoItems]);
+
+  useEffect(
+    () => () => {
+      // Clean up object URLs on unmount.
+      photoItemsRef.current.forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!submissionMessage) {
+      return;
+    }
+    const el = statusRef.current;
+    if (!el) {
+      return;
+    }
+    requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      el.focus();
+    });
+  }, [submissionMessage]);
+
+  const visibleDistricts = useMemo(() => {
+    if (!regionId) {
+      return [];
+    }
+    return districts.filter((d) => d.region_id === regionId);
+  }, [districts, regionId]);
+
+  const visibleBreeds = useMemo(() => breeds.filter((b) => b.animal_type === animalType), [breeds, animalType]);
+
+  const selectedRegionName = useMemo(() => regions.find((r) => r.id === regionId)?.name ?? null, [regions, regionId]);
+  const selectedDistrictName = useMemo(
+    () => districts.find((d) => d.id === districtId)?.name ?? null,
+    [districts, districtId],
+  );
+  const selectedBreedName = useMemo(() => breeds.find((b) => b.id === breedId)?.name ?? null, [breeds, breedId]);
+
+  useEffect(() => {
+    if (skipRegionResetRef.current) {
+      skipRegionResetRef.current = false;
+      return;
+    }
+    // Only reset the district when it no longer belongs to the selected region.
+    // This avoids wiping the selection in edit mode due to incidental re-renders.
+    if (!regionId) {
+      setDistrictId(null);
+      return;
+    }
+    if (!districtId) {
+      return;
+    }
+    if (districts.length === 0) {
+      return;
+    }
+    const selectedDistrict = districts.find((d) => d.id === districtId) ?? null;
+    if (selectedDistrict?.region_id === regionId) {
+      return;
+    }
+    setDistrictId(null);
+  }, [districtId, districts, regionId]);
+
+  useEffect(() => {
+    if (skipTypeResetRef.current) {
+      skipTypeResetRef.current = false;
+      // Initialize the baseline without clearing breed. This also avoids React Strict Mode
+      // double-invoking effects on mount from wiping the selection.
+      previousAnimalTypeRef.current = animalType;
+      return;
+    }
+    if (previousAnimalTypeRef.current === animalType) {
+      return;
+    }
+    previousAnimalTypeRef.current = animalType;
+    setBreedId(null);
+  }, [animalType]);
+
+  const resetForm = () => {
+    setSubmissionState('idle');
+    setSubmissionMessage(null);
+    setCreateStep('edit');
+    setCreatedAnimalId(null);
+    setConfirmationEmailState('idle');
+    setBreedId(null);
+    setName('');
+    setGender('unknown');
+    setColor('');
+    setAge('');
+    setSize('medium');
+    setListingStatus('lost');
+    setEventDate('');
+    setRegionId(null);
+    setDistrictId(null);
+    setCity('');
+    setStreet('');
+    setZip('');
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setPhotoLimitMessage(null);
+    photoUploadsRef.current = {};
+    photosToDeleteRef.current = new Set();
+    photoItemsRef.current.forEach((item) => {
+      if (item.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+    });
+    setPhotoItems([]);
+    if (photoInputRef.current) {
+      photoInputRef.current.value = '';
+    }
+
+    if (draftId) {
+      deleteReportDraftFromSession(draftId);
+      void deleteReportDraftFiles(draftId);
+      setDraftId(null);
+    }
+  };
+
+  const onEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitToSupabase('edit');
+  };
+
+  const getStoragePathFromPublicUrl = (publicUrl: string): string | null => {
+    try {
+      const url = new URL(publicUrl);
+      const marker = '/storage/v1/object/public/photo/';
+      const idx = url.pathname.indexOf(marker);
+      if (idx === -1) {
+        return null;
+      }
+      const path = url.pathname.slice(idx + marker.length);
+      return decodeURIComponent(path);
+    } catch {
+      return null;
+    }
+  };
+
+  const deleteFromStorageBestEffort = async (storagePaths: string[]) => {
+    const unique = [...new Set(storagePaths.filter((p) => p && typeof p === 'string'))];
+    if (unique.length === 0) {
+      return;
+    }
+    try {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        return;
+      }
+      const { error } = await supabase.storage.from('photo').remove(unique);
+      if (error) {
+        console.error(error);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const uploadPhotoItem = useCallback(
+    async (id: string): Promise<string | null> => {
+      const existingPromise = photoUploadsRef.current[id];
+      if (existingPromise) {
+        return existingPromise;
+      }
+
+      const item = photoItemsRef.current.find((p) => p.id === id) ?? null;
+      if (!item) {
+        return null;
+      }
+      if (item.publicUrl) {
+        return item.publicUrl;
+      }
+      const { file } = item;
+      if (!file) {
+        return null;
+      }
+
+      setPhotoItems((prev) => prev.map((p) => (p.id === id ? { ...p, error: null, status: 'uploading' as const } : p)));
+
+      const promise = (async () => {
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) {
+          throw new Error('Supabase not configured');
+        }
+
+        const uniqueToken =
+          typeof crypto !== 'undefined' && 'randomUUID' in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random()}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage.from('photo').upload(uniqueToken, file);
+        if (uploadError) {
+          throw uploadError;
+        }
+        if (!uploadData) {
+          return null;
+        }
+
+        const { data: urlData } = supabase.storage.from('photo').getPublicUrl(uploadData.path);
+        const nextUrl = urlData.publicUrl ?? null;
+
+        setPhotoItems((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  error: nextUrl ? null : t('pages.report.photoUploadFailed'),
+                  publicUrl: nextUrl ?? undefined,
+                  status: nextUrl ? ('uploaded' as const) : ('error' as const),
+                  storagePath: uploadData.path,
+                }
+              : p,
+          ),
+        );
+
+        return nextUrl;
+      })().catch((error) => {
+        console.error(error);
+        setPhotoItems((prev) =>
+          prev.map((p) =>
+            p.id === id ? { ...p, error: t('pages.report.photoUploadFailed'), status: 'error' as const } : p,
+          ),
+        );
+        return null;
+      });
+
+      photoUploadsRef.current[id] = promise;
+      promise.finally(() => {
+        // Avoid `delete` to satisfy `typescript-eslint(no-dynamic-delete)`.
+        const { [id]: _removed, ...rest } = photoUploadsRef.current;
+        photoUploadsRef.current = rest;
+      });
+      return promise;
+    },
+    [t],
+  );
+
+  const startUploadsForPending = useCallback(async () => {
+    const pending = photoItemsRef.current.filter((p) => p.file && !p.publicUrl && p.status !== 'uploading');
+    await Promise.all(pending.map((p) => uploadPhotoItem(p.id)));
+  }, [uploadPhotoItem]);
+
+  const ensureAllPhotosUploaded = async (): Promise<string[]> => {
+    const urls: string[] = [];
+    for (const item of photoItemsRef.current) {
+      if (item.publicUrl) {
+        urls.push(item.publicUrl);
+        continue;
+      }
+      if (!item.file) {
+        continue;
+      }
+      const nextUrl = await uploadPhotoItem(item.id);
+      if (!nextUrl) {
+        throw new Error(t('pages.report.photoUploadFailed'));
+      }
+      urls.push(nextUrl);
+    }
+    return urls;
+  };
+
+  useEffect(() => {
+    // In create+review, pre-upload to hide latency while reading the review.
+    if (!isCreate) {
+      return;
+    }
+    if (createStep !== 'review') {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        return;
+      }
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (cancelled) {
+          return;
+        }
+        if (error || !data.user) {
+          // Upload only after login; otherwise RLS/policies may block storage writes.
+          return;
+        }
+        void startUploadsForPending();
+      } catch (error) {
+        console.error(error);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [createStep, isCreate, startUploadsForPending]);
+
+  const submitToSupabase = async (intent: 'create' | 'edit') => {
+    if (submissionState === 'submitting') {
+      return;
+    }
+
+    if (intent === 'edit' && !animalId) {
+      console.error('Missing animalId for edit mode');
+      setSubmissionState('error');
+      setSubmissionMessage(t('pages.report.updateError'));
+      return;
+    }
+
+    setSubmissionState('submitting');
+    if (intent === 'edit') {
+      setSubmissionMessage(t('pages.report.updating'));
+    } else {
+      const hasPendingUploads = photoItemsRef.current.some((p) => p.file && !p.publicUrl);
+      setSubmissionMessage(hasPendingUploads ? t('pages.report.uploadingPhoto') : t('pages.report.savingReport'));
+    }
+
+    try {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        throw new Error('Supabase not configured');
+      }
+
+      const isMissingPhotoUrlsColumnError = (err: unknown): boolean => {
+        if (!err || typeof err !== 'object') {
+          return false;
+        }
+        const maybe = err as { code?: unknown; message?: unknown };
+        if (maybe.code === 'PGRST204') {
+          return true;
+        }
+        if (typeof maybe.message === 'string' && maybe.message.includes("Could not find the 'photo_urls' column")) {
+          return true;
+        }
+        return false;
+      };
+
+      const failRequired = (field: 'event_date' | 'region_id' | 'district_id') => {
+        setSubmissionState('error');
+        setSubmissionMessage(t('validation.required', { field: t(`form.fields.${field}` as const) }));
+      };
+
+      if (!eventDate) {
+        return failRequired('event_date');
+      }
+      if (!regionId) {
+        return failRequired('region_id');
+      }
+      if (!districtId) {
+        return failRequired('district_id');
+      }
+      if (!breedId) {
+        setSubmissionState('error');
+        setSubmissionMessage(t('validation.required', { field: t('form.fields.breed_id') }));
+        return;
+      }
+
+      const hasPendingUploads = photoItemsRef.current.some((p) => p.file && !p.publicUrl);
+      if (intent === 'create' && hasPendingUploads) {
+        setSubmissionMessage(t('pages.report.uploadingPhoto'));
+      }
+      const uploadedPhotoUrls = await ensureAllPhotosUploaded();
+      if (intent === 'create') {
+        setSubmissionMessage(t('pages.report.savingReport'));
+      }
+
+      const nextPhotoUrls = uploadedPhotoUrls.length ? uploadedPhotoUrls : null;
+      const nextCoverUrl = uploadedPhotoUrls[0] ?? null;
+      const nextListingStatus = intent === 'create' ? ('lost' as const) : listingStatus;
+
+      // RLS commonly requires `user_id = auth.uid()` on insert. If the user is logged in, set it.
+      // If logged out, we'll omit it and let DB/RLS decide whether anonymous inserts are allowed.
+      let reporterUserId: string | null = null;
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        // Ignore missing-session errors for logged-out users; other errors are still relevant.
+        if (!error) {
+          reporterUserId = data.user?.id ?? null;
+        }
+      } catch (error) {
+        console.error(error);
+      }
+
+      const basePayload = {
+        age: age ? Number(age) : null,
+        animal_type: animalType,
+        breed_id: breedId,
+        city,
+        color,
+        district_id: districtId,
+        email,
+        event_date: eventDate,
+        event_type: eventType,
+        full_name: fullName,
+        gender,
+        last_seen: eventDate,
+        name,
+        phone,
+        photo_url: nextCoverUrl,
+        photo_urls: nextPhotoUrls,
+        region_id: regionId,
+        size,
+        status: nextListingStatus,
+        street,
+        zip,
+      } as const;
+
+      if (intent === 'edit') {
+        const { error: updateError } = await supabase.from('animal').update(basePayload).eq('id', animalId);
+        if (updateError) {
+          if (!isMissingPhotoUrlsColumnError(updateError)) {
+            throw updateError;
+          }
+
+          // Backward compatible fallback: allow editing even if `photo_urls` isn't deployed yet.
+          // If the user selected multiple photos, we'll keep only the cover to avoid persisting orphaned uploads.
+          const keepCoverOnly = uploadedPhotoUrls.length > 1;
+          if (keepCoverOnly) {
+            const toDelete = photoItemsRef.current
+              .slice(1)
+              .map((p) => p.storagePath)
+              .filter((p): p is string => typeof p === 'string' && p.length > 0);
+            if (toDelete.length) {
+              void deleteFromStorageBestEffort(toDelete);
+            }
+
+            setPhotoItems((prev) =>
+              prev.slice(0, 1).map((p) => {
+                if (p.previewUrl) {
+                  URL.revokeObjectURL(p.previewUrl);
+                }
+                return { ...p, error: null, file: undefined, previewUrl: undefined, status: 'uploaded' as const };
+              }),
+            );
+          }
+
+          const fallbackPayload = { ...basePayload, photo_urls: undefined } as unknown as Record<string, unknown>;
+          delete fallbackPayload.photo_urls;
+          const { error: updateErrorFallback } = await supabase
+            .from('animal')
+            .update(fallbackPayload)
+            .eq('id', animalId);
+          if (updateErrorFallback) {
+            throw updateErrorFallback;
+          }
+        }
+
+        const queuedDeletes = [...photosToDeleteRef.current];
+        photosToDeleteRef.current = new Set();
+        void deleteFromStorageBestEffort(queuedDeletes);
+      } else {
+        const insertPayload = reporterUserId ? { ...basePayload, user_id: reporterUserId } : basePayload;
+        let insertedRow: unknown = null;
+        let insertError: unknown = null;
+        ({ data: insertedRow, error: insertError } = await supabase
+          .from('animal')
+          .insert([insertPayload])
+          .select('id')
+          .single());
+        if (insertError) {
+          if (!isMissingPhotoUrlsColumnError(insertError)) {
+            throw insertError;
+          }
+
+          // Backward compatible fallback: keep only cover photo (first) and insert without `photo_urls`.
+          const toDelete = photoItemsRef.current
+            .slice(1)
+            .map((p) => p.storagePath)
+            .filter((p): p is string => typeof p === 'string' && p.length > 0);
+          if (toDelete.length) {
+            void deleteFromStorageBestEffort(toDelete);
+          }
+
+          const fallbackPayload = { ...insertPayload, photo_urls: undefined } as unknown as Record<string, unknown>;
+          delete fallbackPayload.photo_urls;
+          ({ data: insertedRow, error: insertError } = await supabase
+            .from('animal')
+            .insert([fallbackPayload])
+            .select('id')
+            .single());
+          if (insertError) {
+            throw insertError;
+          }
+        }
+        const insertedIdRaw = (insertedRow as { id?: unknown } | null)?.id;
+        const insertedId =
+          typeof insertedIdRaw === 'number' ? insertedIdRaw : insertedIdRaw != null ? Number(insertedIdRaw) : null;
+        setCreatedAnimalId(insertedId);
+
+        // Fire-and-forget confirmation email (non-blocking).
+        if (insertedId) {
+          setConfirmationEmailState('sending');
+          void fetch('/api/listing-confirmation', {
+            body: JSON.stringify({ animalId: insertedId, locale }),
+            headers: { 'content-type': 'application/json' },
+            method: 'POST',
+          })
+            .then((res) => {
+              setConfirmationEmailState(res.ok ? 'sent' : 'error');
+            })
+            .catch((error: unknown) => {
+              console.error(error);
+              setConfirmationEmailState('error');
+            });
+        }
+      }
+
+      // Drop File references after successful persistence; keep public URLs.
+      setPhotoItems((prev) =>
+        prev.map((p) => {
+          if (p.previewUrl) {
+            URL.revokeObjectURL(p.previewUrl);
+          }
+          return { ...p, error: null, file: undefined, previewUrl: undefined, status: 'uploaded' as const };
+        }),
+      );
+      setSubmissionState('success');
+      setSubmissionMessage(intent === 'edit' ? t('pages.report.updateSuccess') : t('pages.report.submitSuccess'));
+
+      if (intent === 'create' && draftId) {
+        deleteReportDraftFromSession(draftId);
+        void deleteReportDraftFiles(draftId);
+        setDraftId(null);
+      }
+    } catch (error) {
+      const isRlsViolationError = (err: unknown): boolean => {
+        if (!err || typeof err !== 'object') {
+          return false;
+        }
+        const maybe = err as { code?: unknown; message?: unknown };
+        if (maybe.code === '42501') {
+          return true;
+        }
+        return (
+          typeof maybe.message === 'string' &&
+          (maybe.message.includes('row-level security') || maybe.message.includes('violates row-level security'))
+        );
+      };
+
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : error && typeof error === 'object' && 'message' in error
+            ? String((error as { message?: unknown }).message ?? '')
+            : typeof error === 'string'
+              ? error
+              : '';
+
+      // Next.js dev overlay sometimes renders Error objects as {}. Log a readable message too.
+      console.error(errorMessage || error);
+      setSubmissionState('error');
+      const baseMessage =
+        isRlsViolationError(error) || /row-level security/i.test(errorMessage)
+          ? t('pages.report.permissionDenied')
+          : intent === 'edit'
+            ? t('pages.report.updateError')
+            : t('pages.report.submitError');
+      setSubmissionMessage(errorMessage ? `${baseMessage} (${errorMessage})` : baseMessage);
+    }
+  };
+
+  const onCreateEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submissionState === 'submitting') {
+      return;
+    }
+
+    const parsed = createDraftSchema.safeParse({
+      city,
+      color,
+      district_id: districtId,
+      email,
+      event_date: eventDate,
+      phone,
+      region_id: regionId,
+      street,
+      zip,
+    });
+
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const fieldKey = issue?.path?.[0] ? String(issue.path[0]) : null;
+      const fieldLabel = fieldKey ? t(`form.fields.${fieldKey}` as const) : t('common.notProvided');
+      setSubmissionState('error');
+      const invalidCodes = new Set(['invalid_format', 'invalid_type', 'invalid_value', 'custom']);
+      setSubmissionMessage(
+        t(invalidCodes.has(issue.code) ? 'validation.invalid' : 'validation.required', { field: fieldLabel }),
+      );
+      return;
+    }
+
+    setSubmissionState('idle');
+    setSubmissionMessage(null);
+    setCreateStep('review');
+  };
+
+  const onCreateConfirm = async () => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setCreateStep('result');
+      setSubmissionState('error');
+      setSubmissionMessage(t('system.supabaseNotConfigured'));
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) {
+        const id = draftId ?? createId();
+        saveReportDraftToSession(id, {
+          age,
+          animalType,
+          breedId,
+          city,
+          color,
+          districtId,
+          email,
+          eventDate,
+          eventType,
+          fullName,
+          gender,
+          name,
+          phone,
+          photos: photoItemsRef.current.map((p) => ({
+            error: p.error,
+            hasFile: Boolean(p.file),
+            id: p.id,
+            publicUrl: p.publicUrl ?? null,
+            status: p.status,
+            storagePath: p.storagePath ?? null,
+          })),
+          regionId,
+          savedAt: Date.now(),
+          size,
+          step: 'review',
+          street,
+          version: 1,
+          zip,
+        });
+
+        try {
+          await saveReportDraftFiles(
+            id,
+            photoItemsRef.current
+              .filter((p): p is PhotoItem & { file: File } => Boolean(p.file))
+              .map((p) => ({ file: p.file, photoId: p.id })),
+          );
+        } catch (error) {
+          console.error(error);
+        }
+
+        setDraftId(id);
+        setAuthDialogOpen(true);
+        return;
+      }
+    } catch (error) {
+      console.error(error);
+      setAuthDialogOpen(true);
+      return;
+    }
+
+    setCreateStep('result');
+    await submitToSupabase('create');
+  };
+
+  const onPhotosSelected = (files: FileList | null) => {
+    const selected = [...(files ?? [])];
+    if (selected.length === 0) {
+      return;
+    }
+
+    const existingCount = photoItemsRef.current.length;
+    const remaining = Math.max(0, MAX_PHOTOS - existingCount);
+    const accepted = selected.slice(0, remaining);
+
+    if (accepted.length < selected.length) {
+      setPhotoLimitMessage(t('pages.report.tooManyPhotos', { max: MAX_PHOTOS }));
+    } else {
+      setPhotoLimitMessage(null);
+    }
+
+    const nextItems: PhotoItem[] = accepted.map((file) => ({
+      error: null,
+      file,
+      id: createId(),
+      previewUrl: URL.createObjectURL(file),
+      status: 'idle',
+    }));
+
+    setPhotoItems((prev) => [...prev, ...nextItems]);
+    if (photoInputRef.current) {
+      photoInputRef.current.value = '';
+    }
+  };
+
+  const removePhotoItem = (id: string) => {
+    const item = photoItemsRef.current.find((p) => p.id === id) ?? null;
+    if (!item) {
+      return;
+    }
+
+    if (item.previewUrl) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+
+    // If it was uploaded but not persisted yet (new file), delete immediately.
+    if (item.file && item.storagePath) {
+      void deleteFromStorageBestEffort([item.storagePath]);
+    }
+
+    // If it was an existing persisted URL (edit flow), queue deletion for after save.
+    if (!item.file && item.publicUrl) {
+      const path = item.storagePath ?? getStoragePathFromPublicUrl(item.publicUrl);
+      if (path) {
+        photosToDeleteRef.current.add(path);
+      }
+    }
+
+    setPhotoItems((prev) => prev.filter((p) => p.id !== id));
+    if (photoInputRef.current) {
+      photoInputRef.current.value = '';
+    }
+  };
+
+  const removeAllPhotos = () => {
+    const items = photoItemsRef.current;
+    const toDeleteNow: string[] = [];
+
+    for (const item of items) {
+      if (item.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+      if (item.file && item.storagePath) {
+        toDeleteNow.push(item.storagePath);
+      }
+      if (!item.file && item.publicUrl) {
+        const path = item.storagePath ?? getStoragePathFromPublicUrl(item.publicUrl);
+        if (path) {
+          photosToDeleteRef.current.add(path);
+        }
+      }
+    }
+
+    if (toDeleteNow.length) {
+      void deleteFromStorageBestEffort(toDeleteNow);
+    }
+    setPhotoItems([]);
+    setPhotoLimitMessage(null);
+    if (photoInputRef.current) {
+      photoInputRef.current.value = '';
+    }
+  };
+
+  const photoSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const onPhotoDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over) {
+      return;
+    }
+    if (active.id === over.id) {
+      return;
+    }
+
+    setPhotoItems((items) => {
+      const oldIndex = items.findIndex((i) => i.id === String(active.id));
+      const newIndex = items.findIndex((i) => i.id === String(over.id));
+      if (oldIndex === -1 || newIndex === -1) {
+        return items;
+      }
+      return arrayMove(items, oldIndex, newIndex);
+    });
+  };
+
+  const title = (() => {
+    if (isEdit) {
+      return eventType === 'lost' ? t('pages.report.editTitleLost') : t('pages.report.editTitleFound');
+    }
+    return eventType === 'lost' ? t('pages.report.titleLost') : t('pages.report.titleFound');
+  })();
+
+  if (isCreate && createStep === 'review') {
+    const typeKey = animalType as 'dog' | 'cat' | 'bird' | 'other';
+    const translatedType = ((): string => {
+      const key = `animal.types.${typeKey}` as const;
+      try {
+        return t(key);
+      } catch {
+        return animalType;
+      }
+    })();
+
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <h1 className="text-3xl font-bold text-primary">{t('form.review.title')}</h1>
+
+        <Card className="overflow-hidden">
+          <div className="relative aspect-[16/9] w-full bg-muted">
+            {photoItems[0]?.publicUrl || photoItems[0]?.previewUrl ? (
+              <img
+                src={photoItems[0]?.publicUrl ?? photoItems[0]?.previewUrl ?? ''}
+                alt={t('pages.animal.photoAltFallback')}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="h-full w-full bg-gradient-to-br from-tussock-50 to-tussock-200" />
+            )}
+          </div>
+        </Card>
+
+        {photoItems.length ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+            <div>
+              {photoItems.some((p) => p.status === 'uploading')
+                ? t('pages.report.uploadingPhoto')
+                : photoItems.some((p) => p.status === 'error')
+                  ? t('pages.report.photoUploadFailed')
+                  : null}
+            </div>
+            {photoItems.some((p) => p.status === 'error') ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const errored = photoItemsRef.current.filter((p) => p.file && p.status === 'error');
+                  void Promise.all(errored.map((p) => uploadPhotoItem(p.id)));
+                }}>
+                {t('pages.report.retryUpload')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('form.report.animalInfo')}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.event_type')}</span>
+              <span className="font-medium">
+                {eventType === 'lost' ? t('animal.events.lost') : t('animal.events.found')}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.event_date')}</span>
+              <span className="font-medium">{eventDate || t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.animal_type')}</span>
+              <span className="font-medium">{translatedType}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.breed_id')}</span>
+              <span className="font-medium">{selectedBreedName ?? t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.name')}</span>
+              <span className="font-medium">{name?.trim() ? name.trim() : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.gender')}</span>
+              <span className="font-medium">
+                {gender ? t(`animal.genders.${gender}` as const) : t('common.notProvided')}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.size')}</span>
+              <span className="font-medium">{size ? t(`animal.sizes.${size}` as const) : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.color')}</span>
+              <span className="font-medium">{color?.trim() ? color.trim() : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.age')}</span>
+              <span className="font-medium">{age?.trim() ? age.trim() : t('common.notProvided')}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('filters.location')}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.region_id')}</span>
+              <span className="font-medium">{selectedRegionName ?? t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.district_id')}</span>
+              <span className="font-medium">{selectedDistrictName ?? t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.city')}</span>
+              <span className="font-medium">{city?.trim() ? city.trim() : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.street')}</span>
+              <span className="font-medium">{street?.trim() ? street.trim() : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.zip')}</span>
+              <span className="font-medium">{zip?.trim() ? zip.trim() : t('common.notProvided')}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {eventType === 'lost' ? t('form.report.contactInfoOwner') : t('form.report.contactInfoFinder')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.full_name')}</span>
+              <span className="font-medium">{fullName?.trim() ? fullName.trim() : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.email')}</span>
+              <span className="font-medium">{email?.trim() ? email.trim() : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('form.fields.phone')}</span>
+              <span className="font-medium">{phone?.trim() ? phone.trim() : t('common.notProvided')}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={() => setCreateStep('edit')}>
+            {t('common.back')}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => void onCreateConfirm()}
+            disabled={photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')}>
+            {t('form.review.confirm')}
+          </Button>
+        </div>
+
+        <Dialog open={authDialogOpen} onOpenChange={setAuthDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t('pages.report.loginRequiredTitle')}</DialogTitle>
+              <DialogDescription>{t('pages.report.loginRequiredDescription')}</DialogDescription>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">{t('pages.report.loginRequired')}</p>
+            <div className="mt-4 grid gap-2">
+              <Button asChild disabled={!draftId}>
+                <Link
+                  href={`/${locale}/login?next=${encodeURIComponent(
+                    `/${locale}/report?type=${eventType}&draft=${draftId ?? ''}&step=review`,
+                  )}`}>
+                  {t('auth.signIn')}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" disabled={!draftId}>
+                <Link
+                  href={`/${locale}/register?next=${encodeURIComponent(
+                    `/${locale}/report?type=${eventType}&draft=${draftId ?? ''}&step=review`,
+                  )}`}>
+                  {t('auth.signUp')}
+                </Link>
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  if (isCreate && createStep === 'result') {
+    const confirmationLine =
+      confirmationEmailState === 'sending'
+        ? t('pages.report.confirmationEmailSending')
+        : confirmationEmailState === 'sent'
+          ? t('pages.report.confirmationEmailSent')
+          : confirmationEmailState === 'error'
+            ? t('pages.report.confirmationEmailFailed')
+            : null;
+
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <h1 className="text-3xl font-bold text-primary">{title}</h1>
+
+        <div
+          className={[
+            'rounded-md border px-4 py-4 text-sm',
+            submissionState === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : submissionState === 'error'
+                ? 'border-rose-200 bg-rose-50 text-rose-900'
+                : 'border-amber-200 bg-amber-50 text-amber-900',
+          ].join(' ')}>
+          <p>
+            {submissionMessage ??
+              (submissionState === 'submitting' ? t('pages.report.submitting') : t('common.notProvided'))}
+          </p>
+          {submissionState === 'success' && confirmationLine ? (
+            <p className="mt-2 text-xs text-muted-foreground">{confirmationLine}</p>
+          ) : null}
+          {submissionState === 'success' ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {createdAnimalId ? (
+                <Button asChild>
+                  <Link href={`/${locale}/animal/${createdAnimalId}`}>{t('animal.viewDetails')}</Link>
+                </Button>
+              ) : null}
+              <Button asChild variant="outline">
+                <Link href={`/${locale}/dashboard`}>{t('pages.report.goToDashboard')}</Link>
+              </Button>
+              <Button type="button" variant="outline" onClick={resetForm}>
+                {t('pages.report.submitAnother')}
+              </Button>
+            </div>
+          ) : submissionState === 'error' ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" onClick={() => void onCreateConfirm()}>
+                {t('pages.report.tryAgain')}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setCreateStep('edit')}>
+                {t('pages.report.backToEdit')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  const SortablePhotoTile = ({ item, idx }: { item: PhotoItem; idx: number }) => {
+    const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
+      id: item.id,
+    });
+
+    const style: React.CSSProperties = {
+      transform: CSS.Transform.toString(transform),
+      transition,
+    };
+
+    const src = item.previewUrl ?? item.publicUrl ?? null;
+    const isCover = idx === 0;
+
+    return (
+      <div
+        ref={setNodeRef}
+        style={style}
+        className={cn(
+          'relative touch-none overflow-hidden rounded-lg border bg-card',
+          isCover ? 'border-foreground/50' : 'border-border',
+          isDragging && 'opacity-70',
+        )}>
+        <div className="relative aspect-square w-full bg-muted">
+          {src ? (
+            <img src={src} alt={t('pages.animal.photoAltFallback')} className="h-full w-full object-cover" />
+          ) : null}
+        </div>
+
+        {isCover ? (
+          <div className="absolute bottom-1 left-1 z-20">
+            <span className="rounded-md bg-background/80 px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm">
+              {t('form.report.coverBadge')}
+            </span>
+          </div>
+        ) : null}
+
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          className="absolute left-1 top-1 z-20 inline-flex h-8 w-8 cursor-grab items-center justify-center rounded-md bg-background/80 text-foreground shadow-sm hover:bg-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 active:cursor-grabbing"
+          aria-label="Reorder photo"
+          {...attributes}
+          {...listeners}>
+          <GripVertical className="h-4 w-4 opacity-70" />
+        </button>
+
+        <div className="absolute right-1 top-1 z-20">
+          <Button
+            type="button"
+            size="icon"
+            variant="secondary"
+            aria-label={t('pages.report.removePhoto')}
+            onClick={() => removePhotoItem(item.id)}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {item.status === 'uploading' ? (
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/70 text-xs text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>{t('pages.report.uploadingPhoto')}</span>
+          </div>
+        ) : item.status === 'error' ? (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/80 p-2 text-center text-xs">
+            <span className="text-rose-700">{item.error ?? t('pages.report.photoUploadFailed')}</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => void uploadPhotoItem(item.id)}>
+              {t('pages.report.retryUpload')}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <h1 className="text-3xl font-bold text-primary">{title}</h1>
+
+      <form className="space-y-6" onSubmit={isEdit ? onEditSubmit : onCreateEditSubmit}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="eventType">{t('form.report.eventType')}</Label>
+            <select
+              id="eventType"
+              value={eventType}
+              onChange={(e) => setEventType(e.target.value as EventType)}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+              <option value="lost">{t('animal.events.lost')}</option>
+              <option value="found">{t('animal.events.found')}</option>
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="eventDate">
+              {eventType === 'lost' ? t('form.report.dateOfLoss') : t('form.report.dateOfFinding')}
+            </Label>
+            <Input
+              id="eventDate"
+              type="date"
+              required
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {isEdit ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('form.report.listingStatus.label')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-start gap-3">
+                <input
+                  id="listingSaved"
+                  type="checkbox"
+                  checked={listingStatus === 'saved'}
+                  disabled={submissionState === 'submitting'}
+                  onChange={(e) => setListingStatus(e.target.checked ? 'saved' : 'lost')}
+                  className="mt-1 h-4 w-4 rounded border border-input"
+                />
+                <div className="space-y-1">
+                  <Label htmlFor="listingSaved" className="font-medium">
+                    {t('form.report.listingStatus.savedCheckbox')}
+                  </Label>
+                  <p className="text-sm text-muted-foreground">{t('form.report.listingStatus.savedHelp')}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('form.report.animalInfo')}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="animalType">{t('form.report.animalType')}</Label>
+              <select
+                id="animalType"
+                value={animalType}
+                onChange={(e) => setAnimalType(e.target.value as AnimalType)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                {ANIMAL_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {t(type.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="breed">{t('form.report.breed')}</Label>
+              <SearchableSelect
+                id="breed"
+                aria-label={t('form.report.breed')}
+                items={visibleBreeds.map((b) => ({ label: b.name, value: b.id.toString() }))}
+                value={breedId ? breedId.toString() : undefined}
+                placeholder={t('form.report.selectBreed')}
+                searchPlaceholder={t('filters.searchPlaceholder')}
+                emptyText={t('filters.emptyOptions')}
+                onChange={(v) => setBreedId(v ? Number(v) : null)}
+                triggerClassName="h-10 rounded-md"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="name">{t('form.report.nameOptional')}</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('form.report.namePlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="gender">{t('form.report.gender')}</Label>
+              <select
+                id="gender"
+                value={gender}
+                onChange={(e) => setGender(e.target.value as Gender)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                {GENDERS.map((g) => (
+                  <option key={g.value} value={g.value}>
+                    {t(g.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="color">{t('form.report.color')}</Label>
+              <Input
+                id="color"
+                required
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+                placeholder={t('form.report.colorPlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="age">{t('form.report.ageOptional')}</Label>
+              <Input
+                id="age"
+                inputMode="numeric"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder={t('form.report.agePlaceholder')}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="size">{t('form.report.size')}</Label>
+              <select
+                id="size"
+                value={size}
+                onChange={(e) => setSize(e.target.value as Size)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                {SIZES.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {t(s.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="photo">{t('form.report.photos')}</Label>
+                {photoItems.length ? (
+                  <Button type="button" variant="outline" size="sm" onClick={removeAllPhotos}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    {t('pages.report.removeAllPhotos')}
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">{t('form.report.coverHint')}</p>
+              {photoLimitMessage ? <p className="text-sm text-rose-600">{photoLimitMessage}</p> : null}
+
+              {photoItems.length ? (
+                <DndContext sensors={photoSensors} collisionDetection={closestCenter} onDragEnd={onPhotoDragEnd}>
+                  <SortableContext items={photoItems.map((p) => p.id)} strategy={rectSortingStrategy}>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {photoItems.map((item, idx) => (
+                        <SortablePhotoTile key={item.id} item={item} idx={idx} />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+              ) : null}
+
+              <Input
+                id="photo"
+                type="file"
+                accept="image/*"
+                multiple
+                ref={photoInputRef}
+                onChange={(e) => onPhotosSelected(e.target.files)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {eventType === 'lost' ? t('form.report.placeOfLoss') : t('form.report.placeOfFinding')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="region">{t('form.report.region')}</Label>
+              <select
+                id="region"
+                required
+                value={regionId ?? ''}
+                onChange={(e) => setRegionId(e.target.value ? Number(e.target.value) : null)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">{t('form.report.selectRegion')}</option>
+                {regions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="district">{t('form.report.district')}</Label>
+              <select
+                id="district"
+                required
+                value={districtId ?? ''}
+                onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : null)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                disabled={!regionId}>
+                <option value="">{t('form.report.selectDistrict')}</option>
+                {visibleDistricts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="city">{t('form.report.city')}</Label>
+              <Input id="city" required value={city} onChange={(e) => setCity(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="street">{t('form.report.street')}</Label>
+              <Input id="street" required value={street} onChange={(e) => setStreet(e.target.value)} />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="zip">{t('form.report.zip')}</Label>
+              <Input id="zip" required value={zip} onChange={(e) => setZip(e.target.value)} />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {eventType === 'lost' ? t('form.report.contactInfoOwner') : t('form.report.contactInfoFinder')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="fullName">{t('form.report.fullNameOptional')}</Label>
+              <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">{t('form.report.email')}</Label>
+              <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="phone">{t('form.report.phone')}</Label>
+              <Input id="phone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </div>
+          </CardContent>
+        </Card>
+
+        <div data-testid="cta-area" className="space-y-3">
+          <Button className="w-full" type="submit" disabled={submissionState === 'submitting'}>
+            {isEdit ? t('form.report.save') : t('pages.report.reviewCta')}
+          </Button>
+
+          {submissionMessage ? (
+            <div
+              ref={statusRef}
+              tabIndex={-1}
+              aria-live="polite"
+              data-testid="form-status"
+              className={[
+                'rounded-md border px-4 py-3 text-sm outline-none',
+                submissionState === 'success'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : submissionState === 'error'
+                    ? 'border-rose-200 bg-rose-50 text-rose-900'
+                    : 'border-amber-200 bg-amber-50 text-amber-900',
+              ].join(' ')}>
+              <p>{submissionMessage}</p>
+              {submissionState === 'success' ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button asChild>
+                    <Link href={`/${locale}/dashboard`}>{t('pages.report.goToDashboard')}</Link>
+                  </Button>
+                  {isEdit && animalId ? (
+                    <Button asChild variant="outline">
+                      <Link href={`/${locale}/animal/${animalId}`}>{t('animal.viewDetails')}</Link>
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="outline" onClick={resetForm}>
+                      {t('pages.report.submitAnother')}
+                    </Button>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </form>
+    </div>
+  );
+}

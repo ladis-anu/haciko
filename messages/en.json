@@ -1,0 +1,361 @@
+{
+  "locales": {
+    "cs": "Czech",
+    "en": "English"
+  },
+  "nav": {
+    "home": "Home",
+    "lost": "Lost Animals",
+    "found": "Found Animals",
+    "report": "Report",
+    "dashboard": "Dashboard",
+    "language": "Language",
+    "openMenu": "Open menu"
+  },
+  "a11y": {
+    "mainNavigation": "Main navigation"
+  },
+  "auth": {
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout",
+    "loggingOut": "Logging out…",
+    "logoutFailed": "Failed to sign out. Please try again.",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signInWith": "Sign in to your account",
+    "createAccount": "Create a new account",
+    "or": "Or",
+    "continueWithGoogle": "Continue with Google",
+    "noAccount": "Don't have an account?",
+    "alreadyHaveAccount": "Already have an account?"
+  },
+  "common": {
+    "loading": "Loading...",
+    "notProvided": "Not provided",
+    "confirm": "Confirm",
+    "back": "Back",
+    "cancel": "Cancel",
+    "edit": "Edit"
+  },
+  "validation": {
+    "required": "{field} is required.",
+    "invalid": "{field} is invalid."
+  },
+  "meta": {
+    "description": "Lost & found pet platform"
+  },
+  "system": {
+    "supabaseNotConfigured": "Supabase is not configured.",
+    "supabaseEnvInstructions": "Set <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (or <code>NEXT_PUBLIC_SUPABASE_KEY</code>)."
+  },
+  "animal": {
+    "types": {
+      "dog": "Dog",
+      "cat": "Cat",
+      "bird": "Bird",
+      "other": "Other"
+    },
+    "events": {
+      "lost": "Lost",
+      "found": "Found"
+    },
+    "listingStatus": {
+      "lost": "Lost",
+      "saved": "Saved"
+    },
+    "genders": {
+      "male": "Male",
+      "female": "Female",
+      "unknown": "Unknown"
+    },
+    "sizes": {
+      "tiny": "Tiny",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "lastSeen": "Last seen",
+    "viewDetails": "View Details",
+    "reportFound": "Report Found",
+    "claimPet": "Claim Pet",
+    "contactLostReporter": "I found this pet"
+  },
+  "filters": {
+    "title": "Filter Animals",
+    "activeFilters": "Active Filters",
+    "clear": "Clear",
+    "clearAll": "Clear All Filters",
+    "allFilters": "All filters",
+    "apply": "Apply Filters",
+    "reset": "Reset Filters",
+    "all": "All",
+    "searchPlaceholder": "Search...",
+    "emptyOptions": "No results.",
+    "sort": {
+      "placeholder": "Sort",
+      "created_desc": "Newest",
+      "created_asc": "Oldest",
+      "last_seen_desc": "Most recently seen",
+      "last_seen_asc": "Least recently seen"
+    },
+    "animalInfo": "Animal Information",
+    "location": "Location",
+    "dateRange": "Date Range",
+    "presets": {
+      "all": "All Time",
+      "7d": "Last 7 Days",
+      "30d": "Last 30 Days",
+      "90d": "Last 3 Months",
+      "1y": "Last Year"
+    },
+    "custom": "Custom Range",
+    "from": "From",
+    "to": "To",
+    "noResults": "No animals found matching your filters.",
+    "tryDifferent": "Try adjusting your filters or clear them to see all results.",
+    "resultsCount": "{count, plural, one {Showing # result} other {Showing # results}}",
+    "loadRegionsFailed": "Failed to load regions. Please try again later.",
+    "loadDistrictsFailed": "Failed to load districts. Please try again later.",
+    "loadBreedsFailed": "Failed to load breeds. Please try again later."
+  },
+  "pages": {
+    "index": {
+      "title": "Welcome to Pet Finder",
+      "recentlyLost": "Recently Lost Animals",
+      "recentlyFound": "Recently Found Animals",
+      "seeAllLost": "See all lost animals",
+      "seeAllFound": "See all found animals",
+      "cards": {
+        "reportLost": {
+          "title": "Report a Lost Pet",
+          "subtitle": "Help find your lost companion",
+          "description": "Submit a report for your lost pet and increase the chances of finding them.",
+          "actionText": "Report Lost"
+        },
+        "reportFound": {
+          "title": "Report a Found Pet",
+          "subtitle": "Help reunite a pet with their owner",
+          "description": "Submit a report for a pet you've found to help reunite them with their family.",
+          "actionText": "Report Found"
+        },
+        "browse": {
+          "title": "Browse Lost & Found",
+          "subtitle": "View recent reports",
+          "description": "Browse through recent lost and found pet reports in your area.",
+          "actionText": "Browse Reports"
+        }
+      }
+    },
+    "lost": {
+      "title": "Lost Animals",
+      "loadFailed": "Failed to load lost animals. Please try again later.",
+      "empty": "No lost animals found."
+    },
+    "found": {
+      "title": "Found Animals",
+      "loadFailed": "Failed to load found animals. Please try again later.",
+      "empty": "No found animals reported."
+    },
+    "report": {
+      "titleLost": "Report a Lost Pet",
+      "titleFound": "Report a Found Pet",
+      "editTitleLost": "Edit Lost Pet Report",
+      "editTitleFound": "Edit Found Pet Report",
+      "reviewCta": "Review",
+      "tryAgain": "Try again",
+      "backToEdit": "Back to edit",
+      "loginRequiredTitle": "Sign in required",
+      "loginRequiredDescription": "To submit a listing, sign in or create an account.",
+      "loginRequired": "Please sign in or create an account to submit this report.",
+      "permissionDenied": "Submission blocked by permissions. If you are logged out, log in and try again.",
+      "submitError": "Error submitting report. Check dev console.",
+      "submitSuccess": "Your report was submitted successfully.",
+      "submitting": "Submitting your report...",
+      "uploadingPhoto": "Uploading photo...",
+      "savingReport": "Saving report...",
+      "photoUploadFailed": "Photo upload failed.",
+      "removePhoto": "Remove photo",
+      "removeSelectedPhoto": "Remove selected photo",
+      "retryUpload": "Retry upload",
+      "removeAllPhotos": "Remove all photos",
+      "tooManyPhotos": "You can upload up to {max} photos.",
+      "confirmationEmailSending": "Sending confirmation email...",
+      "confirmationEmailSent": "Confirmation email sent.",
+      "confirmationEmailFailed": "Confirmation email failed to send.",
+      "updating": "Saving changes...",
+      "updateSuccess": "Your report was updated successfully.",
+      "updateError": "Error updating report. Check dev console.",
+      "goToDashboard": "Go to dashboard",
+      "submitAnother": "Submit another report"
+    },
+    "login": {
+      "title": "Login",
+      "submit": "Login",
+      "unknownError": "An unknown error occurred"
+    },
+    "register": {
+      "title": "Register",
+      "submit": "Register",
+      "success": "Registration successful. Please check your email to confirm your account."
+    },
+    "dashboard": {
+      "title": "My Dashboard",
+      "empty": "You haven't reported any animals yet.",
+      "loadFailed": "Failed to load your reports. Please try again later."
+    },
+    "confirm": {
+      "title": "Confirmation",
+      "messages": {
+        "confirming": "Confirming...",
+        "missingCode": "Missing confirmation code.",
+        "confirmedRedirecting": "Confirmed. Redirecting...",
+        "confirmationFailed": "Confirmation failed."
+      }
+    },
+    "animal": {
+      "type": "Type",
+      "status": "Status",
+      "lastSeen": "Last Seen",
+      "location": "Location",
+      "photoAltFallback": "Animal photo",
+      "notFound": "Animal not found",
+      "contactDialog": {
+        "title": "Contact",
+        "descriptionLost": "You are contacting the owner of a lost animal report.",
+        "descriptionFound": "You are contacting the finder of a found animal report.",
+        "senderEmail": "Your email",
+        "senderName": "Your name (optional)",
+        "senderPhone": "Your phone (optional)",
+        "messageLabel": "Message (optional)",
+        "messagePlaceholder": "Write a short message with where and when you saw the animal.",
+        "copyEmail": "Copy email",
+        "copyPhone": "Copy phone",
+        "copied": "Copied to clipboard.",
+        "sendAction": "Send message",
+        "sending": "Sending...",
+        "sentSuccess": "Message sent.",
+        "sendError": "Failed to send message. Please try again later."
+      }
+    },
+    "notFound": {
+      "message": "Page not found."
+    }
+  },
+  "form": {
+    "report": {
+      "eventType": "Event Type",
+      "listingStatus": {
+        "label": "Listing status",
+        "savedCheckbox": "Marked as saved (back home)",
+        "savedHelp": "When enabled, this listing will be shown as resolved and visually muted in lists."
+      },
+      "animalInfo": "Animal Information",
+      "animalType": "Animal Type",
+      "breed": "Breed",
+      "selectBreed": "Select a breed",
+      "selectTypeForBreeds": "Please select an animal type to view available breeds.",
+      "photos": "Photos",
+      "addPhotos": "Add photos",
+      "coverHint": "First photo is used as cover",
+      "coverBadge": "Cover",
+      "nameOptional": "Name (Optional)",
+      "namePlaceholder": "Enter animal's name",
+      "gender": "Gender",
+      "color": "Color",
+      "colorPlaceholder": "Enter color",
+      "ageOptional": "Age (Optional)",
+      "agePlaceholder": "Enter age",
+      "size": "Size",
+      "dateOfLoss": "Date of Loss",
+      "dateOfFinding": "Date of Finding",
+      "uploadPhoto": "Upload Photo",
+      "placeOfLoss": "Place of Loss",
+      "placeOfFinding": "Place of Finding",
+      "region": "Region",
+      "selectRegion": "Select a region",
+      "district": "District",
+      "selectDistrict": "Select a district",
+      "city": "City",
+      "street": "Street and House Number",
+      "zip": "ZIP",
+      "contactInfoOwner": "Owner Information",
+      "contactInfoFinder": "Finder Information",
+      "fullNameOptional": "Full Name (Optional)",
+      "email": "Email",
+      "phone": "Phone",
+      "submit": "Submit Report",
+      "save": "Save changes"
+    },
+    "fields": {
+      "event_type": "Event Type",
+      "animal_type": "Animal Type",
+      "breed_id": "Breed",
+      "name": "Name",
+      "gender": "Gender",
+      "color": "Color",
+      "age": "Age",
+      "size": "Size",
+      "event_date": "Event Date",
+      "region_id": "Region",
+      "district_id": "District",
+      "city": "City",
+      "street": "Street and House Number",
+      "zip": "ZIP",
+      "full_name": "Full Name",
+      "email": "Email",
+      "phone": "Phone",
+      "photo_file": "Photo"
+    },
+    "review": {
+      "title": "Review Your Report",
+      "confirm": "Confirm Submission"
+    }
+  },
+  "footer": {
+    "text": "Pet Finder ©{year} Created by Your Team"
+  },
+  "emails": {
+    "contact": {
+      "subject": {
+        "lost": "Haciko: Someone found your lost animal (#{animalId})",
+        "found": "Haciko: Claim request for found animal (#{animalId})"
+      },
+      "intro": {
+        "lost": "Someone wants to contact you about your lost animal listing.",
+        "found": "Someone wants to claim the found animal you reported."
+      },
+      "labels": {
+        "listing": "Listing",
+        "animal": "Animal",
+        "sender": "Sender",
+        "message": "Message",
+        "senderEmail": "Email",
+        "senderName": "Name",
+        "senderPhone": "Phone"
+      },
+      "fallback": {
+        "noMessage": "(no message)"
+      }
+    },
+    "listingConfirmation": {
+      "subject": {
+        "lost": "Haciko: Listing created (lost) (#{animalId})",
+        "found": "Haciko: Listing created (found) (#{animalId})"
+      },
+      "intro": {
+        "lost": "Your lost animal listing has been created.",
+        "found": "Your found animal listing has been created."
+      },
+      "labels": {
+        "listing": "Listing",
+        "animal": "Animal",
+        "eventType": "Event type",
+        "location": "Location"
+      },
+      "outro": "Thank you for helping reunite pets."
+    }
+  }
+}

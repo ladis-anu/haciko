@@ -1,0 +1,157 @@
+'use client';
+
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+
+import { AnimalCard } from '@/components/animal-card';
+import type { AnimalListItem } from '@/components/animal-card';
+import { AnimalFilters as AnimalFiltersComponent } from '@/components/animal-filters';
+import { ActiveFilters } from '@/components/animal-filters/active-filters';
+import { useAnimalLookups } from '@/components/animal-filters/use-lookups';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import type { AnimalFilters } from '@/components/animal-filters/types';
+import { buildFilteredQuery } from '@/components/animal-filters/supabase-query';
+import type { AnimalSort } from '@/components/animal-filters/list-params';
+import {
+  getActiveFilterCount,
+  listStateToSearchParams,
+  searchParamsToListState,
+  DEFAULT_SORT,
+} from '@/components/animal-filters/list-params';
+import { EMPTY_FILTERS } from '@/components/animal-filters/types';
+
+type LoadingState = 'idle' | 'loading' | 'success' | 'error';
+
+export default function LostPage() {
+  const t = useTranslations();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [filters, setFilters] = useState<AnimalFilters>(EMPTY_FILTERS);
+  const [sort, setSort] = useState<AnimalSort>(DEFAULT_SORT);
+  const [animals, setAnimals] = useState<AnimalListItem[]>([]);
+  const [loadingState, setLoadingState] = useState<LoadingState>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const lookups = useAnimalLookups();
+
+  const loadAnimals = useCallback(
+    async (currentFilters: AnimalFilters, currentSort: AnimalSort) => {
+      setLoadingState('loading');
+      setError(null);
+
+      try {
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) {
+          throw new Error('Supabase not configured');
+        }
+
+        const { data, error: queryError } = await buildFilteredQuery(supabase, 'lost', currentFilters, currentSort);
+
+        if (queryError) {
+          throw queryError;
+        }
+
+        const animalsData = (data ?? []) as unknown as AnimalListItem[];
+        setAnimals(animalsData);
+        setLoadingState('success');
+      } catch (error) {
+        console.error('Error loading animals:', error);
+        setError(t('pages.lost.loadFailed'));
+        setLoadingState('error');
+      }
+    },
+    [t],
+  );
+
+  useEffect(() => {
+    const parsedState = searchParamsToListState(searchParams);
+    setFilters(parsedState.filters);
+    setSort(parsedState.sort);
+    void loadAnimals(parsedState.filters, parsedState.sort);
+  }, [loadAnimals, searchParams]);
+
+  const pushStateToUrl = (nextFilters: AnimalFilters, nextSort: AnimalSort) => {
+    const params = listStateToSearchParams({ filters: nextFilters, sort: nextSort });
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  const handleFiltersChange = (newFilters: AnimalFilters) => {
+    setFilters(newFilters);
+    pushStateToUrl(newFilters, sort);
+  };
+
+  const handleSortChange = (newSort: AnimalSort) => {
+    setSort(newSort);
+    pushStateToUrl(filters, newSort);
+  };
+
+  const handleClearFilter = (key: keyof AnimalFilters) => {
+    const newFilters = { ...filters, [key]: undefined };
+    if (key === 'animalType') {
+      newFilters.breedId = undefined;
+    }
+    if (key === 'regionId') {
+      newFilters.districtId = undefined;
+    }
+    handleFiltersChange(newFilters);
+  };
+
+  const handleClearAll = () => {
+    handleFiltersChange(EMPTY_FILTERS);
+  };
+
+  const activeFilterCount = getActiveFilterCount(filters);
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold">{t('pages.lost.title')}</h1>
+
+      <AnimalFiltersComponent
+        filters={filters}
+        sort={sort}
+        onFiltersChange={handleFiltersChange}
+        onSortChange={handleSortChange}
+        activeFilterCount={activeFilterCount}
+        lookups={lookups}
+      />
+
+      <ActiveFilters
+        filters={filters}
+        referenceData={{ breeds: lookups.breeds, districts: lookups.districts, regions: lookups.regions }}
+        onClearFilter={handleClearFilter}
+        onClearAll={handleClearAll}
+      />
+
+      {loadingState === 'loading' && (
+        <div className="flex items-center justify-center py-12">
+          <div className="text-sm text-muted-foreground">{t('common.loading')}</div>
+        </div>
+      )}
+
+      {loadingState === 'error' && error && (
+        <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">{error}</div>
+      )}
+
+      {loadingState === 'success' && (
+        <>
+          <p className="text-sm text-muted-foreground">{t('filters.resultsCount', { count: animals.length })}</p>
+          {animals.length === 0 ? (
+            <div className="rounded-md border border-muted bg-muted/50 p-12 text-center">
+              <p className="mb-2 text-sm font-medium">{t('filters.noResults')}</p>
+              <p className="text-sm text-muted-foreground">{t('filters.tryDifferent')}</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-3">
+              {animals.map((animal) => (
+                <AnimalCard key={animal.id} animal={animal} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
