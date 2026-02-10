@@ -7,6 +7,7 @@
 dist
 .next
 *.tsbuildinfo
+next-env.d.ts
 
 # Node dependencies
 node_modules
