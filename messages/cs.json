@@ -219,7 +219,13 @@
       "type": "Druh",
       "status": "Stav",
       "lastSeen": "Naposledy viděno",
+      "listedOn": "Vloženo",
+      "contactOwner": "Kontaktovat majitele",
+      "contactFinder": "Kontaktovat nálezce",
+      "relatedAnimals": "Podobná zvířata",
       "location": "Místo",
+      "locationLost": "Místo ztráty",
+      "locationFound": "Místo nálezu",
       "photoAltFallback": "Fotografie zvířete",
       "notFound": "Zvíře nebylo nalezeno",
       "contactDialog": {

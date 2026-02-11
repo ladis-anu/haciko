@@ -27,6 +27,7 @@ export interface AnimalContactDialogProps {
   reporterPhone: string | null;
   street: string | null;
   zip: string | null;
+  triggerLabel?: string;
 }
 
 type SubmissionState = 'idle' | 'submitting' | 'success' | 'error';
@@ -61,6 +62,7 @@ export function AnimalContactDialog({
   reporterPhone,
   street,
   zip,
+  triggerLabel,
 }: AnimalContactDialogProps) {
   const t = useTranslations();
   const locale = useLocale();
@@ -144,7 +146,7 @@ export function AnimalContactDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="w-full sm:w-auto">{title}</Button>
+        <Button className="w-full sm:w-auto">{triggerLabel ?? title}</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <div className="flex min-h-0 flex-1 flex-col gap-4">

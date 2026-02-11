@@ -1,9 +1,13 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { AnimalCard } from '@/components/animal-card';
+import type { AnimalListItem } from '@/components/animal-card';
 import { AnimalContactDialog } from '@/components/animal-contact-dialog';
 import { AnimalPhotoGallery } from '@/components/animal-photo-gallery';
+import { MaskedContactField } from '@/components/masked-contact-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -36,6 +40,7 @@ interface AnimalRow {
   phone: string | null;
   photo_urls: Array<string> | null;
   photo_url: string | null;
+  created: string | null;
 }
 
 function parsePossiblyDateOnly(value: string): Date {
@@ -61,7 +66,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
   }
 
   const selectBase =
-    'id,name,animal_type,event_type,status,last_seen,event_date,breed_id,gender,color,age,size,region_id,district_id,city,street,zip,full_name,email,phone,photo_url';
+    'id,name,animal_type,event_type,status,last_seen,event_date,breed_id,gender,color,age,size,region_id,district_id,city,street,zip,full_name,email,phone,photo_url,created';
 
   // Backward compatible: if `photo_urls` column isn't deployed yet, fall back to a base select.
   let data: unknown = null;
@@ -87,6 +92,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
 
   const eventDate = animal.event_date ? parsePossiblyDateOnly(animal.event_date) : null;
   const lastSeen = animal.last_seen ? parsePossiblyDateOnly(animal.last_seen) : null;
+  const createdDate = animal.created ? parsePossiblyDateOnly(animal.created) : null;
 
   const translatedAnimalType = ((): string => {
     const typeKey = animal.animal_type as 'dog' | 'cat' | 'bird' | 'other';
@@ -183,129 +189,240 @@ export default async function AnimalDetailPage({ params }: PageProps) {
     }
     isOwner = !!ownerRow;
   }
+  const canRevealReporterContact = isOwner || listingStatus !== 'saved';
+
+  // Fetch related animals: same breed, same event type, prioritized by location proximity
+  let relatedAnimals: AnimalListItem[] = [];
+  if (animal.breed_id) {
+    const { data: relatedData, error: relatedError } = await supabase
+      .from('animal')
+      .select(
+        'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,size,color,breed_id,region_id,district_id',
+      )
+      .eq('breed_id', animal.breed_id)
+      .eq('event_type', animal.event_type)
+      .neq('id', numericId)
+      .neq('status', 'saved')
+      .limit(20);
+
+    if (relatedError) {
+      console.error(relatedError);
+    } else if (relatedData) {
+      const typed = relatedData as AnimalListItem[];
+      // Sort by location priority: district > region > neither
+      const withPriority = typed.map((item) => {
+        let priority = 3;
+        if (animal.district_id && item.district_id === animal.district_id) {
+          priority = 1;
+        } else if (animal.region_id && item.region_id === animal.region_id) {
+          priority = 2;
+        }
+        return { ...item, _priority: priority };
+      });
+      withPriority.sort((a, b) => a._priority - b._priority);
+      relatedAnimals = withPriority.slice(0, 6);
+    }
+  }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">{title}</h1>
-          <div className="flex flex-wrap gap-2">
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              {eventTypeLabel}
-            </span>
-            <span
-              className={[
-                'rounded-full px-3 py-1 text-xs font-medium text-white',
-                listingStatus === 'saved' ? 'bg-emerald-600/90' : 'bg-rose-600/90',
-              ].join(' ')}>
-              {listingStatusLabel}
-            </span>
-            {legacyStatusLabel ? (
-              <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-                {legacyStatusLabel}
+    <Fragment>
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold">{title}</h1>
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                {eventTypeLabel}
               </span>
-            ) : null}
-          </div>
-          <div className="space-y-1 text-sm text-muted-foreground">
-            <div>
-              <span className="font-medium text-foreground">
-                {animal.event_type === 'lost' ? t('form.report.dateOfLoss') : t('form.report.dateOfFinding')}:
-              </span>{' '}
-              {eventDate ? dateFormatter.format(eventDate) : t('common.notProvided')}
+              <span
+                className={[
+                  'rounded-full px-3 py-1 text-xs font-medium text-white',
+                  listingStatus === 'saved' ? 'bg-emerald-600/90' : 'bg-rose-600/90',
+                ].join(' ')}>
+                {listingStatusLabel}
+              </span>
+              {legacyStatusLabel ? (
+                <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+                  {legacyStatusLabel}
+                </span>
+              ) : null}
             </div>
-            <div>
-              <span className="font-medium text-foreground">{t('pages.animal.lastSeen')}:</span>{' '}
-              {lastSeen ? dateFormatter.format(lastSeen) : t('common.notProvided')}
+            <div className="space-y-1 text-sm text-muted-foreground">
+              <div>
+                <span className="font-medium text-foreground">
+                  {animal.event_type === 'lost' ? t('form.report.dateOfLoss') : t('form.report.dateOfFinding')}:
+                </span>{' '}
+                {eventDate ? dateFormatter.format(eventDate) : t('common.notProvided')}
+              </div>
+              <div>
+                <span className="font-medium text-foreground">{t('pages.animal.lastSeen')}:</span>{' '}
+                {lastSeen ? dateFormatter.format(lastSeen) : t('common.notProvided')}
+              </div>
+              {createdDate ? (
+                <div>
+                  <span className="font-medium text-foreground">{t('pages.animal.listedOn')}:</span>{' '}
+                  {dateFormatter.format(createdDate)}
+                </div>
+              ) : null}
             </div>
           </div>
+
+          {isOwner ? (
+            <Button asChild className="w-full sm:w-auto">
+              <Link href={`/${locale}/dashboard/animal/${numericId}/edit`}>{t('common.edit')}</Link>
+            </Button>
+          ) : listingStatus !== 'saved' ? (
+            <AnimalContactDialog
+              animalId={animal.id}
+              eventType={animal.event_type}
+              reporterFullName={animal.full_name}
+              reporterEmail={animal.email}
+              reporterPhone={animal.phone}
+              street={animal.street}
+              zip={animal.zip}
+            />
+          ) : null}
         </div>
 
-        {isOwner ? (
-          <Button asChild className="w-full sm:w-auto">
-            <Link href={`/${locale}/dashboard/animal/${numericId}/edit`}>{t('common.edit')}</Link>
-          </Button>
-        ) : listingStatus !== 'saved' ? (
-          <AnimalContactDialog
-            animalId={animal.id}
-            eventType={animal.event_type}
-            reporterFullName={animal.full_name}
-            reporterEmail={animal.email}
-            reporterPhone={animal.phone}
-            street={animal.street}
-            zip={animal.zip}
-          />
-        ) : null}
+        {animal.photo_urls?.length ? (
+          <AnimalPhotoGallery photoUrls={animal.photo_urls} alt={animal.name ?? t('pages.animal.photoAltFallback')} />
+        ) : (
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="relative aspect-[16/9] w-full bg-muted">
+              {animal.photo_url ? (
+                <img
+                  src={animal.photo_url}
+                  alt={animal.name ?? t('pages.animal.photoAltFallback')}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="h-full w-full bg-gradient-to-br from-tussock-50 to-tussock-200" />
+              )}
+            </div>
+          </div>
+        )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('form.report.animalInfo')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div>
+              <span className="font-medium">{t('form.fields.animal_type')}:</span> {translatedAnimalType}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.name')}:</span>{' '}
+              {animal.name?.trim() ? animal.name.trim() : t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.breed_id')}:</span> {breedName ?? t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.gender')}:</span>{' '}
+              {translatedGender ?? t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.size')}:</span> {translatedSize ?? t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.color')}:</span>{' '}
+              {animal.color?.trim() ? animal.color.trim() : t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.age')}:</span>{' '}
+              {animal.age != null ? String(animal.age) : t('common.notProvided')}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {animal.event_type === 'lost' ? t('pages.animal.locationLost') : t('pages.animal.locationFound')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div>
+              <span className="font-medium">{t('form.fields.region_id')}:</span> {regionName ?? t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.district_id')}:</span>{' '}
+              {districtName ?? t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.city')}:</span>{' '}
+              {animal.city?.trim() ? animal.city.trim() : t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.street')}:</span>{' '}
+              {animal.street?.trim() ? animal.street.trim() : t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.zip')}:</span>{' '}
+              {animal.zip?.trim() ? animal.zip.trim() : t('common.notProvided')}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {animal.event_type === 'lost' ? t('form.report.contactInfoOwner') : t('form.report.contactInfoFinder')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div>
+              <span className="font-medium">{t('form.fields.full_name')}:</span>{' '}
+              {animal.full_name?.trim() ? animal.full_name.trim() : t('common.notProvided')}
+            </div>
+            {canRevealReporterContact ? (
+              <Fragment>
+                <MaskedContactField
+                  label={t('form.fields.email')}
+                  value={animal.email}
+                  type="email"
+                  copyLabel={t('pages.animal.contactDialog.copyEmail')}
+                  copiedLabel={t('pages.animal.contactDialog.copied')}
+                />
+                <MaskedContactField
+                  label={t('form.fields.phone')}
+                  value={animal.phone}
+                  type="phone"
+                  copyLabel={t('pages.animal.contactDialog.copyPhone')}
+                  copiedLabel={t('pages.animal.contactDialog.copied')}
+                />
+              </Fragment>
+            ) : null}
+            {!isOwner && canRevealReporterContact ? (
+              <div className="pt-3">
+                <AnimalContactDialog
+                  animalId={animal.id}
+                  eventType={animal.event_type}
+                  reporterFullName={animal.full_name}
+                  reporterEmail={animal.email}
+                  reporterPhone={animal.phone}
+                  street={animal.street}
+                  zip={animal.zip}
+                  triggerLabel={
+                    animal.event_type === 'lost' ? t('pages.animal.contactOwner') : t('pages.animal.contactFinder')
+                  }
+                />
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
       </div>
 
-      {animal.photo_urls?.length ? (
-        <AnimalPhotoGallery photoUrls={animal.photo_urls} alt={animal.name ?? t('pages.animal.photoAltFallback')} />
-      ) : (
-        <div className="overflow-hidden rounded-xl border bg-card">
-          <div className="relative aspect-[16/9] w-full bg-muted">
-            {animal.photo_url ? (
-              <img
-                src={animal.photo_url}
-                alt={animal.name ?? t('pages.animal.photoAltFallback')}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="h-full w-full bg-gradient-to-br from-tussock-50 to-tussock-200" />
-            )}
+      {relatedAnimals.length > 0 ? (
+        <div className="mt-16 space-y-4">
+          <h2 className="mx-auto text-xl font-semibold">{t('pages.animal.relatedAnimals')}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedAnimals.map((related) => (
+              <AnimalCard key={related.id} animal={related} />
+            ))}
           </div>
         </div>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('form.report.animalInfo')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <div>
-            <span className="font-medium">{t('form.fields.animal_type')}:</span> {translatedAnimalType}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.name')}:</span>{' '}
-            {animal.name?.trim() ? animal.name.trim() : t('common.notProvided')}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.breed_id')}:</span> {breedName ?? t('common.notProvided')}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.gender')}:</span>{' '}
-            {translatedGender ?? t('common.notProvided')}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.size')}:</span> {translatedSize ?? t('common.notProvided')}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.color')}:</span>{' '}
-            {animal.color?.trim() ? animal.color.trim() : t('common.notProvided')}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.age')}:</span>{' '}
-            {animal.age != null ? String(animal.age) : t('common.notProvided')}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('pages.animal.location')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <div>
-            <span className="font-medium">{t('form.fields.region_id')}:</span> {regionName ?? t('common.notProvided')}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.district_id')}:</span>{' '}
-            {districtName ?? t('common.notProvided')}
-          </div>
-          <div>
-            <span className="font-medium">{t('form.fields.city')}:</span>{' '}
-            {animal.city?.trim() ? animal.city.trim() : t('common.notProvided')}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+      ) : null}
+    </Fragment>
   );
 }

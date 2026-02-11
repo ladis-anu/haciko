@@ -219,7 +219,13 @@
       "type": "Type",
       "status": "Status",
       "lastSeen": "Last Seen",
+      "listedOn": "Listed on",
+      "contactOwner": "Contact Owner",
+      "contactFinder": "Contact Finder",
+      "relatedAnimals": "Related Animals",
       "location": "Location",
+      "locationLost": "Place of Loss",
+      "locationFound": "Place of Finding",
       "photoAltFallback": "Animal photo",
       "notFound": "Animal not found",
       "contactDialog": {
