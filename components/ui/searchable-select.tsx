@@ -24,6 +24,7 @@ export interface SearchableSelectProps {
   className?: string;
   triggerClassName?: string;
   'aria-label'?: string;
+  allOptionLabel?: string;
 }
 
 export function SearchableSelect({
@@ -37,11 +38,26 @@ export function SearchableSelect({
   emptyText,
   className,
   triggerClassName,
+  allOptionLabel,
   ...aria
 }: SearchableSelectProps) {
   const [open, setOpen] = React.useState(false);
 
   const selected = React.useMemo(() => items.find((i) => i.value === value), [items, value]);
+
+  const handleSelect = (itemValue: string) => {
+    if (itemValue === value) {
+      onChange(undefined);
+    } else {
+      onChange(itemValue);
+    }
+    setOpen(false);
+  };
+
+  const handleClear = () => {
+    onChange(undefined);
+    setOpen(false);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -65,16 +81,16 @@ export function SearchableSelect({
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>
+              {allOptionLabel && (
+                <CommandItem value="__all__" onSelect={handleClear}>
+                  <Check className={cn('mr-2 h-4 w-4', !value ? 'opacity-100' : 'opacity-0')} />
+                  {allOptionLabel}
+                </CommandItem>
+              )}
               {items.map((item) => {
                 const isSelected = item.value === value;
                 return (
-                  <CommandItem
-                    key={item.value}
-                    value={item.label}
-                    onSelect={() => {
-                      onChange(item.value);
-                      setOpen(false);
-                    }}>
+                  <CommandItem key={item.value} value={item.label} onSelect={() => handleSelect(item.value)}>
                     <Check className={cn('mr-2 h-4 w-4', isSelected ? 'opacity-100' : 'opacity-0')} />
                     {item.label}
                   </CommandItem>

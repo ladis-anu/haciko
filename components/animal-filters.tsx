@@ -40,6 +40,8 @@ const SIZES: { value: Size; labelKey: string }[] = [
   { labelKey: 'animal.sizes.large', value: 'large' },
 ];
 
+const ALL_VALUE = '__all__';
+
 const SORT_OPTIONS: { value: AnimalSort; labelKey: string }[] = [
   { labelKey: 'filters.sort.created_desc', value: 'created_desc' },
   { labelKey: 'filters.sort.created_asc', value: 'created_asc' },
@@ -106,14 +108,21 @@ export function AnimalFilters({
 
   const animalTypeSelect = (
     <Select
-      value={filters.animalType}
-      onValueChange={(value) => onFiltersChange({ ...filters, animalType: value as AnimalType, breedId: undefined })}>
+      value={filters.animalType ?? ''}
+      onValueChange={(value) =>
+        onFiltersChange({
+          ...filters,
+          animalType: value === ALL_VALUE || !value ? undefined : (value as AnimalType),
+          breedId: undefined,
+        })
+      }>
       <SelectTrigger
         className={cn('h-12 w-full rounded-xl', filters.animalType && activeBorderClassName)}
         aria-label={t('form.report.animalType')}>
         <SelectValue placeholder={t('form.report.animalType')} />
       </SelectTrigger>
       <SelectContent>
+        {filters.animalType && <SelectItem value={ALL_VALUE}>{t('filters.all')}</SelectItem>}
         {ANIMAL_TYPES.map((opt) => (
           <SelectItem key={opt.value} value={opt.value}>
             {t(opt.labelKey)}
@@ -132,19 +141,25 @@ export function AnimalFilters({
       placeholder={t('form.report.breed')}
       searchPlaceholder={t('filters.searchPlaceholder')}
       emptyText={t('filters.emptyOptions')}
+      allOptionLabel={filters.breedId ? t('filters.all') : undefined}
       onChange={(v) => onFiltersChange({ ...filters, breedId: v ? Number(v) : undefined })}
       triggerClassName={cn(filters.breedId && activeBorderClassName)}
     />
   );
 
   const genderSelect = (
-    <Select value={filters.gender} onValueChange={(value) => onFiltersChange({ ...filters, gender: value as Gender })}>
+    <Select
+      value={filters.gender ?? ''}
+      onValueChange={(value) =>
+        onFiltersChange({ ...filters, gender: value === ALL_VALUE || !value ? undefined : (value as Gender) })
+      }>
       <SelectTrigger
         className={cn('h-12 w-full rounded-xl', filters.gender && activeBorderClassName)}
         aria-label={t('form.report.gender')}>
         <SelectValue placeholder={t('form.report.gender')} />
       </SelectTrigger>
       <SelectContent>
+        {filters.gender && <SelectItem value={ALL_VALUE}>{t('filters.all')}</SelectItem>}
         {GENDERS.map((g) => (
           <SelectItem key={g.value} value={g.value}>
             {t(g.labelKey)}
@@ -155,13 +170,18 @@ export function AnimalFilters({
   );
 
   const sizeSelect = (
-    <Select value={filters.size} onValueChange={(value) => onFiltersChange({ ...filters, size: value as Size })}>
+    <Select
+      value={filters.size ?? ''}
+      onValueChange={(value) =>
+        onFiltersChange({ ...filters, size: value === ALL_VALUE || !value ? undefined : (value as Size) })
+      }>
       <SelectTrigger
         className={cn('h-12 w-full rounded-xl', filters.size && activeBorderClassName)}
         aria-label={t('form.report.size')}>
         <SelectValue placeholder={t('form.report.size')} />
       </SelectTrigger>
       <SelectContent>
+        {filters.size && <SelectItem value={ALL_VALUE}>{t('filters.all')}</SelectItem>}
         {SIZES.map((s) => (
           <SelectItem key={s.value} value={s.value}>
             {t(s.labelKey)}
@@ -173,9 +193,13 @@ export function AnimalFilters({
 
   const regionSelect = (
     <Select
-      value={filters.regionId ? filters.regionId.toString() : undefined}
+      value={filters.regionId ? filters.regionId.toString() : ''}
       onValueChange={(value) =>
-        onFiltersChange({ ...filters, districtId: undefined, regionId: value ? Number(value) : undefined })
+        onFiltersChange({
+          ...filters,
+          districtId: undefined,
+          regionId: value === ALL_VALUE || !value ? undefined : Number(value),
+        })
       }
       disabled={lookupsDisabled}>
       <SelectTrigger
@@ -184,6 +208,7 @@ export function AnimalFilters({
         <SelectValue placeholder={t('form.report.region')} />
       </SelectTrigger>
       <SelectContent>
+        {filters.regionId && <SelectItem value={ALL_VALUE}>{t('filters.all')}</SelectItem>}
         {lookups.regions.map((r) => (
           <SelectItem key={r.id} value={r.id.toString()}>
             {r.name}
@@ -202,6 +227,7 @@ export function AnimalFilters({
       placeholder={t('form.report.district')}
       searchPlaceholder={t('filters.searchPlaceholder')}
       emptyText={t('filters.emptyOptions')}
+      allOptionLabel={filters.districtId ? t('filters.all') : undefined}
       onChange={(v) => onFiltersChange({ ...filters, districtId: v ? Number(v) : undefined })}
       triggerClassName={cn(filters.districtId && activeBorderClassName)}
     />
