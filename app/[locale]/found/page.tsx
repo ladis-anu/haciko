@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { AnimalCard } from '@/components/animal-card';
 import type { AnimalListItem } from '@/components/animal-card';
@@ -20,6 +20,12 @@ import {
   DEFAULT_SORT,
 } from '@/components/animal-filters/list-params';
 import { EMPTY_FILTERS } from '@/components/animal-filters/types';
+import {
+  clearPersistedListState,
+  isDefaultListState,
+  loadPersistedListState,
+  persistListState,
+} from '@/components/animal-filters/persistent-list-state';
 
 type LoadingState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -39,6 +45,7 @@ function isMissingColorCodesColumnError(err: unknown): boolean {
 
 export default function FoundPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -86,11 +93,26 @@ export default function FoundPage() {
   );
 
   useEffect(() => {
+    const hasQueryState = searchParams.toString().length > 0;
+
+    if (!hasQueryState) {
+      const persistedState = loadPersistedListState(locale, 'found');
+      if (persistedState && !isDefaultListState(persistedState)) {
+        const persistedParams = listStateToSearchParams(persistedState);
+        const persistedQuery = persistedParams.toString();
+        if (persistedQuery) {
+          router.replace(`${pathname}?${persistedQuery}`, { scroll: false });
+          return;
+        }
+      }
+    }
+
     const parsedState = searchParamsToListState(searchParams);
+    persistListState(locale, 'found', parsedState);
     setFilters(parsedState.filters);
     setSort(parsedState.sort);
     void loadAnimals(parsedState.filters, parsedState.sort);
-  }, [loadAnimals, searchParams]);
+  }, [loadAnimals, locale, pathname, router, searchParams]);
 
   const pushStateToUrl = (nextFilters: AnimalFilters, nextSort: AnimalSort) => {
     const params = listStateToSearchParams({ filters: nextFilters, sort: nextSort });
@@ -120,6 +142,7 @@ export default function FoundPage() {
   };
 
   const handleClearAll = () => {
+    clearPersistedListState(locale, 'found');
     handleFiltersChange(EMPTY_FILTERS);
   };
 

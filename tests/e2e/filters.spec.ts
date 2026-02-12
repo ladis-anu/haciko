@@ -78,3 +78,35 @@ test('sorting only does not increment active filter badge', async ({ page }) => 
   const badge = page.locator('button[aria-label="All filters"] span').filter({ hasText: /^[0-9]+$/ });
   await expect(badge).toHaveCount(0);
 });
+
+test('lost filters persist across site navigation in the same tab session', async ({ page }) => {
+  await mockLookups(page);
+  await page.goto(`${baseUrl}/en/lost`);
+
+  await page.locator('[aria-label="Animal Type"]').click();
+  await page.getByRole('option', { name: 'Dog' }).click();
+  await expect(page).toHaveURL(/\/en\/lost\?type=dog/);
+
+  await page.goto(`${baseUrl}/en/found`);
+  await page.goto(`${baseUrl}/en/lost`);
+
+  await expect(page).toHaveURL(/\/en\/lost\?type=dog/);
+  const badge = page.locator('button[aria-label="All filters"] span').filter({ hasText: /^[0-9]+$/ });
+  await expect(badge).toHaveText('1');
+});
+
+test('found filters persist across site navigation in the same tab session', async ({ page }) => {
+  await mockLookups(page);
+  await page.goto(`${baseUrl}/en/found`);
+
+  await page.locator('[aria-label="Animal Type"]').click();
+  await page.getByRole('option', { name: 'Cat' }).click();
+  await expect(page).toHaveURL(/\/en\/found\?type=cat/);
+
+  await page.goto(`${baseUrl}/en/lost`);
+  await page.goto(`${baseUrl}/en/found`);
+
+  await expect(page).toHaveURL(/\/en\/found\?type=cat/);
+  const badge = page.locator('button[aria-label="All filters"] span').filter({ hasText: /^[0-9]+$/ });
+  await expect(badge).toHaveText('1');
+});
