@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { Check } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,8 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
   const href = `/${locale}/animal/${animal.id}`;
   const lastSeen = animal.last_seen ? new Date(animal.last_seen) : null;
   const isSaved = animal.status === 'saved';
-  const listingStatusLabel = isSaved ? t('animal.listingStatus.saved') : t('animal.listingStatus.lost');
+  const eventLabel = animal.event_type === 'lost' ? t('animal.events.lost') : t('animal.events.found');
+  const eventDateLabel = animal.event_type === 'lost' ? t('form.report.dateOfLoss') : t('form.report.dateOfFinding');
   const typeKey = animal.animal_type as 'dog' | 'cat' | 'bird' | 'other';
   const translatedType = ((): string => {
     const key = `animal.types.${typeKey}` as const;
@@ -50,25 +52,34 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
       : typeof animal.reward === 'string'
         ? Number(animal.reward)
         : Number.NaN;
-  const rewardLabel =
-    Number.isFinite(numericReward) && numericReward > 0
+  const hasRewardValue =
+    animal.reward != null && (typeof animal.reward === 'number' || String(animal.reward).trim().length > 0);
+  const hasRewardOffered = hasRewardValue && Number.isFinite(numericReward) && numericReward >= 0;
+  const rewardAmountLabel =
+    hasRewardOffered && numericReward > 0
       ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(numericReward)} CZK`
       : null;
   const translatedColor = formatAnimalColorLabel(animal.color, (key) => t(key as never));
   const displayColor = translatedColor ?? (animal.color?.trim() ? animal.color.trim() : null);
+  const hasGenderChip = Boolean(animal.gender && animal.gender !== 'unknown');
 
   return (
     <Card className={cn('overflow-hidden', isSaved && 'opacity-70')}>
       <Link href={href} className="block">
         <div className="relative aspect-[4/3] w-full bg-muted">
-          <div className="absolute left-2 top-2 z-10">
+          <div className="absolute left-2 top-2 z-10 flex flex-wrap items-center gap-2">
             <span
               className={cn(
                 'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
-                isSaved ? 'bg-emerald-600/90' : 'bg-rose-600/90',
+                animal.event_type === 'lost' ? 'bg-rose-600/90' : 'bg-sky-600/90',
               )}>
-              {listingStatusLabel}
+              {eventLabel}
             </span>
+            {isSaved ? (
+              <span className="rounded-full bg-emerald-600/90 px-2 py-0.5 text-xs font-medium text-white shadow-sm">
+                {t('animal.listingStatus.saved')}
+              </span>
+            ) : null}
           </div>
           {animal.photo_url ? (
             // Use <img> to avoid Next Image remotePatterns setup for Supabase public URLs.
@@ -90,19 +101,27 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
           {animal.city ? ` · ${animal.city}` : null}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+      <CardContent className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+        <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground">
           <div>
-            {t('animal.lastSeen')}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
+            {eventDateLabel}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
           </div>
-          {rewardLabel ? (
+          {hasRewardOffered ? (
             <div>
-              {t('animal.reward.label')}: {rewardLabel}
+              {t('animal.reward.label')}:{' '}
+              {rewardAmountLabel ? (
+                rewardAmountLabel
+              ) : (
+                <span className="inline-flex items-center gap-1 align-middle">
+                  <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  {t('animal.reward.yes')}
+                </span>
+              )}
             </div>
           ) : null}
-          {(animal.gender || animal.size || animal.color) && (
+          {(hasGenderChip || animal.size || displayColor) && (
             <div className="flex flex-wrap gap-1">
-              {animal.gender && (
+              {hasGenderChip && (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
                   {t(`animal.genders.${animal.gender}`)}
                 </span>
@@ -118,7 +137,7 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
             </div>
           )}
         </div>
-        <Button asChild size="sm" variant="outline">
+        <Button asChild size="sm" variant="outline" className="self-end">
           <Link href={href}>{t('animal.viewDetails')}</Link>
         </Button>
       </CardContent>

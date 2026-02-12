@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { Check } from 'lucide-react';
 
 import { AnimalCard } from '@/components/animal-card';
 import type { AnimalListItem } from '@/components/animal-card';
@@ -136,8 +137,11 @@ export default async function AnimalDetailPage({ params }: PageProps) {
       : typeof animal.reward === 'string'
         ? Number(animal.reward)
         : Number.NaN;
-  const rewardText =
-    Number.isFinite(numericReward) && numericReward > 0
+  const hasRewardValue =
+    animal.reward != null && (typeof animal.reward === 'number' || String(animal.reward).trim().length > 0);
+  const hasRewardOffered = hasRewardValue && Number.isFinite(numericReward) && numericReward >= 0;
+  const rewardAmountText =
+    hasRewardOffered && numericReward > 0
       ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(numericReward)} CZK`
       : null;
 
@@ -345,9 +349,17 @@ export default async function AnimalDetailPage({ params }: PageProps) {
               <span className="font-medium">{t('form.fields.age')}:</span>{' '}
               {animal.age != null ? String(animal.age) : t('common.notProvided')}
             </div>
-            {rewardText ? (
+            {hasRewardOffered ? (
               <div>
-                <span className="font-medium">{t('animal.reward.label')}:</span> {rewardText}
+                <span className="font-medium">{t('animal.reward.label')}:</span>{' '}
+                {rewardAmountText ? (
+                  rewardAmountText
+                ) : (
+                  <span className="inline-flex items-center gap-1 align-middle">
+                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    {t('animal.reward.yes')}
+                  </span>
+                )}
               </div>
             ) : null}
           </CardContent>

@@ -2,10 +2,9 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { GripVertical, Loader2, Trash2, X } from 'lucide-react';
-import { z } from 'zod';
 
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -50,6 +49,71 @@ type Size = 'tiny' | 'small' | 'medium' | 'large';
 
 const MAX_PHOTOS = 8;
 const COLOR_DATALIST_ID = 'animal-report-color-suggestions';
+const REWARD_DRAFT_STORAGE_PREFIX = 'haciko:animal-report:reward:v1:';
+const REWARD_OFFERED_QUERY_PARAM = 'rewardOffered';
+const REWARD_AMOUNT_QUERY_PARAM = 'rewardAmount';
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface RewardDraftState {
+  version: 1;
+  rewardOffered: boolean;
+  rewardAmount: string;
+}
+
+const readRewardDraftState = (key: string): RewardDraftState | null => {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const sources = [window.sessionStorage, window.localStorage];
+  for (const storage of sources) {
+    try {
+      const raw = storage.getItem(key);
+      if (!raw) {
+        continue;
+      }
+      const parsed = JSON.parse(raw) as { rewardAmount?: unknown; rewardOffered?: unknown; version?: unknown };
+      if (parsed.version !== 1) {
+        continue;
+      }
+      if (typeof parsed.rewardOffered !== 'boolean' || typeof parsed.rewardAmount !== 'string') {
+        continue;
+      }
+      return { rewardAmount: parsed.rewardAmount, rewardOffered: parsed.rewardOffered, version: 1 };
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
+};
+
+const writeRewardDraftState = (key: string, draft: RewardDraftState): void => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const serialized = JSON.stringify(draft);
+  for (const storage of [window.sessionStorage, window.localStorage]) {
+    try {
+      storage.setItem(key, serialized);
+    } catch {
+      continue;
+    }
+  }
+};
+
+const removeRewardDraftState = (key: string): void => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  for (const storage of [window.sessionStorage, window.localStorage]) {
+    try {
+      storage.removeItem(key);
+    } catch {
+      continue;
+    }
+  }
+};
 
 interface PhotoItem {
   id: string;
@@ -113,24 +177,63 @@ export interface AnimalReportFormProps {
   initialValues?: Partial<AnimalReportInitialValues>;
 }
 
-const createDraftSchema = z.object({
-  city: z.string().trim().min(1),
-  color: z.string().trim().min(1),
-  district_id: z.number().int().positive(),
-  email: z.string().trim().email(),
-  event_date: z.string().trim().min(1),
-  phone: z.string().trim().min(1),
-  region_id: z.number().int().positive(),
-  street: z.string().trim().min(1),
-  zip: z.string().trim().min(1),
-});
-
 export function AnimalReportForm({ mode, initialEventType, animalId, initialValues }: AnimalReportFormProps) {
   const t = useTranslations();
   const locale = useLocale();
   const searchParams = useSearchParams();
   const isEdit = mode === 'edit';
   const isCreate = mode === 'create';
+  const photoDndContextId = useId();
+  const rewardDraftStorageKey = useMemo(
+    () => `${REWARD_DRAFT_STORAGE_PREFIX}${isEdit ? `edit:${animalId ?? 'unknown'}` : 'create'}`,
+    [animalId, isEdit],
+  );
+
+  const readRewardDraftFromSearchParams = useCallback((): RewardDraftState | null => {
+    const offeredParam = searchParams.get(REWARD_OFFERED_QUERY_PARAM);
+    if (offeredParam !== 'yes' && offeredParam !== 'no') {
+      return null;
+    }
+
+    const amountParam = searchParams.get(REWARD_AMOUNT_QUERY_PARAM);
+    const rewardOffered = offeredParam === 'yes';
+    return {
+      rewardAmount: amountParam ?? '',
+      rewardOffered,
+      version: 1,
+    };
+  }, [searchParams]);
+
+  const writeRewardDraftToUrl = useCallback((nextRewardOffered: boolean, nextRewardAmount: string) => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    params.set(REWARD_OFFERED_QUERY_PARAM, nextRewardOffered ? 'yes' : 'no');
+    if (nextRewardAmount.trim().length > 0) {
+      params.set(REWARD_AMOUNT_QUERY_PARAM, nextRewardAmount);
+    } else {
+      params.delete(REWARD_AMOUNT_QUERY_PARAM);
+    }
+
+    const query = params.toString();
+    const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+    window.history.replaceState(window.history.state, '', nextUrl);
+  }, []);
+
+  const removeRewardDraftFromUrl = useCallback(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    params.delete(REWARD_OFFERED_QUERY_PARAM);
+    params.delete(REWARD_AMOUNT_QUERY_PARAM);
+    const query = params.toString();
+    const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+    window.history.replaceState(window.history.state, '', nextUrl);
+  }, []);
 
   const initialType: EventType = initialValues?.event_type ?? initialEventType ?? 'lost';
   const [submissionState, setSubmissionState] = useState<SubmissionState>('idle');
@@ -153,6 +256,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [rewardAmount, setRewardAmount] = useState<string>(
     initialValues?.reward != null && Number(initialValues.reward) > 0 ? String(initialValues.reward) : '',
   );
+  const skipInitialRewardPersistRef = useRef(true);
   const [listingStatus, setListingStatus] = useState<'lost' | 'saved'>(() =>
     initialValues?.status === 'saved' ? 'saved' : 'lost',
   );
@@ -178,9 +282,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       (initialValues?.photo_urls?.filter((u): u is string => typeof u === 'string' && u.trim().length > 0) ?? []) || [];
     const fallback = initialValues?.photo_url && urls.length === 0 ? [initialValues.photo_url] : [];
     const merged = urls.length ? urls : fallback;
-    return merged.map((url) => ({
+    return merged.map((url, idx) => ({
       error: null,
-      id: createId(),
+      id: `initial-photo-${idx}-${url}`,
       publicUrl: url,
       status: 'uploaded' as const,
       storagePath: undefined,
@@ -218,6 +322,35 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   }, [initialEventType, initialValues?.event_type]);
 
   useEffect(() => {
+    skipInitialRewardPersistRef.current = true;
+    const draft = readRewardDraftFromSearchParams() ?? readRewardDraftState(rewardDraftStorageKey);
+    if (draft) {
+      setRewardOffered(draft.rewardOffered);
+      setRewardAmount(draft.rewardAmount);
+    }
+  }, [readRewardDraftFromSearchParams, rewardDraftStorageKey]);
+
+  const persistRewardDraft = useCallback(
+    (nextRewardOffered: boolean, nextRewardAmount: string) => {
+      writeRewardDraftState(rewardDraftStorageKey, {
+        rewardAmount: nextRewardAmount,
+        rewardOffered: nextRewardOffered,
+        version: 1,
+      });
+      writeRewardDraftToUrl(nextRewardOffered, nextRewardAmount);
+    },
+    [rewardDraftStorageKey, writeRewardDraftToUrl],
+  );
+
+  useEffect(() => {
+    if (skipInitialRewardPersistRef.current) {
+      skipInitialRewardPersistRef.current = false;
+      return;
+    }
+    persistRewardDraft(rewardOffered, rewardAmount);
+  }, [persistRewardDraft, rewardAmount, rewardOffered]);
+
+  useEffect(() => {
     if (!isCreate) {
       return;
     }
@@ -242,6 +375,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
 
         skipRegionResetRef.current = true;
         skipTypeResetRef.current = true;
+        const persistedRewardDraft = readRewardDraftFromSearchParams() ?? readRewardDraftState(rewardDraftStorageKey);
 
         setDraftId(paramDraftId);
         setEventType(draft.eventType);
@@ -252,8 +386,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         setColor(draft.color);
         setAge(draft.age);
         setSize(draft.size);
-        setRewardOffered(draft.rewardOffered ?? false);
-        setRewardAmount(draft.rewardAmount ?? '');
+        setRewardOffered(persistedRewardDraft?.rewardOffered ?? draft.rewardOffered ?? false);
+        setRewardAmount(persistedRewardDraft?.rewardAmount ?? draft.rewardAmount ?? '');
         setEventDate(draft.eventDate);
         setRegionId(draft.regionId);
         setDistrictId(draft.districtId);
@@ -304,7 +438,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     return () => {
       cancelled = true;
     };
-  }, [isCreate, searchParams]);
+  }, [isCreate, readRewardDraftFromSearchParams, rewardDraftStorageKey, searchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -469,12 +603,140 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       void deleteReportDraftFiles(draftId);
       setDraftId(null);
     }
+
+    removeRewardDraftState(rewardDraftStorageKey);
+    removeRewardDraftFromUrl();
   };
 
   const onEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await submitToSupabase('edit');
   };
+
+  const setValidationError = useCallback(
+    (field: keyof AnimalReportInitialValues, kind: 'required' | 'invalid' = 'required') => {
+      setSubmissionState('error');
+      setSubmissionMessage(
+        t(kind === 'invalid' ? 'validation.invalid' : 'validation.required', {
+          field: t(`form.fields.${field}` as const),
+        }),
+      );
+    },
+    [t],
+  );
+
+  const validateFormValues = useCallback((): { parsedAge: number | null; parsedRewardAmount: number | null } | null => {
+    if (!eventDate) {
+      setValidationError('event_date');
+      return null;
+    }
+    if (!regionId) {
+      setValidationError('region_id');
+      return null;
+    }
+    if (!districtId) {
+      setValidationError('district_id');
+      return null;
+    }
+    if (!breedId) {
+      setValidationError('breed_id');
+      return null;
+    }
+    if (!color.trim()) {
+      setValidationError('color');
+      return null;
+    }
+    if (!city.trim()) {
+      setValidationError('city');
+      return null;
+    }
+    if (!zip.trim()) {
+      setValidationError('zip');
+      return null;
+    }
+    if (!fullName.trim()) {
+      setValidationError('full_name');
+      return null;
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setValidationError('email');
+      return null;
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setValidationError('email', 'invalid');
+      return null;
+    }
+
+    if (!phone.trim()) {
+      setValidationError('phone');
+      return null;
+    }
+
+    const isLostEvent = eventType === 'lost';
+    if (isLostEvent && !name.trim()) {
+      setValidationError('name');
+      return null;
+    }
+    if (isLostEvent && gender === 'unknown') {
+      setValidationError('gender');
+      return null;
+    }
+    if (isLostEvent && !street.trim()) {
+      setValidationError('street');
+      return null;
+    }
+
+    const trimmedAge = age.trim();
+    if (isLostEvent && trimmedAge.length === 0) {
+      setValidationError('age');
+      return null;
+    }
+    let parsedAge: number | null = null;
+    if (trimmedAge.length > 0) {
+      const nextParsedAge = Number(trimmedAge);
+      if (!Number.isFinite(nextParsedAge) || nextParsedAge < 0) {
+        setValidationError('age', 'invalid');
+        return null;
+      }
+      parsedAge = Math.round(nextParsedAge);
+    }
+
+    let parsedRewardAmount: number | null = null;
+    if (isLostEvent && rewardOffered) {
+      const trimmedRewardAmount = rewardAmount.trim();
+      if (trimmedRewardAmount.length > 0) {
+        const nextParsedValue = Number(trimmedRewardAmount);
+        if (!Number.isFinite(nextParsedValue) || nextParsedValue < 0) {
+          setValidationError('reward', 'invalid');
+          return null;
+        }
+        parsedRewardAmount = Math.round(nextParsedValue);
+      }
+    }
+
+    return { parsedAge, parsedRewardAmount };
+  }, [
+    age,
+    breedId,
+    city,
+    color,
+    districtId,
+    email,
+    eventDate,
+    eventType,
+    fullName,
+    gender,
+    name,
+    phone,
+    regionId,
+    rewardAmount,
+    rewardOffered,
+    setValidationError,
+    street,
+    zip,
+  ]);
 
   const getStoragePathFromPublicUrl = (publicUrl: string): string | null => {
     try {
@@ -717,35 +979,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         return nextPayload;
       };
 
-      const failRequired = (field: 'event_date' | 'region_id' | 'district_id') => {
-        setSubmissionState('error');
-        setSubmissionMessage(t('validation.required', { field: t(`form.fields.${field}` as const) }));
-      };
-
-      if (!eventDate) {
-        return failRequired('event_date');
-      }
-      if (!regionId) {
-        return failRequired('region_id');
-      }
-      if (!districtId) {
-        return failRequired('district_id');
-      }
-      if (!breedId) {
-        setSubmissionState('error');
-        setSubmissionMessage(t('validation.required', { field: t('form.fields.breed_id') }));
+      const validated = validateFormValues();
+      if (!validated) {
         return;
-      }
-      const trimmedRewardAmount = rewardAmount.trim();
-      let parsedRewardAmount: number | null = null;
-      if (rewardOffered && trimmedRewardAmount.length > 0) {
-        const nextParsedValue = Number(trimmedRewardAmount);
-        if (!Number.isFinite(nextParsedValue) || nextParsedValue < 0) {
-          setSubmissionState('error');
-          setSubmissionMessage(t('validation.invalid', { field: t('form.fields.reward') }));
-          return;
-        }
-        parsedRewardAmount = Math.round(nextParsedValue);
       }
 
       const hasPendingUploads = photoItemsRef.current.some((p) => p.file && !p.publicUrl);
@@ -761,6 +997,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       const nextCoverUrl = uploadedPhotoUrls[0] ?? null;
       const nextColorCodes = extractAnimalColorKeys(color);
       const nextListingStatus = intent === 'create' ? ('lost' as const) : listingStatus;
+      const nextReward = eventType === 'lost' && rewardOffered ? (validated.parsedRewardAmount ?? 0) : null;
 
       // RLS commonly requires `user_id = auth.uid()` on insert. If the user is logged in, set it.
       // If logged out, we'll omit it and let DB/RLS decide whether anonymous inserts are allowed.
@@ -776,7 +1013,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       }
 
       const basePayload = {
-        age: age ? Number(age) : null,
+        age: validated.parsedAge,
         animal_type: animalType,
         breed_id: breedId,
         city,
@@ -787,14 +1024,14 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         event_date: eventDate,
         event_type: eventType,
         full_name: fullName,
-        gender,
+        gender: gender === 'unknown' ? null : gender,
         last_seen: eventDate,
         name,
         phone,
         photo_url: nextCoverUrl,
         photo_urls: nextPhotoUrls,
         region_id: regionId,
-        reward: rewardOffered ? (parsedRewardAmount ?? 0) : null,
+        reward: nextReward,
         size,
         status: nextListingStatus,
         street,
@@ -926,6 +1163,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       setSubmissionState('success');
       setSubmissionMessage(intent === 'edit' ? t('pages.report.updateSuccess') : t('pages.report.submitSuccess'));
 
+      removeRewardDraftState(rewardDraftStorageKey);
+      removeRewardDraftFromUrl();
+
       if (intent === 'create' && draftId) {
         deleteReportDraftFromSession(draftId);
         void deleteReportDraftFiles(draftId);
@@ -974,27 +1214,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       return;
     }
 
-    const parsed = createDraftSchema.safeParse({
-      city,
-      color,
-      district_id: districtId,
-      email,
-      event_date: eventDate,
-      phone,
-      region_id: regionId,
-      street,
-      zip,
-    });
-
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0];
-      const fieldKey = issue?.path?.[0] ? String(issue.path[0]) : null;
-      const fieldLabel = fieldKey ? t(`form.fields.${fieldKey}` as const) : t('common.notProvided');
-      setSubmissionState('error');
-      const invalidCodes = new Set(['invalid_format', 'invalid_type', 'invalid_value', 'custom']);
-      setSubmissionMessage(
-        t(invalidCodes.has(issue.code) ? 'validation.invalid' : 'validation.required', { field: fieldLabel }),
-      );
+    const validated = validateFormValues();
+    if (!validated) {
       return;
     }
 
@@ -1305,10 +1526,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               <span className="text-muted-foreground">{t('form.fields.age')}</span>
               <span className="font-medium">{age?.trim() ? age.trim() : t('common.notProvided')}</span>
             </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('animal.reward.label')}</span>
-              <span className="font-medium">{rewardReviewText}</span>
-            </div>
+            {eventType === 'lost' ? (
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-muted-foreground">{t('animal.reward.label')}</span>
+                <span className="font-medium">{rewardReviewText}</span>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 
@@ -1550,6 +1773,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               id="eventType"
               value={eventType}
               onChange={(e) => setEventType(e.target.value as EventType)}
+              disabled={isEdit}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
               <option value="lost">{t('animal.events.lost')}</option>
               <option value="found">{t('animal.events.found')}</option>
@@ -1632,9 +1856,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="name">{t('form.report.nameOptional')}</Label>
+              <Label htmlFor="name">
+                {eventType === 'lost' ? t('form.fields.name') : t('form.report.nameOptional')}
+              </Label>
               <Input
                 id="name"
+                required={eventType === 'lost'}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t('form.report.namePlaceholder')}
@@ -1675,10 +1902,11 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="age">{t('form.report.ageOptional')}</Label>
+              <Label htmlFor="age">{eventType === 'lost' ? t('form.fields.age') : t('form.report.ageOptional')}</Label>
               <Input
                 id="age"
                 inputMode="numeric"
+                required={eventType === 'lost'}
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
                 placeholder={t('form.report.agePlaceholder')}
@@ -1699,37 +1927,43 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                 ))}
               </select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="rewardOffered">{t('form.report.rewardOffered')}</Label>
-              <select
-                id="rewardOffered"
-                value={rewardOffered ? 'yes' : 'no'}
-                onChange={(e) => {
-                  const nextHasReward = e.target.value === 'yes';
-                  setRewardOffered(nextHasReward);
-                  if (!nextHasReward) {
-                    setRewardAmount('');
-                  }
-                }}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="no">{t('animal.reward.no')}</option>
-                <option value="yes">{t('animal.reward.yes')}</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="rewardAmount">{t('form.report.rewardAmount')}</Label>
-              <Input
-                id="rewardAmount"
-                type="number"
-                min="0"
-                step="1"
-                inputMode="numeric"
-                disabled={!rewardOffered}
-                value={rewardAmount}
-                onChange={(e) => setRewardAmount(e.target.value)}
-                placeholder={t('form.report.rewardAmountPlaceholder')}
-              />
-            </div>
+            {eventType === 'lost' ? (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="rewardOffered">{t('form.report.rewardOffered')}</Label>
+                  <select
+                    id="rewardOffered"
+                    value={rewardOffered ? 'yes' : 'no'}
+                    onChange={(e) => {
+                      const nextHasReward = e.target.value === 'yes';
+                      setRewardOffered(nextHasReward);
+                      persistRewardDraft(nextHasReward, rewardAmount);
+                    }}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="no">{t('animal.reward.no')}</option>
+                    <option value="yes">{t('animal.reward.yes')}</option>
+                  </select>
+                </div>
+                {rewardOffered ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="rewardAmount">{t('form.report.rewardAmount')}</Label>
+                    <Input
+                      id="rewardAmount"
+                      type="number"
+                      min="0"
+                      step="1"
+                      inputMode="numeric"
+                      value={rewardAmount}
+                      onChange={(e) => {
+                        const nextRewardAmount = e.target.value;
+                        setRewardAmount(nextRewardAmount);
+                        persistRewardDraft(rewardOffered, nextRewardAmount);
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </>
+            ) : null}
 
             <div className="space-y-2 md:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1745,7 +1979,11 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               {photoLimitMessage ? <p className="text-sm text-rose-600">{photoLimitMessage}</p> : null}
 
               {photoItems.length ? (
-                <DndContext sensors={photoSensors} collisionDetection={closestCenter} onDragEnd={onPhotoDragEnd}>
+                <DndContext
+                  id={photoDndContextId}
+                  sensors={photoSensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={onPhotoDragEnd}>
                   <SortableContext items={photoItems.map((p) => p.id)} strategy={rectSortingStrategy}>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {photoItems.map((item, idx) => (
@@ -1814,7 +2052,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             </div>
             <div className="space-y-2">
               <Label htmlFor="street">{t('form.report.street')}</Label>
-              <Input id="street" required value={street} onChange={(e) => setStreet(e.target.value)} />
+              <Input
+                id="street"
+                required={eventType === 'lost'}
+                value={street}
+                onChange={(e) => setStreet(e.target.value)}
+              />
             </div>
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="zip">{t('form.report.zip')}</Label>
@@ -1831,8 +2074,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="fullName">{t('form.report.fullNameOptional')}</Label>
-              <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              <Label htmlFor="fullName">{t('form.fields.full_name')}</Label>
+              <Input id="fullName" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">{t('form.report.email')}</Label>

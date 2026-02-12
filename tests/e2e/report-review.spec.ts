@@ -19,8 +19,14 @@ test('report create flow shows a review step before submission', async ({ page }
   await mockLookups(page);
   await page.goto(`${baseUrl}/en/report?type=lost`);
 
+  await page.locator('#breed').click();
+  await page.getByRole('option', { name: 'Labrador Retriever' }).click();
+
   await page.locator('#eventDate').fill('2026-02-01');
+  await page.locator('#name').fill('Rex');
   await page.locator('#color').fill('Black');
+  await page.locator('#age').fill('4');
+  await page.selectOption('#gender', 'male');
 
   await page.selectOption('#region', '1');
   await page.selectOption('#district', '10');
@@ -29,6 +35,7 @@ test('report create flow shows a review step before submission', async ({ page }
   await page.locator('#street').fill('Main St 1');
   await page.locator('#zip').fill('11000');
 
+  await page.locator('#fullName').fill('John Doe');
   await page.locator('#email').fill('sender@example.com');
   await page.locator('#phone').fill('777777777');
 
@@ -46,7 +53,13 @@ test('report create flow shows validation feedback in the CTA area', async ({ pa
   await mockLookups(page);
   await page.goto(`${baseUrl}/en/report?type=lost`);
 
+  await page.locator('#breed').click();
+  await page.getByRole('option', { name: 'Labrador Retriever' }).click();
+
   await page.locator('#eventDate').fill('2026-02-01');
+  await page.locator('#name').fill('Rex');
+  await page.locator('#age').fill('4');
+  await page.selectOption('#gender', 'male');
 
   // Keep the input non-empty for native required validation, but fail our trim-based validation.
   await page.locator('#color').fill(' ');
@@ -58,6 +71,7 @@ test('report create flow shows validation feedback in the CTA area', async ({ pa
   await page.locator('#street').fill('Main St 1');
   await page.locator('#zip').fill('11000');
 
+  await page.locator('#fullName').fill('John Doe');
   await page.locator('#email').fill('sender@example.com');
   await page.locator('#phone').fill('777777777');
 
@@ -82,7 +96,10 @@ test('report breed autocomplete can search and persists to review', async ({ pag
   await page.getByRole('option', { name: 'German Shepherd' }).click();
 
   await page.locator('#eventDate').fill('2026-02-01');
+  await page.locator('#name').fill('Rex');
   await page.locator('#color').fill('Black');
+  await page.locator('#age').fill('4');
+  await page.selectOption('#gender', 'male');
 
   await page.selectOption('#region', '1');
   await page.selectOption('#district', '10');
@@ -91,10 +108,41 @@ test('report breed autocomplete can search and persists to review', async ({ pag
   await page.locator('#street').fill('Main St 1');
   await page.locator('#zip').fill('11000');
 
+  await page.locator('#fullName').fill('John Doe');
   await page.locator('#email').fill('sender@example.com');
   await page.locator('#phone').fill('777777777');
 
   await page.getByRole('button', { name: 'Review' }).click();
 
   await expect(page.getByText('German Shepherd')).toBeVisible();
+});
+
+test('found report hides reward fields and allows empty optional found fields', async ({ page }) => {
+  await mockLookups(page);
+  await page.goto(`${baseUrl}/en/report?type=found`);
+
+  await expect(page.locator('#rewardOffered')).toHaveCount(0);
+  await expect(page.locator('#rewardAmount')).toHaveCount(0);
+
+  await page.locator('#breed').click();
+  await page.getByRole('option', { name: 'Labrador Retriever' }).click();
+
+  await page.locator('#eventDate').fill('2026-02-01');
+  await page.locator('#color').fill('Black');
+  await page.selectOption('#region', '1');
+  await page.selectOption('#district', '10');
+  await page.locator('#city').fill('Prague');
+  await page.locator('#zip').fill('11000');
+  await page.locator('#fullName').fill('John Finder');
+  await page.locator('#email').fill('finder@example.com');
+  await page.locator('#phone').fill('777777777');
+
+  // Optional for found:
+  // - gender
+  // - name
+  // - age
+  // - street
+  await page.getByRole('button', { name: 'Review' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Review Your Report' })).toBeVisible();
 });

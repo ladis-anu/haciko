@@ -53,10 +53,10 @@ export function buildFilteredQuery(
     query = query.eq('size', filters.size);
   }
   if (filters.reward === 'with') {
-    query = query.gt('reward', 0);
+    query = query.gte('reward', 0);
   }
   if (filters.reward === 'without') {
-    query = query.or('reward.is.null,reward.lte.0');
+    query = query.is('reward', null);
   }
   if (filters.color?.trim()) {
     const colorKeys = extractAnimalColorKeys(filters.color);
