@@ -38,6 +38,7 @@ interface AnimalRow {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  reward?: number | string | null;
   photo_urls: Array<string> | null;
   photo_url: string | null;
   created: string | null;
@@ -66,7 +67,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
   }
 
   const selectBase =
-    'id,name,animal_type,event_type,status,last_seen,event_date,breed_id,gender,color,age,size,region_id,district_id,city,street,zip,full_name,email,phone,photo_url,created';
+    'id,name,animal_type,event_type,status,last_seen,event_date,breed_id,gender,color,age,size,region_id,district_id,city,street,zip,full_name,email,phone,reward,photo_url,created';
 
   // Backward compatible: if `photo_urls` column isn't deployed yet, fall back to a base select.
   let data: unknown = null;
@@ -127,6 +128,16 @@ export default async function AnimalDetailPage({ params }: PageProps) {
       return animal.size;
     }
   })();
+  const numericReward =
+    typeof animal.reward === 'number'
+      ? animal.reward
+      : typeof animal.reward === 'string'
+        ? Number(animal.reward)
+        : Number.NaN;
+  const rewardText =
+    Number.isFinite(numericReward) && numericReward > 0
+      ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(numericReward)} CZK`
+      : null;
 
   const [{ data: breedRow }, { data: regionRow }, { data: districtRow }] = await Promise.all([
     animal.breed_id
@@ -197,7 +208,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
     const { data: relatedData, error: relatedError } = await supabase
       .from('animal')
       .select(
-        'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,size,color,breed_id,region_id,district_id',
+        'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,size,color,breed_id,region_id,district_id,reward',
       )
       .eq('breed_id', animal.breed_id)
       .eq('event_type', animal.event_type)
@@ -332,6 +343,11 @@ export default async function AnimalDetailPage({ params }: PageProps) {
               <span className="font-medium">{t('form.fields.age')}:</span>{' '}
               {animal.age != null ? String(animal.age) : t('common.notProvided')}
             </div>
+            {rewardText ? (
+              <div>
+                <span className="font-medium">{t('animal.reward.label')}:</span> {rewardText}
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 

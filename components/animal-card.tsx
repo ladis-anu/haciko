@@ -22,6 +22,7 @@ export interface AnimalListItem {
   breed_id?: number | null;
   region_id?: number | null;
   district_id?: number | null;
+  reward?: number | string | null;
 }
 
 export function AnimalCard({ animal }: { animal: AnimalListItem }) {
@@ -42,6 +43,16 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
       return animal.animal_type;
     }
   })();
+  const numericReward =
+    typeof animal.reward === 'number'
+      ? animal.reward
+      : typeof animal.reward === 'string'
+        ? Number(animal.reward)
+        : Number.NaN;
+  const rewardLabel =
+    Number.isFinite(numericReward) && numericReward > 0
+      ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(numericReward)} CZK`
+      : null;
 
   return (
     <Card className={cn('overflow-hidden', isSaved && 'opacity-70')}>
@@ -81,6 +92,11 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
           <div>
             {t('animal.lastSeen')}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
           </div>
+          {rewardLabel ? (
+            <div>
+              {t('animal.reward.label')}: {rewardLabel}
+            </div>
+          ) : null}
           {(animal.gender || animal.size || animal.color) && (
             <div className="flex flex-wrap gap-1">
               {animal.gender && (

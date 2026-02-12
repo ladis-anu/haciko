@@ -77,6 +77,12 @@
       "medium": "Medium",
       "large": "Large"
     },
+    "reward": {
+      "label": "Reward",
+      "yes": "Yes",
+      "no": "No",
+      "check": ":check reward"
+    },
     "lastSeen": "Last seen",
     "viewDetails": "View Details",
     "reportFound": "Report Found",
@@ -275,6 +281,9 @@
       "ageOptional": "Age (Optional)",
       "agePlaceholder": "Enter age",
       "size": "Size",
+      "rewardOffered": "Reward offered",
+      "rewardAmount": "Reward amount (CZK)",
+      "rewardAmountPlaceholder": "Leave empty to show :check reward",
       "dateOfLoss": "Date of Loss",
       "dateOfFinding": "Date of Finding",
       "uploadPhoto": "Upload Photo",
@@ -304,6 +313,9 @@
       "color": "Color",
       "age": "Age",
       "size": "Size",
+      "reward": "Reward",
+      "reward_offered": "Reward offered",
+      "reward_amount": "Reward amount",
       "event_date": "Event Date",
       "region_id": "Region",
       "district_id": "District",

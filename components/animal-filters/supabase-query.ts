@@ -18,6 +18,7 @@ export interface AnimalListItem {
   size: string | null;
   region_id: number | null;
   district_id: number | null;
+  reward?: number | string | null;
 }
 
 export function buildFilteredQuery(
@@ -29,7 +30,7 @@ export function buildFilteredQuery(
   let query = supabase
     .from('animal')
     .select(
-      'id,name,animal_type,event_type,status,last_seen,photo_url,city,breed_id,gender,color,size,region_id,district_id',
+      'id,name,animal_type,event_type,status,last_seen,photo_url,city,breed_id,gender,color,size,region_id,district_id,reward',
     )
     .eq('event_type', eventType);
 

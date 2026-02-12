@@ -55,6 +55,15 @@ export default async function EditAnimalPage({ params }: PageProps) {
     notFound();
   }
 
+  const parsedReward =
+    data.reward == null
+      ? null
+      : typeof data.reward === 'number'
+        ? data.reward
+        : Number.isFinite(Number(data.reward))
+          ? Number(data.reward)
+          : null;
+
   const initialValues: Partial<AnimalReportInitialValues> = {
     age: (data.age as number | null) ?? null,
     animal_type: (data.animal_type as 'dog' | 'cat' | 'bird' | 'other') ?? 'dog',
@@ -72,6 +81,7 @@ export default async function EditAnimalPage({ params }: PageProps) {
     photo_url: (data.photo_url as string | null) ?? null,
     photo_urls: (data.photo_urls as Array<string> | null) ?? null,
     region_id: (data.region_id as number | null) ?? null,
+    reward: parsedReward,
     size: (data.size as 'tiny' | 'small' | 'medium' | 'large' | null) ?? 'medium',
     status: (data.status as string | null) ?? null,
     street: (data.street as string | null) ?? '',

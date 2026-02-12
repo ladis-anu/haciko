@@ -21,6 +21,8 @@ export interface ReportDraftV1 {
   color: string;
   age: string;
   size: 'tiny' | 'small' | 'medium' | 'large';
+  rewardOffered?: boolean;
+  rewardAmount?: string;
   eventDate: string;
   regionId: number | null;
   districtId: number | null;

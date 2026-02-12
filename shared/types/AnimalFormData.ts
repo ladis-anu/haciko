@@ -9,6 +9,7 @@ export interface AnimalFormData {
   color: string | null;
   age: number | null;
   size: 'tiny' | 'small' | 'medium' | 'large' | null;
+  reward: number | null;
   event_date: string | null;
   region_id: number | null;
   district_id: number | null;

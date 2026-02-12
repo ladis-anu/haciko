@@ -89,6 +89,7 @@ export interface AnimalReportInitialValues {
   color: string | null;
   age: number | null;
   size: Size | null;
+  reward: number | null;
   event_date: string | null;
   region_id: number | null;
   district_id: number | null;
@@ -146,6 +147,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [color, setColor] = useState<string>(initialValues?.color ?? '');
   const [age, setAge] = useState<string>(initialValues?.age != null ? String(initialValues.age) : '');
   const [size, setSize] = useState<Size>((initialValues?.size as Size | null) ?? 'medium');
+  const [rewardOffered, setRewardOffered] = useState<boolean>(initialValues?.reward != null);
+  const [rewardAmount, setRewardAmount] = useState<string>(
+    initialValues?.reward != null && Number(initialValues.reward) > 0 ? String(initialValues.reward) : '',
+  );
   const [listingStatus, setListingStatus] = useState<'lost' | 'saved'>(() =>
     initialValues?.status === 'saved' ? 'saved' : 'lost',
   );
@@ -245,6 +250,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         setColor(draft.color);
         setAge(draft.age);
         setSize(draft.size);
+        setRewardOffered(draft.rewardOffered ?? false);
+        setRewardAmount(draft.rewardAmount ?? '');
         setEventDate(draft.eventDate);
         setRegionId(draft.regionId);
         setDistrictId(draft.districtId);
@@ -429,6 +436,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     setColor('');
     setAge('');
     setSize('medium');
+    setRewardOffered(false);
+    setRewardAmount('');
     setListingStatus('lost');
     setEventDate('');
     setRegionId(null);
@@ -693,6 +702,17 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         setSubmissionMessage(t('validation.required', { field: t('form.fields.breed_id') }));
         return;
       }
+      const trimmedRewardAmount = rewardAmount.trim();
+      let parsedRewardAmount: number | null = null;
+      if (rewardOffered && trimmedRewardAmount.length > 0) {
+        const nextParsedValue = Number(trimmedRewardAmount);
+        if (!Number.isFinite(nextParsedValue) || nextParsedValue < 0) {
+          setSubmissionState('error');
+          setSubmissionMessage(t('validation.invalid', { field: t('form.fields.reward') }));
+          return;
+        }
+        parsedRewardAmount = Math.round(nextParsedValue);
+      }
 
       const hasPendingUploads = photoItemsRef.current.some((p) => p.file && !p.publicUrl);
       if (intent === 'create' && hasPendingUploads) {
@@ -738,6 +758,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         photo_url: nextCoverUrl,
         photo_urls: nextPhotoUrls,
         region_id: regionId,
+        reward: rewardOffered ? (parsedRewardAmount ?? 0) : null,
         size,
         status: nextListingStatus,
         street,
@@ -968,6 +989,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             status: p.status,
             storagePath: p.storagePath ?? null,
           })),
+          rewardAmount,
+          rewardOffered,
           regionId,
           savedAt: Date.now(),
           size,
@@ -1131,6 +1154,19 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         return animalType;
       }
     })();
+    const rewardReviewText = (() => {
+      if (!rewardOffered) {
+        return t('animal.reward.no');
+      }
+      const trimmedAmount = rewardAmount.trim();
+      if (trimmedAmount.length > 0) {
+        const parsed = Number(trimmedAmount);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          return `${t('animal.reward.yes')} (${new Intl.NumberFormat(locale).format(parsed)} CZK)`;
+        }
+      }
+      return t('animal.reward.check');
+    })();
 
     return (
       <div className="mx-auto max-w-2xl space-y-6">
@@ -1218,6 +1254,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             <div className="flex items-center justify-between gap-4">
               <span className="text-muted-foreground">{t('form.fields.age')}</span>
               <span className="font-medium">{age?.trim() ? age.trim() : t('common.notProvided')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">{t('animal.reward.label')}</span>
+              <span className="font-medium">{rewardReviewText}</span>
             </div>
           </CardContent>
         </Card>
@@ -1601,6 +1641,37 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rewardOffered">{t('form.report.rewardOffered')}</Label>
+              <select
+                id="rewardOffered"
+                value={rewardOffered ? 'yes' : 'no'}
+                onChange={(e) => {
+                  const nextHasReward = e.target.value === 'yes';
+                  setRewardOffered(nextHasReward);
+                  if (!nextHasReward) {
+                    setRewardAmount('');
+                  }
+                }}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="no">{t('animal.reward.no')}</option>
+                <option value="yes">{t('animal.reward.yes')}</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rewardAmount">{t('form.report.rewardAmount')}</Label>
+              <Input
+                id="rewardAmount"
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                disabled={!rewardOffered}
+                value={rewardAmount}
+                onChange={(e) => setRewardAmount(e.target.value)}
+                placeholder={t('form.report.rewardAmountPlaceholder')}
+              />
             </div>
 
             <div className="space-y-2 md:col-span-2">

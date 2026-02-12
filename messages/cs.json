@@ -81,7 +81,13 @@
     "viewDetails": "Zobrazit detail",
     "reportFound": "Nahlásit nalezení",
     "claimPet": "Přihlásit se k nalezení",
-    "contactLostReporter": "Našel/la jsem toto zvíře"
+    "contactLostReporter": "Našel/la jsem toto zvíře",
+    "reward": {
+      "label": "Odmena",
+      "yes": "Ano",
+      "no": "Ne",
+      "check": ":check reward"
+    }
   },
   "filters": {
     "title": "Filtrovat zvířata",
@@ -293,7 +299,10 @@
       "email": "E-mail",
       "phone": "Telefon",
       "submit": "Odeslat hlášení",
-      "save": "Uložit změny"
+      "save": "Uložit změny",
+      "rewardOffered": "Nabizena odmena",
+      "rewardAmount": "Vyse odmeny (CZK)",
+      "rewardAmountPlaceholder": "Nechte prazdne pro :check reward"
     },
     "fields": {
       "event_type": "Typ hlášení",
@@ -313,7 +322,10 @@
       "full_name": "Jméno a příjmení",
       "email": "E-mail",
       "phone": "Telefon",
-      "photo_file": "Fotografie"
+      "photo_file": "Fotografie",
+      "reward_offered": "Nabizena odmena",
+      "reward_amount": "Vyse odmeny",
+      "reward": "Odmena"
     },
     "review": {
       "title": "Zkontrolujte hlášení",

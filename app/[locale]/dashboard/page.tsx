@@ -41,7 +41,7 @@ export default async function DashboardPage({ params }: PageProps) {
 
   const { data, error } = await supabase
     .from('animal')
-    .select('id,name,animal_type,event_type,status,last_seen,photo_url,city')
+    .select('id,name,animal_type,event_type,status,last_seen,photo_url,city,reward')
     .eq('user_id', user.id)
     .order('created', { ascending: false });
 

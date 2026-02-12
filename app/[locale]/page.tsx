@@ -38,13 +38,17 @@ export default async function HomePage({ params }: PageProps) {
   const [{ data: lostData }, { data: foundData }] = await Promise.all([
     supabase
       .from('animal')
-      .select('id,name,animal_type,event_type,status,last_seen,photo_url,city')
+      .select(
+        'id,name,animal_type,event_type,status,last_seen,photo_url,city,breed_id,gender,color,size,region_id,district_id,reward',
+      )
       .eq('event_type', 'lost')
       .order('created', { ascending: false })
       .limit(3),
     supabase
       .from('animal')
-      .select('id,name,animal_type,event_type,status,last_seen,photo_url,city')
+      .select(
+        'id,name,animal_type,event_type,status,last_seen,photo_url,city,breed_id,gender,color,size,region_id,district_id,reward',
+      )
       .eq('event_type', 'found')
       .order('created', { ascending: false })
       .limit(3),
