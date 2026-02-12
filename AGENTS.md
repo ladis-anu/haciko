@@ -1,372 +1,166 @@
 # AGENTS.md
 
-This file provides guidance for agentic coding assistants working in this repository.
+Guidance for agentic coding assistants operating in this repository.
 
-## Build/Test Commands
+## Quick start for agents
+- Read this file fully before making changes.
+- Prefer focused diffs in existing patterns; avoid opportunistic refactors.
+- Use `pnpm run check` and targeted Playwright tests for touched behavior.
+- Keep user-facing strings in `messages/cs.json` and `messages/en.json` in sync.
+- Use Supabase client wrappers from `lib/supabase/*` instead of ad-hoc clients.
+- Prefer role/label selectors in tests and UI changes.
+- Before finalizing, confirm changed files and summarize risks/next steps.
 
+## Scope and priority
+1. Follow direct user instructions first.
+2. Then follow this file for repo conventions.
+3. Preserve local patterns unless migration is requested.
+
+## External rules (Cursor/Copilot)
+- Checked locations:
+  - `.cursor/rules/`
+  - `.cursorrules`
+  - `.github/copilot-instructions.md`
+- Current status: no Cursor/Copilot rule files found.
+- This file is the canonical guidance for this repo.
+
+## Tech stack snapshot
+- Next.js 16 App Router
+- TypeScript (strict), React 19
+- Tailwind + Radix/shadcn-style UI
+- `next-intl` with locale routes under `app/[locale]`
+- Supabase (`@supabase/ssr`, `@supabase/supabase-js`)
+- Ultracite for lint/format
+- Playwright E2E in `tests/e2e`
+- Package manager: `pnpm`
+
+## Build, lint, and test commands
 ```bash
-# Development server (starts on http://localhost:3000)
-pnpm run dev
-
-# Production build
-pnpm run build
-
-# Start production server
-pnpm run start
-
-# Run Playwright E2E tests (requires dev server running on localhost:3000)
-npx playwright test
-
-# Run single test file
-npx playwright test tests/e2e/homepage.spec.ts
-
-# Run specific test
-npx playwright test --grep "homepage has expected elements"
-
-# Run tests with UI mode
-npx playwright test --ui
-
 # Install dependencies
 pnpm install
+
+# Dev / build / prod run
+pnpm run dev
+pnpm run build
+pnpm run start
+
+# Lint + format checks
+pnpm run check
+pnpm run lint
+
+# Auto-fix formatting/lint
+pnpm run fix
+
+# Type check
+pnpm exec tsc --noEmit --pretty false
+
+# Playwright (dev server must be running)
+npx playwright test
+
+# Single file
+npx playwright test tests/e2e/filters.spec.ts
+
+# Single test by name
+npx playwright test --grep "reward filter can be reset back to all"
+
+# Single test by file + line
+npx playwright test tests/e2e/filters.spec.ts:87
+
+# Interactive / debug
+npx playwright test --ui
+npx playwright test --headed
 ```
 
-## Project Structure
-
+## Project layout
+```text
+app/                         # App Router pages, layouts, API routes
+app/[locale]/                # Localized routes (cs/en)
+components/                  # Reusable UI and domain components
+components/animal-filters/   # Filter state/query/persistence helpers
+lib/                         # Utilities and integrations (Supabase, helpers)
+messages/                    # Translation files (cs.json, en.json)
+shared/                      # Shared types via #shared/* alias
+supabase/migrations/         # SQL migrations
+tests/e2e/                   # Playwright E2E specs
 ```
-app/                    # Next.js App Router (routes + layouts)
-components/             # React components (incl. shadcn/ui)
-lib/                    # Utilities (cn, Supabase wrappers, etc.)
-messages/               # next-intl translation messages (cs/en)
-shared/                 # Shared TypeScript type definitions
-tests/                  # Playwright E2E tests
-public/                 # Static assets
-.env                    # Environment variables
-```
 
-## Code Style Guidelines
-
-### React Components
-
-Use TypeScript + functional components. Prefer Server Components by default; use `use client` only when needed (state, effects, event handlers). Prefer shadcn/ui components and Tailwind classes.
+## Code style guidelines
 
 ### TypeScript
+- Avoid `any`; use `unknown` + narrowing.
+- Prefer `interface` for object contracts, `type` for unions/literals.
+- Use `import type { ... }` for type-only imports.
+- Model nullability explicitly (`string | null`, etc.).
+- Keep function signatures explicit when readability improves.
 
-No `any` types. Use `interface` for object shapes, `type` for unions. Import types with `import type { }`. Use `Partial<>` for optional properties, `Array<>` for arrays. Explicit `null`/`undefined` handling.
+### React and Next.js
+- Prefer Server Components; add `'use client'` only when required.
+- Keep hooks top-level with complete dependency arrays.
+- Avoid defining components inside components unless justified.
+- Follow App Router file conventions (`page.tsx`, `layout.tsx`, route handlers).
+- Route handlers should return `NextResponse.json(...)` with clear status codes.
 
-### Route Handlers (API)
+### Imports and module paths
+- Use aliases:
+  - `@/` for app code
+  - `#shared/` for shared types
+- Group imports in this order:
+  1) external packages, 2) internal modules, 3) type imports.
+- Prefer specific imports over namespace imports.
 
-Use Next.js Route Handlers under `app/api/**/route.ts`. Use try-catch and return `NextResponse.json(..., { status })`. Use `@supabase/ssr` wrappers from `lib/supabase/*`.
+### Formatting and linting
+- Let Ultracite enforce style (`pnpm run check` / `pnpm run fix`).
+- Match existing style: semicolons, single quotes, readable line lengths.
+- Avoid manual style-only refactors unrelated to the task.
+- Do not commit with lint/type errors in changed files.
 
-### Formatting (`.prettierrc`)
+### Naming
+- Components/types: PascalCase (`AnimalCard`, `AnimalFilters`).
+- Variables/functions: camelCase.
+- Constants: UPPER_SNAKE_CASE.
+- Keep file naming consistent with surrounding files (kebab-case/route conventions).
 
-Semicolons: required, Single quotes: required, Trailing commas: all, Print width: 120, Tab width: 2 (spaces), Arrow parens: always
-
-### Naming Conventions
-
-Components: PascalCase (`AnimalCard.vue`), Pages/Files: kebab-case (`animal-form.vue`), Variables/functions: camelCase, Constants: UPPER_SNAKE_CASE, Types: PascalCase
-
-### Imports
-
-Use `@/` for app imports and `#shared/` for shared types. Group: external libs, internal modules, then types.
-
-### Error Handling
-
-Use try-catch for async ops, log with `console.error()`. Provide user-friendly messages. Handle Supabase errors properly.
-
-### Plugins
-
-Register in `app/plugins/` using `defineNuxtPlugin`. Access via `useNuxtApp()` with `$` prefix (e.g., `$dateUtils`).
+### Error handling and logging
+- Wrap expected-failure async boundaries in `try/catch`.
+- Use `console.error(...)` for operational failures.
+- Return/show user-friendly fallback states.
+- Never swallow errors silently.
 
 ### i18n
-
-Default locale: Czech (`cs`), also English (`en`). Use `$t('key.path')` in templates, `useI18n()` in script.
-Default locale: Czech (`cs`), also English (`en`). Use `next-intl` (`useTranslations()` in client components, `getTranslations()` in server components).
-
-### State Management
-
-Prefer React state/hooks for local state; keep shared/global state minimal.
-
-### Constants
-
-Store in `app/constants/`, export with `export const` (not default).
-
-## Testing
-
-Use Playwright for E2E testing. Store tests in `tests/e2e/`. Use `test()` and `expect` from `@playwright/test`. Start dev server before running tests. Use descriptive test names.
-
-```typescript
-import { test, expect } from '@playwright/test';
-
-test('homepage has expected elements', async ({ page }) => {
-  await page.goto('http://localhost:3000/');
-  await expect(page.getByRole('link', { name: 'Lost Animals' })).toBeVisible();
-});
-```
-
-## Key Integrations
-
-- **Supabase**: `createSupabaseBrowserClient()`, `createSupabaseServerClient()`
-- **i18n**: `next-intl` (`useTranslations`, `getTranslations`)
-- **Routing**: Next App Router (file-based routes in `app/`)
-- **UI Components**: Import from `@/components/ui/` (shadcn/ui)
-- **Icons**: Use `lucide-react`
-
-## Important Notes
-
-- Use `shared/types/` for types shared between client and server (`#shared/*` path alias is configured)
-- API routes live in `app/api/` and are registered as `/api/*`
-- Default locale is Czech, English is secondary
-
-# Ultracite Code Standards
-
-This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
-
-## Quick Reference
-
-- **Format code**: `pnpm dlx ultracite fix`
-- **Check for issues**: `pnpm dlx ultracite check`
-- **Diagnose setup**: `pnpm dlx ultracite doctor`
-
-Oxlint + Oxfmt (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
-
----
-
-## Core Principles
-
-Write code that is **accessible, performant, type-safe, and maintainable**. Focus on clarity and explicit intent over brevity.
-
-### Type Safety & Explicitness
-
-- Use explicit types for function parameters and return values when they enhance clarity
-- Prefer `unknown` over `any` when the type is genuinely unknown
-- Use const assertions (`as const`) for immutable values and literal types
-- Leverage TypeScript's type narrowing instead of type assertions
-- Use meaningful variable names instead of magic numbers - extract constants with descriptive names
-
-### Modern JavaScript/TypeScript
-
-- Use arrow functions for callbacks and short functions
-- Prefer `for...of` loops over `.forEach()` and indexed `for` loops
-- Use optional chaining (`?.`) and nullish coalescing (`??`) for safer property access
-- Prefer template literals over string concatenation
-- Use destructuring for object and array assignments
-- Use `const` by default, `let` only when reassignment is needed, never `var`
-
-### Async & Promises
-
-- Always `await` promises in async functions - don't forget to use the return value
-- Use `async/await` syntax instead of promise chains for better readability
-- Handle errors appropriately in async code with try-catch blocks
-- Don't use async functions as Promise executors
-
-### React & JSX
-
-- Use function components over class components
-- Call hooks at the top level only, never conditionally
-- Specify all dependencies in hook dependency arrays correctly
-- Use the `key` prop for elements in iterables (prefer unique IDs over array indices)
-- Nest children between opening and closing tags instead of passing as props
-- Don't define components inside other components
-- Use semantic HTML and ARIA attributes for accessibility:
-  - Provide meaningful alt text for images
-  - Use proper heading hierarchy
-  - Add labels for form inputs
-  - Include keyboard event handlers alongside mouse events
-  - Use semantic elements (`<button>`, `<nav>`, etc.) instead of divs with roles
-
-### Error Handling & Debugging
-
-- Remove `console.log`, `debugger`, and `alert` statements from production code
-- Throw `Error` objects with descriptive messages, not strings or other values
-- Use `try-catch` blocks meaningfully - don't catch errors just to rethrow them
-- Prefer early returns over nested conditionals for error cases
-
-### Code Organization
-
-- Keep functions focused and under reasonable cognitive complexity limits
-- Extract complex conditions into well-named boolean variables
-- Use early returns to reduce nesting
-- Prefer simple conditionals over nested ternary operators
-- Group related code together and separate concerns
-
-### Security
-
-- Add `rel="noopener"` when using `target="_blank"` on links
-- Avoid `dangerouslySetInnerHTML` unless absolutely necessary
-- Don't use `eval()` or assign directly to `document.cookie`
-- Validate and sanitize user input
-
-### Performance
-
-- Avoid spread syntax in accumulators within loops
-- Use top-level regex literals instead of creating them in loops
-- Prefer specific imports over namespace imports
-- Avoid barrel files (index files that re-export everything)
-- Use proper image components (e.g., Next.js `<Image>`) over `<img>` tags
-
-### Framework-Specific Guidance
-
-**Next.js:**
-
-- Use Next.js `<Image>` component for images
-- Use `next/head` or App Router metadata API for head elements
-- Use Server Components for async data fetching instead of async Client Components
-
-**React 19+:**
-
-- Use ref as a prop instead of `React.forwardRef`
-
-**Solid/Svelte/Vue/Qwik:**
-
-- Use `class` and `for` attributes (not `className` or `htmlFor`)
-
----
-
-## Testing
-
-- Write assertions inside `it()` or `test()` blocks
-- Avoid done callbacks in async tests - use async/await instead
-- Don't use `.only` or `.skip` in committed code
-- Keep test suites reasonably flat - avoid excessive `describe` nesting
-
-## When Oxlint + Oxfmt Can't Help
-
-Oxlint + Oxfmt's linter will catch most issues automatically. Focus your attention on:
-
-1. **Business logic correctness** - Oxlint + Oxfmt can't validate your algorithms
-2. **Meaningful naming** - Use descriptive names for functions, variables, and types
-3. **Architecture decisions** - Component structure, data flow, and API design
-4. **Edge cases** - Handle boundary conditions and error states
-5. **User experience** - Accessibility, performance, and usability considerations
-6. **Documentation** - Add comments for complex logic, but prefer self-documenting code
-
----
-
-Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run `pnpm dlx ultracite fix` before committing to ensure compliance.
-
-# Ultracite Code Standards
-
-This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
-
-## Quick Reference
-
-- **Format code**: `pnpm dlx ultracite fix`
-- **Check for issues**: `pnpm dlx ultracite check`
-- **Diagnose setup**: `pnpm dlx ultracite doctor`
-
-Biome (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
-
----
-
-## Core Principles
-
-Write code that is **accessible, performant, type-safe, and maintainable**. Focus on clarity and explicit intent over brevity.
-
-### Type Safety & Explicitness
-
-- Use explicit types for function parameters and return values when they enhance clarity
-- Prefer `unknown` over `any` when the type is genuinely unknown
-- Use const assertions (`as const`) for immutable values and literal types
-- Leverage TypeScript's type narrowing instead of type assertions
-- Use meaningful variable names instead of magic numbers - extract constants with descriptive names
-
-### Modern JavaScript/TypeScript
-
-- Use arrow functions for callbacks and short functions
-- Prefer `for...of` loops over `.forEach()` and indexed `for` loops
-- Use optional chaining (`?.`) and nullish coalescing (`??`) for safer property access
-- Prefer template literals over string concatenation
-- Use destructuring for object and array assignments
-- Use `const` by default, `let` only when reassignment is needed, never `var`
-
-### Async & Promises
-
-- Always `await` promises in async functions - don't forget to use the return value
-- Use `async/await` syntax instead of promise chains for better readability
-- Handle errors appropriately in async code with try-catch blocks
-- Don't use async functions as Promise executors
-
-### React & JSX
-
-- Use function components over class components
-- Call hooks at the top level only, never conditionally
-- Specify all dependencies in hook dependency arrays correctly
-- Use the `key` prop for elements in iterables (prefer unique IDs over array indices)
-- Nest children between opening and closing tags instead of passing as props
-- Don't define components inside other components
-- Use semantic HTML and ARIA attributes for accessibility:
-  - Provide meaningful alt text for images
-  - Use proper heading hierarchy
-  - Add labels for form inputs
-  - Include keyboard event handlers alongside mouse events
-  - Use semantic elements (`<button>`, `<nav>`, etc.) instead of divs with roles
-
-### Error Handling & Debugging
-
-- Remove `console.log`, `debugger`, and `alert` statements from production code
-- Throw `Error` objects with descriptive messages, not strings or other values
-- Use `try-catch` blocks meaningfully - don't catch errors just to rethrow them
-- Prefer early returns over nested conditionals for error cases
-
-### Code Organization
-
-- Keep functions focused and under reasonable cognitive complexity limits
-- Extract complex conditions into well-named boolean variables
-- Use early returns to reduce nesting
-- Prefer simple conditionals over nested ternary operators
-- Group related code together and separate concerns
-
-### Security
-
-- Add `rel="noopener"` when using `target="_blank"` on links
-- Avoid `dangerouslySetInnerHTML` unless absolutely necessary
-- Don't use `eval()` or assign directly to `document.cookie`
-- Validate and sanitize user input
-
-### Performance
-
-- Avoid spread syntax in accumulators within loops
-- Use top-level regex literals instead of creating them in loops
-- Prefer specific imports over namespace imports
-- Avoid barrel files (index files that re-export everything)
-- Use proper image components (e.g., Next.js `<Image>`) over `<img>` tags
-
-### Framework-Specific Guidance
-
-**Next.js:**
-
-- Use Next.js `<Image>` component for images
-- Use `next/head` or App Router metadata API for head elements
-- Use Server Components for async data fetching instead of async Client Components
-
-**React 19+:**
-
-- Use ref as a prop instead of `React.forwardRef`
-
-**Solid/Svelte/Vue/Qwik:**
-
-- Use `class` and `for` attributes (not `className` or `htmlFor`)
-
----
-
-## Testing
-
-- Write assertions inside `it()` or `test()` blocks
-- Avoid done callbacks in async tests - use async/await instead
-- Don't use `.only` or `.skip` in committed code
-- Keep test suites reasonably flat - avoid excessive `describe` nesting
-
-## When Biome Can't Help
-
-Biome's linter will catch most issues automatically. Focus your attention on:
-
-1. **Business logic correctness** - Biome can't validate your algorithms
-2. **Meaningful naming** - Use descriptive names for functions, variables, and types
-3. **Architecture decisions** - Component structure, data flow, and API design
-4. **Edge cases** - Handle boundary conditions and error states
-5. **User experience** - Accessibility, performance, and usability considerations
-6. **Documentation** - Add comments for complex logic, but prefer self-documenting code
-
----
-
-Most formatting and common issues are automatically fixed by Biome. Run `pnpm dlx ultracite fix` before committing to ensure compliance.
+- Default locale is Czech (`cs`), English (`en`) is also supported.
+- Client components: `useTranslations()`.
+- Server components: `getTranslations()` / `setRequestLocale(...)`.
+- Do not hardcode user-facing strings when translation keys exist.
+
+### UI and accessibility
+- Prefer semantic elements and accessible labels/roles.
+- Ensure controls are testable via role/label selectors.
+- Keep keyboard interactions intact for select/dropdown/dialog patterns.
+
+### Data and Supabase
+- Use repo wrappers (`createSupabaseBrowserClient`, `createSupabaseServerClient`).
+- Keep queries typed and defensive around nullable/missing columns.
+- Add schema changes as migrations under `supabase/migrations/`.
+
+## Testing guidance
+- E2E framework: Playwright (`@playwright/test`).
+- Place tests in `tests/e2e/*.spec.ts`.
+- Use behavior-focused test names.
+- Prefer role/label selectors over brittle CSS selectors.
+- Keep assertions inside `test(...)` blocks.
+- Never commit `.only` or `.skip`.
+
+## Agent workflow expectations
+- Inspect nearby code before editing; follow local conventions.
+- Make focused, minimal diffs; avoid opportunistic refactors.
+- When behavior changes, update/add tests in the same area.
+- Run targeted checks first, then broader checks as needed.
+- Do not revert unrelated user changes.
+- Avoid destructive git operations unless explicitly requested.
+
+## Pre-PR / pre-commit checklist
+- Changed files pass `pnpm run check` (or targeted equivalent).
+- Type check passes: `pnpm exec tsc --noEmit --pretty false`.
+- Relevant Playwright tests pass for modified flows.
+- New i18n strings are added to both `messages/cs.json` and `messages/en.json`.
+- Update docs/config when commands or behavior change.
