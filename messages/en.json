@@ -138,7 +138,11 @@
     "resultsCount": "{count, plural, one {Showing # result} other {Showing # results}}",
     "loadRegionsFailed": "Failed to load regions. Please try again later.",
     "loadDistrictsFailed": "Failed to load districts. Please try again later.",
-    "loadBreedsFailed": "Failed to load breeds. Please try again later."
+    "loadBreedsFailed": "Failed to load breeds. Please try again later.",
+    "reward": {
+      "with": "With reward",
+      "without": "Without reward"
+    }
   },
   "pages": {
     "index": {

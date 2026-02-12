@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 
 type Gender = 'male' | 'female' | 'unknown';
 type Size = 'tiny' | 'small' | 'medium' | 'large';
+type Reward = 'with' | 'without';
 
 const ANIMAL_TYPES: { value: AnimalType; labelKey: string }[] = [
   { labelKey: 'animal.types.dog', value: 'dog' },
@@ -41,6 +42,10 @@ const SIZES: { value: Size; labelKey: string }[] = [
   { labelKey: 'animal.sizes.large', value: 'large' },
 ];
 
+const REWARD_OPTIONS: { value: Reward; labelKey: string }[] = [
+  { labelKey: 'filters.reward.with', value: 'with' },
+  { labelKey: 'filters.reward.without', value: 'without' },
+];
 const ALL_VALUE = '__all__';
 const FILTER_COLOR_DATALIST_ID = 'animal-filters-color-suggestions';
 
@@ -194,6 +199,23 @@ export function AnimalFilters({
     </Select>
   );
 
+  const rewardSelect = (
+    <Select value={filters.reward} onValueChange={(value) => onFiltersChange({ ...filters, reward: value as Reward })}>
+      <SelectTrigger
+        className={cn('h-12 w-full rounded-xl', filters.reward && activeBorderClassName)}
+        aria-label={t('form.report.rewardOffered')}>
+        <SelectValue placeholder={t('form.report.rewardOffered')} />
+      </SelectTrigger>
+      <SelectContent>
+        {REWARD_OPTIONS.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {t(option.labelKey)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   const regionSelect = (
     <Select
       value={filters.regionId ? filters.regionId.toString() : ''}
@@ -248,6 +270,7 @@ export function AnimalFilters({
         <div className="flex-none w-[11rem]">{breedSelect}</div>
         <div className="flex-none w-[11rem]">{genderSelect}</div>
         <div className="flex-none w-[11rem]">{sizeSelect}</div>
+        <div className="flex-none w-[11rem]">{rewardSelect}</div>
         <div className="flex-none w-[11rem]">{regionSelect}</div>
         <div className="flex-none w-[11rem]">{districtSelect}</div>
 
@@ -279,6 +302,7 @@ export function AnimalFilters({
               {breedSelect}
               {genderSelect}
               {sizeSelect}
+              {rewardSelect}
               {regionSelect}
               {districtSelect}
 

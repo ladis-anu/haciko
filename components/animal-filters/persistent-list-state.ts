@@ -11,6 +11,7 @@ const KNOWN_SORTS = new Set<AnimalSort>(['created_desc', 'created_asc', 'last_se
 const KNOWN_ANIMAL_TYPES = new Set(['dog', 'cat', 'bird', 'other']);
 const KNOWN_GENDERS = new Set(['male', 'female', 'unknown']);
 const KNOWN_SIZES = new Set(['tiny', 'small', 'medium', 'large']);
+const KNOWN_REWARD_FILTERS = new Set(['with', 'without']);
 
 interface PersistedPayloadV1 {
   version: 1;
@@ -39,6 +40,10 @@ function asGender(value: unknown): AnimalFilters['gender'] {
 
 function asSize(value: unknown): AnimalFilters['size'] {
   return typeof value === 'string' && KNOWN_SIZES.has(value) ? (value as AnimalFilters['size']) : undefined;
+}
+
+function asRewardFilter(value: unknown): AnimalFilters['reward'] {
+  return typeof value === 'string' && KNOWN_REWARD_FILTERS.has(value) ? (value as AnimalFilters['reward']) : undefined;
 }
 
 function asNumber(value: unknown): number | undefined {
@@ -73,6 +78,7 @@ function sanitizeFilters(filters: unknown): AnimalFilters {
     breedId: asNumber(candidate.breedId),
     gender: asGender(candidate.gender),
     size: asSize(candidate.size),
+    reward: asRewardFilter(candidate.reward),
     color: asTrimmedString(candidate.color),
     regionId: asNumber(candidate.regionId),
     districtId: asNumber(candidate.districtId),

@@ -56,14 +56,19 @@ test('lost page filter bar supports search dropdowns and sorting', async ({ page
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/district=11/);
 
+  // Reward -> With reward
+  await page.locator('[aria-label="Reward offered"]').click();
+  await page.getByRole('option', { name: 'With reward' }).click();
+  await expect(page).toHaveURL(/reward=with/);
+
   const badge = page.locator('button[aria-label="All filters"] span').filter({ hasText: /^[0-9]+$/ });
-  await expect(badge).toHaveText('4');
+  await expect(badge).toHaveText('5');
 
   // Sorting should update URL but not affect active filter count
   await page.locator('[aria-label="Sort"]').click();
   await page.getByRole('option', { name: 'Oldest' }).click();
   await expect(page).toHaveURL(/sort=created_asc/);
-  await expect(badge).toHaveText('4');
+  await expect(badge).toHaveText('5');
 });
 
 test('sorting only does not increment active filter badge', async ({ page }) => {

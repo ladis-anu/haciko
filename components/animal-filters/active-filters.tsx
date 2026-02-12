@@ -90,6 +90,12 @@ function getActiveFilterLabels(
       label: tAnimal(`sizes.${filters.size}`),
     });
   }
+  if (filters.reward) {
+    labels.push({
+      key: 'reward',
+      label: `${tAnimal('reward.label')}: ${tAnimal(`reward.${filters.reward === 'with' ? 'yes' : 'no'}`)}`,
+    });
+  }
   if (filters.color?.trim()) {
     const translatedColor = formatAnimalColorLabel(filters.color, (key) =>
       key.startsWith('animal.') ? tAnimal(key.slice('animal.'.length)) : tAnimal(key),

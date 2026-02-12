@@ -5,6 +5,7 @@ export interface AnimalFilters {
   breedId?: number | null;
   gender?: 'male' | 'female' | 'unknown';
   size?: 'tiny' | 'small' | 'medium' | 'large';
+  reward?: 'with' | 'without';
   color?: string;
   regionId?: number | null;
   districtId?: number | null;

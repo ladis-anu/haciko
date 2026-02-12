@@ -27,6 +27,9 @@ export function listStateToSearchParams(state: AnimalListState): URLSearchParams
   if (filters.size) {
     params.set('size', filters.size);
   }
+  if (filters.reward) {
+    params.set('reward', filters.reward);
+  }
   if (filters.color?.trim()) {
     params.set('color', filters.color.trim());
   }
@@ -57,6 +60,7 @@ export function searchParamsToListState(searchParams: URLSearchParams | Readonly
       breedId: searchParams.get('breed') ? Number(searchParams.get('breed')) : undefined,
       gender: (searchParams.get('gender') as AnimalFilters['gender']) || undefined,
       size: (searchParams.get('size') as AnimalFilters['size']) || undefined,
+      reward: (searchParams.get('reward') as AnimalFilters['reward']) || undefined,
       color: searchParams.get('color') || undefined,
       regionId: searchParams.get('region') ? Number(searchParams.get('region')) : undefined,
       districtId: searchParams.get('district') ? Number(searchParams.get('district')) : undefined,
@@ -78,6 +82,9 @@ export function getActiveFilterCount(filters: AnimalFilters): number {
     count++;
   }
   if (filters.size) {
+    count++;
+  }
+  if (filters.reward) {
     count++;
   }
   if (filters.color?.trim()) {

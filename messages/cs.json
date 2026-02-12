@@ -138,7 +138,11 @@
     "resultsCount": "{count, plural, one {Zobrazuje se # výsledek} few {Zobrazuje se # výsledky} many {Zobrazuje se # výsledků} other {Zobrazuje se # výsledků}}",
     "loadRegionsFailed": "Nepodařilo se načíst kraje. Zkuste to prosím později.",
     "loadDistrictsFailed": "Nepodařilo se načíst okresy. Zkuste to prosím později.",
-    "loadBreedsFailed": "Nepodařilo se načíst plemena. Zkuste to prosím později."
+    "loadBreedsFailed": "Nepodařilo se načíst plemena. Zkuste to prosím později.",
+    "reward": {
+      "with": "S odměnou",
+      "without": "Bez odměny"
+    }
   },
   "pages": {
     "index": {
