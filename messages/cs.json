@@ -77,6 +77,19 @@
       "medium": "Střední",
       "large": "Velké"
     },
+    "colors": {
+      "black": "Černá",
+      "white": "Bílá",
+      "brown": "Hnědá",
+      "gray": "Šedá",
+      "ginger": "Rezavá",
+      "golden": "Zlatá",
+      "cream": "Krémová",
+      "beige": "Béžová",
+      "tan": "Plavá",
+      "red": "Červená",
+      "blue": "Modrá"
+    },
     "lastSeen": "Naposledy viděno",
     "viewDetails": "Zobrazit detail",
     "reportFound": "Nahlásit nalezení",
@@ -278,6 +291,7 @@
       "gender": "Pohlaví",
       "color": "Barva",
       "colorPlaceholder": "Zadejte barvu",
+      "colorHint": "Např. černá, bílá, hnědá nebo černá / bílá",
       "ageOptional": "Věk (volitelné)",
       "agePlaceholder": "Zadejte věk",
       "size": "Velikost",

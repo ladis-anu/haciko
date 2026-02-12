@@ -10,6 +10,7 @@ import { AnimalPhotoGallery } from '@/components/animal-photo-gallery';
 import { MaskedContactField } from '@/components/masked-contact-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatAnimalColorLabel } from '@/lib/animal-colors';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface PageProps {
@@ -128,6 +129,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
       return animal.size;
     }
   })();
+  const translatedColor = formatAnimalColorLabel(animal.color, t);
   const numericReward =
     typeof animal.reward === 'number'
       ? animal.reward
@@ -337,7 +339,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
             </div>
             <div>
               <span className="font-medium">{t('form.fields.color')}:</span>{' '}
-              {animal.color?.trim() ? animal.color.trim() : t('common.notProvided')}
+              {translatedColor ?? t('common.notProvided')}
             </div>
             <div>
               <span className="font-medium">{t('form.fields.age')}:</span>{' '}

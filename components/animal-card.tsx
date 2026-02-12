@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { formatAnimalColorLabel } from '@/lib/animal-colors';
 import { cn } from '@/lib/utils';
 
 export interface AnimalListItem {
@@ -53,6 +54,8 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
     Number.isFinite(numericReward) && numericReward > 0
       ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(numericReward)} CZK`
       : null;
+  const translatedColor = formatAnimalColorLabel(animal.color, (key) => t(key as never));
+  const displayColor = translatedColor ?? (animal.color?.trim() ? animal.color.trim() : null);
 
   return (
     <Card className={cn('overflow-hidden', isSaved && 'opacity-70')}>
@@ -109,8 +112,8 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
                   {t(`animal.sizes.${animal.size}`)}
                 </span>
               )}
-              {animal.color && (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{animal.color}</span>
+              {displayColor && (
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{displayColor}</span>
               )}
             </div>
           )}

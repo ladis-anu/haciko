@@ -7,6 +7,7 @@ export interface AnimalFormData {
   name: string | null;
   gender: 'male' | 'female' | 'unknown' | null;
   color: string | null;
+  color_codes?: Array<string> | null;
   age: number | null;
   size: 'tiny' | 'small' | 'medium' | 'large' | null;
   reward: number | null;

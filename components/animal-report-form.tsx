@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import { extractAnimalColorKeys, formatAnimalColorLabel, getAnimalColorSuggestions } from '@/lib/animal-colors';
 import { toDateInputValue } from '@/lib/date';
 import {
   deleteReportDraftFiles,
@@ -48,6 +49,7 @@ type Gender = 'male' | 'female' | 'unknown';
 type Size = 'tiny' | 'small' | 'medium' | 'large';
 
 const MAX_PHOTOS = 8;
+const COLOR_DATALIST_ID = 'animal-report-color-suggestions';
 
 interface PhotoItem {
   id: string;
@@ -384,6 +386,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     [districts, districtId],
   );
   const selectedBreedName = useMemo(() => breeds.find((b) => b.id === breedId)?.name ?? null, [breeds, breedId]);
+  const colorSuggestions = useMemo(() => getAnimalColorSuggestions((key) => t(key as never)), [t]);
 
   useEffect(() => {
     if (skipRegionResetRef.current) {
@@ -669,18 +672,49 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         throw new Error('Supabase not configured');
       }
 
-      const isMissingPhotoUrlsColumnError = (err: unknown): boolean => {
+      type OptionalAnimalColumn = 'photo_urls' | 'color_codes';
+
+      const isMissingColumnError = (err: unknown, column: OptionalAnimalColumn): boolean => {
         if (!err || typeof err !== 'object') {
           return false;
         }
         const maybe = err as { code?: unknown; message?: unknown };
-        if (maybe.code === 'PGRST204') {
-          return true;
+        if (maybe.code === 'PGRST204' || maybe.code === '42703') {
+          if (typeof maybe.message !== 'string') {
+            return true;
+          }
+          return maybe.message.includes(`'${column}'`) || maybe.message.includes(`column ${column} does not exist`);
         }
-        if (typeof maybe.message === 'string' && maybe.message.includes("Could not find the 'photo_urls' column")) {
+        if (typeof maybe.message === 'string' && maybe.message.includes(`Could not find the '${column}' column`)) {
           return true;
         }
         return false;
+      };
+
+      const getMissingOptionalColumn = (err: unknown): OptionalAnimalColumn | null => {
+        if (isMissingColumnError(err, 'photo_urls')) {
+          return 'photo_urls';
+        }
+        if (isMissingColumnError(err, 'color_codes')) {
+          return 'color_codes';
+        }
+        return null;
+      };
+
+      const omitOptionalColumns = (
+        payload: Record<string, unknown>,
+        omittedColumns: ReadonlySet<OptionalAnimalColumn>,
+      ): Record<string, unknown> => {
+        let nextPayload: Record<string, unknown> = { ...payload };
+        if (omittedColumns.has('photo_urls')) {
+          const { photo_urls: _photoUrls, ...rest } = nextPayload;
+          nextPayload = rest;
+        }
+        if (omittedColumns.has('color_codes')) {
+          const { color_codes: _colorCodes, ...rest } = nextPayload;
+          nextPayload = rest;
+        }
+        return nextPayload;
       };
 
       const failRequired = (field: 'event_date' | 'region_id' | 'district_id') => {
@@ -725,6 +759,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
 
       const nextPhotoUrls = uploadedPhotoUrls.length ? uploadedPhotoUrls : null;
       const nextCoverUrl = uploadedPhotoUrls[0] ?? null;
+      const nextColorCodes = extractAnimalColorKeys(color);
       const nextListingStatus = intent === 'create' ? ('lost' as const) : listingStatus;
 
       // RLS commonly requires `user_id = auth.uid()` on insert. If the user is logged in, set it.
@@ -746,6 +781,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         breed_id: breedId,
         city,
         color,
+        color_codes: nextColorCodes.length > 0 ? nextColorCodes : null,
         district_id: districtId,
         email,
         event_date: eventDate,
@@ -765,83 +801,96 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         zip,
       } as const;
 
-      if (intent === 'edit') {
-        const { error: updateError } = await supabase.from('animal').update(basePayload).eq('id', animalId);
-        if (updateError) {
-          if (!isMissingPhotoUrlsColumnError(updateError)) {
-            throw updateError;
-          }
+      const applyPhotoUrlsFallback = () => {
+        const keepCoverOnly = uploadedPhotoUrls.length > 1;
+        if (!keepCoverOnly) {
+          return;
+        }
+        const toDelete = photoItemsRef.current
+          .slice(1)
+          .map((p) => p.storagePath)
+          .filter((p): p is string => typeof p === 'string' && p.length > 0);
+        if (toDelete.length) {
+          void deleteFromStorageBestEffort(toDelete);
+        }
 
-          // Backward compatible fallback: allow editing even if `photo_urls` isn't deployed yet.
-          // If the user selected multiple photos, we'll keep only the cover to avoid persisting orphaned uploads.
-          const keepCoverOnly = uploadedPhotoUrls.length > 1;
-          if (keepCoverOnly) {
-            const toDelete = photoItemsRef.current
-              .slice(1)
-              .map((p) => p.storagePath)
-              .filter((p): p is string => typeof p === 'string' && p.length > 0);
-            if (toDelete.length) {
-              void deleteFromStorageBestEffort(toDelete);
+        setPhotoItems((prev) =>
+          prev.slice(0, 1).map((p) => {
+            if (p.previewUrl) {
+              URL.revokeObjectURL(p.previewUrl);
             }
+            return { ...p, error: null, file: undefined, previewUrl: undefined, status: 'uploaded' as const };
+          }),
+        );
+      };
 
-            setPhotoItems((prev) =>
-              prev.slice(0, 1).map((p) => {
-                if (p.previewUrl) {
-                  URL.revokeObjectURL(p.previewUrl);
-                }
-                return { ...p, error: null, file: undefined, previewUrl: undefined, status: 'uploaded' as const };
-              }),
-            );
+      if (intent === 'edit') {
+        const omittedColumns = new Set<OptionalAnimalColumn>();
+        let didHandlePhotoUrlsFallback = false;
+        let updateError: unknown = null;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const payload = omitOptionalColumns(basePayload as unknown as Record<string, unknown>, omittedColumns);
+          ({ error: updateError } = await supabase.from('animal').update(payload).eq('id', animalId));
+
+          if (!updateError) {
+            break;
           }
 
-          const fallbackPayload = { ...basePayload, photo_urls: undefined } as unknown as Record<string, unknown>;
-          delete fallbackPayload.photo_urls;
-          const { error: updateErrorFallback } = await supabase
-            .from('animal')
-            .update(fallbackPayload)
-            .eq('id', animalId);
-          if (updateErrorFallback) {
-            throw updateErrorFallback;
+          const missingColumn = getMissingOptionalColumn(updateError);
+          if (!missingColumn || omittedColumns.has(missingColumn)) {
+            break;
           }
+
+          omittedColumns.add(missingColumn);
+          if (missingColumn === 'photo_urls' && !didHandlePhotoUrlsFallback) {
+            didHandlePhotoUrlsFallback = true;
+            applyPhotoUrlsFallback();
+          }
+        }
+
+        if (updateError) {
+          throw updateError;
         }
 
         const queuedDeletes = [...photosToDeleteRef.current];
         photosToDeleteRef.current = new Set();
         void deleteFromStorageBestEffort(queuedDeletes);
       } else {
-        const insertPayload = reporterUserId ? { ...basePayload, user_id: reporterUserId } : basePayload;
+        const insertPayloadBase = reporterUserId ? { ...basePayload, user_id: reporterUserId } : basePayload;
+        const omittedColumns = new Set<OptionalAnimalColumn>();
+        let didHandlePhotoUrlsFallback = false;
         let insertedRow: unknown = null;
         let insertError: unknown = null;
-        ({ data: insertedRow, error: insertError } = await supabase
-          .from('animal')
-          .insert([insertPayload])
-          .select('id')
-          .single());
-        if (insertError) {
-          if (!isMissingPhotoUrlsColumnError(insertError)) {
-            throw insertError;
-          }
 
-          // Backward compatible fallback: keep only cover photo (first) and insert without `photo_urls`.
-          const toDelete = photoItemsRef.current
-            .slice(1)
-            .map((p) => p.storagePath)
-            .filter((p): p is string => typeof p === 'string' && p.length > 0);
-          if (toDelete.length) {
-            void deleteFromStorageBestEffort(toDelete);
-          }
-
-          const fallbackPayload = { ...insertPayload, photo_urls: undefined } as unknown as Record<string, unknown>;
-          delete fallbackPayload.photo_urls;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const payload = omitOptionalColumns(insertPayloadBase as unknown as Record<string, unknown>, omittedColumns);
           ({ data: insertedRow, error: insertError } = await supabase
             .from('animal')
-            .insert([fallbackPayload])
+            .insert([payload])
             .select('id')
             .single());
-          if (insertError) {
-            throw insertError;
+
+          if (!insertError) {
+            break;
+          }
+
+          const missingColumn = getMissingOptionalColumn(insertError);
+          if (!missingColumn || omittedColumns.has(missingColumn)) {
+            break;
+          }
+
+          omittedColumns.add(missingColumn);
+          if (missingColumn === 'photo_urls' && !didHandlePhotoUrlsFallback) {
+            didHandlePhotoUrlsFallback = true;
+            applyPhotoUrlsFallback();
           }
         }
+
+        if (insertError) {
+          throw insertError;
+        }
+
         const insertedIdRaw = (insertedRow as { id?: unknown } | null)?.id;
         const insertedId =
           typeof insertedIdRaw === 'number' ? insertedIdRaw : insertedIdRaw != null ? Number(insertedIdRaw) : null;
@@ -1167,6 +1216,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       }
       return t('animal.reward.check');
     })();
+    const translatedColor = formatAnimalColorLabel(color, (key) => t(key as never));
 
     return (
       <div className="mx-auto max-w-2xl space-y-6">
@@ -1249,7 +1299,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             </div>
             <div className="flex items-center justify-between gap-4">
               <span className="text-muted-foreground">{t('form.fields.color')}</span>
-              <span className="font-medium">{color?.trim() ? color.trim() : t('common.notProvided')}</span>
+              <span className="font-medium">{translatedColor ?? t('common.notProvided')}</span>
             </div>
             <div className="flex items-center justify-between gap-4">
               <span className="text-muted-foreground">{t('form.fields.age')}</span>
@@ -1611,10 +1661,17 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               <Input
                 id="color"
                 required
+                list={COLOR_DATALIST_ID}
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 placeholder={t('form.report.colorPlaceholder')}
               />
+              <p className="text-xs text-muted-foreground">{t('form.report.colorHint')}</p>
+              <datalist id={COLOR_DATALIST_ID}>
+                {colorSuggestions.map((suggestion) => (
+                  <option key={suggestion} value={suggestion} />
+                ))}
+              </datalist>
             </div>
 
             <div className="space-y-2">

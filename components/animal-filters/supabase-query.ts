@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { AnimalFilters } from './types';
 import type { AnimalSort } from './list-params';
+import { buildAnimalColorSearchTerms, extractAnimalColorKeys } from '@/lib/animal-colors';
 
 export interface AnimalListItem {
   id: number;
@@ -26,7 +27,9 @@ export function buildFilteredQuery(
   eventType: 'lost' | 'found',
   filters: AnimalFilters,
   sort?: AnimalSort,
+  options?: { includeColorCodes?: boolean },
 ) {
+  const includeColorCodes = options?.includeColorCodes ?? true;
   let query = supabase
     .from('animal')
     .select(
@@ -50,7 +53,22 @@ export function buildFilteredQuery(
     query = query.eq('size', filters.size);
   }
   if (filters.color?.trim()) {
-    query = query.ilike('color', `%${filters.color.trim()}%`);
+    const colorKeys = extractAnimalColorKeys(filters.color);
+    const colorTerms = buildAnimalColorSearchTerms(filters.color);
+    const orClauses: Array<string> = [];
+    if (includeColorCodes && colorKeys.length > 0) {
+      const arrayLiteral = `{${colorKeys.join(',')}}`;
+      orClauses.push(`color_codes.ov.${arrayLiteral}`);
+    }
+    if (colorTerms.length > 0) {
+      orClauses.push(...colorTerms.map((term) => `color.ilike.%${term}%`));
+    }
+    if (orClauses.length > 0) {
+      const orFilter = orClauses.join(',');
+      query = query.or(orFilter);
+    } else {
+      query = query.ilike('color', `%${filters.color.trim()}%`);
+    }
   }
   if (filters.regionId) {
     query = query.eq('region_id', filters.regionId);

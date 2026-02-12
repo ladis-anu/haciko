@@ -23,6 +23,20 @@ import { EMPTY_FILTERS } from '@/components/animal-filters/types';
 
 type LoadingState = 'idle' | 'loading' | 'success' | 'error';
 
+function isMissingColorCodesColumnError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') {
+    return false;
+  }
+  const code = 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
+  const message = 'message' in err ? String((err as { message?: unknown }).message ?? '') : '';
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    message.includes("Could not find the 'color_codes' column") ||
+    message.includes('column color_codes does not exist')
+  );
+}
+
 export default function LostPage() {
   const t = useTranslations();
   const router = useRouter();
@@ -47,7 +61,13 @@ export default function LostPage() {
           throw new Error('Supabase not configured');
         }
 
-        const { data, error: queryError } = await buildFilteredQuery(supabase, 'lost', currentFilters, currentSort);
+        let { data, error: queryError } = await buildFilteredQuery(supabase, 'lost', currentFilters, currentSort);
+
+        if (queryError && isMissingColorCodesColumnError(queryError)) {
+          ({ data, error: queryError } = await buildFilteredQuery(supabase, 'lost', currentFilters, currentSort, {
+            includeColorCodes: false,
+          }));
+        }
 
         if (queryError) {
           throw queryError;

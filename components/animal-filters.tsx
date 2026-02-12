@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import type { AnimalBreed, AnimalType, District, Region } from '#shared/types';
 
-import type { AnimalFilters } from './animal-filters/types';
+import type { AnimalFilters as AnimalFiltersState } from './animal-filters/types';
 import { EMPTY_FILTERS } from './animal-filters/types';
 import type { AnimalSort } from './animal-filters/list-params';
 
@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { getAnimalColorSuggestions } from '@/lib/animal-colors';
 import { cn } from '@/lib/utils';
 
 type Gender = 'male' | 'female' | 'unknown';
@@ -41,6 +42,7 @@ const SIZES: { value: Size; labelKey: string }[] = [
 ];
 
 const ALL_VALUE = '__all__';
+const FILTER_COLOR_DATALIST_ID = 'animal-filters-color-suggestions';
 
 const SORT_OPTIONS: { value: AnimalSort; labelKey: string }[] = [
   { labelKey: 'filters.sort.created_desc', value: 'created_desc' },
@@ -50,9 +52,9 @@ const SORT_OPTIONS: { value: AnimalSort; labelKey: string }[] = [
 ];
 
 export interface AnimalFiltersProps {
-  filters: AnimalFilters;
+  filters: AnimalFiltersState;
   sort: AnimalSort;
-  onFiltersChange: (filters: AnimalFilters) => void;
+  onFiltersChange: (filters: AnimalFiltersState) => void;
   onSortChange: (sort: AnimalSort) => void;
   activeFilterCount: number;
   lookups: {
@@ -90,6 +92,7 @@ export function AnimalFilters({
   }, [lookups.breeds, filters.animalType]);
 
   const lookupsDisabled = lookups.isLoading || !!lookups.error;
+  const colorSuggestions = useMemo(() => getAnimalColorSuggestions((key) => t(key as never)), [t]);
 
   const sortSelect = (
     <Select value={sort} onValueChange={(value) => onSortChange(value as AnimalSort)}>
@@ -288,11 +291,17 @@ export function AnimalFilters({
               />
               <Input
                 aria-label={t('form.report.color')}
+                list={FILTER_COLOR_DATALIST_ID}
                 value={filters.color ?? ''}
                 onChange={(e) => onFiltersChange({ ...filters, color: e.target.value })}
                 placeholder={t('form.report.color')}
                 className="h-12 rounded-xl"
               />
+              <datalist id={FILTER_COLOR_DATALIST_ID}>
+                {colorSuggestions.map((suggestion) => (
+                  <option key={suggestion} value={suggestion} />
+                ))}
+              </datalist>
 
               <div className="flex items-center justify-between gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={() => onFiltersChange(EMPTY_FILTERS)}>

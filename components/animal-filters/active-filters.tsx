@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { AnimalFilters } from './types';
 
 import { Button } from '@/components/ui/button';
+import { formatAnimalColorLabel } from '@/lib/animal-colors';
 
 interface ActiveFiltersProps {
   filters: AnimalFilters;
@@ -90,9 +91,12 @@ function getActiveFilterLabels(
     });
   }
   if (filters.color?.trim()) {
+    const translatedColor = formatAnimalColorLabel(filters.color, (key) =>
+      key.startsWith('animal.') ? tAnimal(key.slice('animal.'.length)) : tAnimal(key),
+    );
     labels.push({
       key: 'color',
-      label: filters.color.trim(),
+      label: translatedColor ?? filters.color.trim(),
     });
   }
   if (filters.regionId) {

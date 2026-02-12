@@ -77,6 +77,19 @@
       "medium": "Medium",
       "large": "Large"
     },
+    "colors": {
+      "black": "Black",
+      "white": "White",
+      "brown": "Brown",
+      "gray": "Gray",
+      "ginger": "Ginger",
+      "golden": "Golden",
+      "cream": "Cream",
+      "beige": "Beige",
+      "tan": "Tan",
+      "red": "Red",
+      "blue": "Blue"
+    },
     "reward": {
       "label": "Reward",
       "yes": "Yes",
@@ -278,6 +291,7 @@
       "gender": "Gender",
       "color": "Color",
       "colorPlaceholder": "Enter color",
+      "colorHint": "For example: black, white, brown or black / white",
       "ageOptional": "Age (Optional)",
       "agePlaceholder": "Enter age",
       "size": "Size",
