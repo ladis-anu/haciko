@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { AnimalCard } from '@/components/animal-card';
@@ -55,6 +55,7 @@ export default function LostPage() {
   const [animals, setAnimals] = useState<AnimalListItem[]>([]);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [error, setError] = useState<string | null>(null);
+  const hasCheckedPersistedStateRef = useRef(false);
   const lookups = useAnimalLookups();
 
   const loadAnimals = useCallback(
@@ -95,7 +96,8 @@ export default function LostPage() {
   useEffect(() => {
     const hasQueryState = searchParams.toString().length > 0;
 
-    if (!hasQueryState) {
+    if (!hasCheckedPersistedStateRef.current && !hasQueryState) {
+      hasCheckedPersistedStateRef.current = true;
       const persistedState = loadPersistedListState(locale, 'lost');
       if (persistedState && !isDefaultListState(persistedState)) {
         const persistedParams = listStateToSearchParams(persistedState);
@@ -105,6 +107,10 @@ export default function LostPage() {
           return;
         }
       }
+    }
+
+    if (!hasCheckedPersistedStateRef.current) {
+      hasCheckedPersistedStateRef.current = true;
     }
 
     const parsedState = searchParamsToListState(searchParams);

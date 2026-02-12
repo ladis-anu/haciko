@@ -200,13 +200,18 @@ export function AnimalFilters({
   );
 
   const rewardSelect = (
-    <Select value={filters.reward} onValueChange={(value) => onFiltersChange({ ...filters, reward: value as Reward })}>
+    <Select
+      value={filters.reward ?? ''}
+      onValueChange={(value) =>
+        onFiltersChange({ ...filters, reward: value === ALL_VALUE || !value ? undefined : (value as Reward) })
+      }>
       <SelectTrigger
         className={cn('h-12 w-full rounded-xl', filters.reward && activeBorderClassName)}
         aria-label={t('form.report.rewardOffered')}>
         <SelectValue placeholder={t('form.report.rewardOffered')} />
       </SelectTrigger>
       <SelectContent>
+        {filters.reward && <SelectItem value={ALL_VALUE}>{t('filters.all')}</SelectItem>}
         {REWARD_OPTIONS.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {t(option.labelKey)}

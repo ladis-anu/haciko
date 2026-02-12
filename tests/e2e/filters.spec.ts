@@ -84,6 +84,23 @@ test('sorting only does not increment active filter badge', async ({ page }) => 
   await expect(badge).toHaveCount(0);
 });
 
+test('reward filter can be reset back to all', async ({ page }) => {
+  await mockLookups(page);
+  await page.goto(`${baseUrl}/en/lost`);
+
+  await page.locator('[aria-label="Reward offered"]').click();
+  await page.getByRole('option', { name: 'With reward' }).click();
+  await expect(page).toHaveURL(/reward=with/);
+
+  const badge = page.locator('button[aria-label="All filters"] span').filter({ hasText: /^[0-9]+$/ });
+  await expect(badge).toHaveText('1');
+
+  await page.locator('[aria-label="Reward offered"]').click();
+  await page.getByRole('option', { name: 'All' }).click();
+  await expect(page).not.toHaveURL(/reward=/);
+  await expect(badge).toHaveCount(0);
+});
+
 test('lost filters persist across site navigation in the same tab session', async ({ page }) => {
   await mockLookups(page);
   await page.goto(`${baseUrl}/en/lost`);
