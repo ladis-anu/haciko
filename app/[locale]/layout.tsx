@@ -4,6 +4,7 @@ import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server
 import { GeistMono } from 'geist/font/mono';
 import { GeistPixelSquare } from 'geist/font/pixel';
 import { GeistSans } from 'geist/font/sans';
+import { Analytics } from '@vercel/analytics/next';
 
 import '@/app/globals.css';
 import { MainNav } from '@/components/main-nav';
@@ -35,6 +36,7 @@ export default async function RootLayout({ children, params }: LayoutProps) {
           <MainNav />
           <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
         </NextIntlClientProvider>
+        <Analytics />
       </body>
     </html>
   );
