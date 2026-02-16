@@ -17,7 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-import type { AnimalBreed, District, Region } from '#shared/types';
+import type { AnimalBreed, District, ListingTier, Region } from '#shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -53,6 +53,8 @@ const REWARD_DRAFT_STORAGE_PREFIX = 'haciko:animal-report:reward:v1:';
 const REWARD_OFFERED_QUERY_PARAM = 'rewardOffered';
 const REWARD_AMOUNT_QUERY_PARAM = 'rewardAmount';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PAID_LISTING_PLAN_CODE: ListingTier = 'paid_lost_boost';
+const IS_PAID_LISTING_UI_ENABLED = process.env.NEXT_PUBLIC_PAID_LISTING_ENABLED === 'true';
 
 interface RewardDraftState {
   version: 1;
@@ -243,8 +245,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [confirmationEmailState, setConfirmationEmailState] = useState<ConfirmationEmailState>('idle');
   const [draftId, setDraftId] = useState<string | null>(null);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [paymentRetryAnimalId, setPaymentRetryAnimalId] = useState<number | null>(null);
 
   const [eventType, setEventType] = useState<EventType>(initialType);
+  const [listingTier, setListingTier] = useState<ListingTier>('free');
   const [animalType, setAnimalType] = useState<AnimalType>(initialValues?.animal_type ?? 'dog');
   const [breedId, setBreedId] = useState<number | null>(initialValues?.breed_id ?? null);
   const [name, setName] = useState<string>(initialValues?.name ?? '');
@@ -351,6 +355,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   }, [persistRewardDraft, rewardAmount, rewardOffered]);
 
   useEffect(() => {
+    if (eventType !== 'lost' && listingTier !== 'free') {
+      setListingTier('free');
+    }
+  }, [eventType, listingTier]);
+
+  useEffect(() => {
     if (!isCreate) {
       return;
     }
@@ -379,6 +389,11 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
 
         setDraftId(paramDraftId);
         setEventType(draft.eventType);
+        setListingTier(
+          (draft as { listingTier?: ListingTier }).listingTier === PAID_LISTING_PLAN_CODE
+            ? PAID_LISTING_PLAN_CODE
+            : 'free',
+        );
         setAnimalType(draft.animalType);
         setBreedId(draft.breedId);
         setName(draft.name);
@@ -566,7 +581,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     setSubmissionMessage(null);
     setCreateStep('edit');
     setCreatedAnimalId(null);
+    setPaymentRetryAnimalId(null);
     setConfirmationEmailState('idle');
+    setListingTier('free');
     setBreedId(null);
     setName('');
     setGender('unknown');
@@ -606,11 +623,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
 
     removeRewardDraftState(rewardDraftStorageKey);
     removeRewardDraftFromUrl();
-  };
-
-  const onEditSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await submitToSupabase('edit');
   };
 
   const setValidationError = useCallback(
@@ -737,7 +749,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     street,
     zip,
   ]);
-
   const getStoragePathFromPublicUrl = (publicUrl: string): string | null => {
     try {
       const url = new URL(publicUrl);
@@ -908,7 +919,39 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     };
   }, [createStep, isCreate, startUploadsForPending]);
 
-  const submitToSupabase = async (intent: 'create' | 'edit') => {
+  const startPaidCheckout = async (animalIdToPromote: number): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/promotions/checkout', {
+        body: JSON.stringify({
+          animalId: animalIdToPromote,
+          locale,
+          planCode: PAID_LISTING_PLAN_CODE,
+        }),
+        headers: { 'content-type': 'application/json' },
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        const serverMessage = body?.error ?? '';
+        throw new Error(serverMessage || `Checkout request failed (${response.status})`);
+      }
+
+      const body = (await response.json()) as { checkoutUrl?: string };
+      const checkoutUrl = body.checkoutUrl?.trim();
+      if (!checkoutUrl) {
+        throw new Error('Checkout url missing in API response.');
+      }
+
+      window.location.assign(checkoutUrl);
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  };
+
+  const submitToSupabase = async (intent: 'create' | 'edit', createListingTier: ListingTier = 'free') => {
     if (submissionState === 'submitting') {
       return;
     }
@@ -921,6 +964,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     }
 
     setSubmissionState('submitting');
+    setPaymentRetryAnimalId(null);
     if (intent === 'edit') {
       setSubmissionMessage(t('pages.report.updating'));
     } else {
@@ -1050,7 +1094,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         if (toDelete.length) {
           void deleteFromStorageBestEffort(toDelete);
         }
-
         setPhotoItems((prev) =>
           prev.slice(0, 1).map((p) => {
             if (p.previewUrl) {
@@ -1060,6 +1103,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           }),
         );
       };
+
+      let createdIdForCheckout: number | null = null;
 
       if (intent === 'edit') {
         const omittedColumns = new Set<OptionalAnimalColumn>();
@@ -1132,6 +1177,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         const insertedId =
           typeof insertedIdRaw === 'number' ? insertedIdRaw : insertedIdRaw != null ? Number(insertedIdRaw) : null;
         setCreatedAnimalId(insertedId);
+        createdIdForCheckout = insertedId;
 
         // Fire-and-forget confirmation email (non-blocking).
         if (insertedId) {
@@ -1160,8 +1206,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           return { ...p, error: null, file: undefined, previewUrl: undefined, status: 'uploaded' as const };
         }),
       );
-      setSubmissionState('success');
-      setSubmissionMessage(intent === 'edit' ? t('pages.report.updateSuccess') : t('pages.report.submitSuccess'));
 
       removeRewardDraftState(rewardDraftStorageKey);
       removeRewardDraftFromUrl();
@@ -1171,6 +1215,25 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         void deleteReportDraftFiles(draftId);
         setDraftId(null);
       }
+
+      let finalMessage = intent === 'edit' ? t('pages.report.updateSuccess') : t('pages.report.submitSuccess');
+      if (
+        intent === 'create' &&
+        createdIdForCheckout &&
+        eventType === 'lost' &&
+        createListingTier === PAID_LISTING_PLAN_CODE
+      ) {
+        setSubmissionMessage(t('pages.report.redirectingToPayment'));
+        const checkoutStarted = await startPaidCheckout(createdIdForCheckout);
+        if (checkoutStarted) {
+          return;
+        }
+        setPaymentRetryAnimalId(createdIdForCheckout);
+        finalMessage = t('pages.report.paidCheckoutFailedButListingCreated');
+      }
+
+      setSubmissionState('success');
+      setSubmissionMessage(finalMessage);
     } catch (error) {
       const isRlsViolationError = (err: unknown): boolean => {
         if (!err || typeof err !== 'object') {
@@ -1208,6 +1271,11 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     }
   };
 
+  async function onEditSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await submitToSupabase('edit');
+  }
+
   const onCreateEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (submissionState === 'submitting') {
@@ -1234,8 +1302,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     }
 
     try {
-      const { data, error } = await supabase.auth.getUser();
-      if (error || !data.user) {
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError || !data.user) {
         const id = draftId ?? createId();
         saveReportDraftToSession(id, {
           age,
@@ -1249,6 +1317,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           eventType,
           fullName,
           gender,
+          listingTier,
           name,
           phone,
           photos: photoItemsRef.current.map((p) => ({
@@ -1277,8 +1346,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               .filter((p): p is PhotoItem & { file: File } => Boolean(p.file))
               .map((p) => ({ file: p.file, photoId: p.id })),
           );
-        } catch (error) {
-          console.error(error);
+        } catch (saveFilesError) {
+          console.error(saveFilesError);
         }
 
         setDraftId(id);
@@ -1292,7 +1361,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     }
 
     setCreateStep('result');
-    await submitToSupabase('create');
+    await submitToSupabase('create', listingTier);
   };
 
   const onPhotosSelected = (files: FileList | null) => {
@@ -1492,6 +1561,16 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                 {eventType === 'lost' ? t('animal.events.lost') : t('animal.events.found')}
               </span>
             </div>
+            {eventType === 'lost' ? (
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-muted-foreground">{t('form.fields.listing_tier')}</span>
+                <span className="font-medium">
+                  {listingTier === PAID_LISTING_PLAN_CODE
+                    ? t('form.report.listingTier.paidLabel')
+                    : t('form.report.listingTier.freeLabel')}
+                </span>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between gap-4">
               <span className="text-muted-foreground">{t('form.fields.event_date')}</span>
               <span className="font-medium">{eventDate || t('common.notProvided')}</span>
@@ -1665,6 +1744,15 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   <Link href={`/${locale}/animal/${createdAnimalId}`}>{t('animal.viewDetails')}</Link>
                 </Button>
               ) : null}
+              {paymentRetryAnimalId ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    void startPaidCheckout(paymentRetryAnimalId);
+                  }}>
+                  {t('pages.report.retryPaidCheckout')}
+                </Button>
+              ) : null}
               <Button asChild variant="outline">
                 <Link href={`/${locale}/dashboard`}>{t('pages.report.goToDashboard')}</Link>
               </Button>
@@ -1793,6 +1881,51 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             />
           </div>
         </div>
+
+        {isCreate && eventType === 'lost' ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('form.report.listingTier.label')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <label
+                aria-label={t('form.report.listingTier.freeLabel')}
+                className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                <input
+                  type="radio"
+                  name="listingTier"
+                  value="free"
+                  checked={listingTier === 'free'}
+                  onChange={() => setListingTier('free')}
+                  className="mt-1 h-4 w-4"
+                />
+                <div className="space-y-1">
+                  <p className="font-medium">{t('form.report.listingTier.freeLabel')}</p>
+                  <p className="text-sm text-muted-foreground">{t('form.report.listingTier.freeHelp')}</p>
+                </div>
+              </label>
+
+              {IS_PAID_LISTING_UI_ENABLED ? (
+                <label
+                  aria-label={t('form.report.listingTier.paidLabel')}
+                  className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                  <input
+                    type="radio"
+                    name="listingTier"
+                    value={PAID_LISTING_PLAN_CODE}
+                    checked={listingTier === PAID_LISTING_PLAN_CODE}
+                    onChange={() => setListingTier(PAID_LISTING_PLAN_CODE)}
+                    className="mt-1 h-4 w-4"
+                  />
+                  <div className="space-y-1">
+                    <p className="font-medium">{t('form.report.listingTier.paidLabel')}</p>
+                    <p className="text-sm text-muted-foreground">{t('form.report.listingTier.paidHelp')}</p>
+                  </div>
+                </label>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
 
         {isEdit ? (
           <Card>

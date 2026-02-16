@@ -12,6 +12,7 @@ import { MaskedContactField } from '@/components/masked-contact-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
+import { resolvePromotionUiStatus } from '@/lib/promotion-ui';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface PageProps {
@@ -44,6 +45,12 @@ interface AnimalRow {
   photo_urls: Array<string> | null;
   photo_url: string | null;
   created: string | null;
+}
+
+interface PromotionRow {
+  end_at: string | null;
+  payment_status: string | null;
+  promotion_status: string | null;
 }
 
 function parsePossiblyDateOnly(value: string): Date {
@@ -206,6 +213,50 @@ export default async function AnimalDetailPage({ params }: PageProps) {
     }
     isOwner = !!ownerRow;
   }
+
+  let promotion: PromotionRow | null = null;
+  if (isOwner) {
+    const { data: promotionRow, error: promotionError } = await supabase
+      .from('listing_promotions')
+      .select('payment_status,promotion_status,end_at')
+      .eq('animal_id', numericId)
+      .eq('user_id', viewerId)
+      .maybeSingle();
+
+    const promotionErrorCode =
+      promotionError && typeof promotionError === 'object' && 'code' in promotionError
+        ? String((promotionError as { code?: string }).code ?? '')
+        : '';
+    const isTableMissing =
+      promotionErrorCode === '42P01' ||
+      promotionErrorCode === 'PGRST205' ||
+      (promotionError?.message ?? '').includes('listing_promotions');
+    if (promotionError && !isTableMissing) {
+      console.error(promotionError);
+    } else if (promotionRow) {
+      promotion = {
+        end_at: (promotionRow.end_at as string | null) ?? null,
+        payment_status: (promotionRow.payment_status as string | null) ?? null,
+        promotion_status: (promotionRow.promotion_status as string | null) ?? null,
+      };
+    }
+  }
+
+  const promotionUiStatus = resolvePromotionUiStatus(
+    (promotion?.payment_status as 'none' | 'checkout_created' | 'paid' | 'failed' | 'expired' | null) ?? null,
+    (promotion?.promotion_status as
+      | 'none'
+      | 'queued'
+      | 'launching'
+      | 'active'
+      | 'stopped_saved'
+      | 'completed'
+      | 'failed'
+      | null) ?? null,
+  );
+  const promotionStatusLabel = promotionUiStatus ? t(`animal.promotionStatus.${promotionUiStatus}` as const) : null;
+  const promotionEndsAt = promotion?.end_at ? parsePossiblyDateOnly(promotion.end_at) : null;
+
   const canRevealReporterContact = isOwner || listingStatus !== 'saved';
 
   // Fetch related animals: same breed, same event type, prioritized by location proximity
@@ -263,6 +314,11 @@ export default async function AnimalDetailPage({ params }: PageProps) {
                   {legacyStatusLabel}
                 </span>
               ) : null}
+              {promotionStatusLabel ? (
+                <span className="rounded-full bg-sky-600/90 px-3 py-1 text-xs font-medium text-white">
+                  {promotionStatusLabel}
+                </span>
+              ) : null}
             </div>
             <div className="space-y-1 text-sm text-muted-foreground">
               <div>
@@ -279,6 +335,13 @@ export default async function AnimalDetailPage({ params }: PageProps) {
                 <div>
                   <span className="font-medium text-foreground">{t('pages.animal.listedOn')}:</span>{' '}
                   {dateFormatter.format(createdDate)}
+                </div>
+              ) : null}
+              {promotionUiStatus === 'active' && promotionEndsAt ? (
+                <div>
+                  <span className="font-medium text-foreground">
+                    {t('animal.promotionStatus.activeUntil', { date: dateFormatter.format(promotionEndsAt) })}
+                  </span>
                 </div>
               ) : null}
             </div>

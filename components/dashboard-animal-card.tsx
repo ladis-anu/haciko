@@ -7,6 +7,7 @@ import type { AnimalListItem } from '@/components/animal-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
+import { promotionUiStatusClassName, resolvePromotionUiStatus } from '@/lib/promotion-ui';
 import { cn } from '@/lib/utils';
 
 export function DashboardAnimalCard({ animal }: { animal: AnimalListItem }) {
@@ -17,8 +18,11 @@ export function DashboardAnimalCard({ animal }: { animal: AnimalListItem }) {
   const detailHref = `/${locale}/animal/${animal.id}`;
   const editHref = `/${locale}/dashboard/animal/${animal.id}/edit`;
   const lastSeen = animal.last_seen ? new Date(animal.last_seen) : null;
+  const promotionEndAt = animal.promotion_end_at ? new Date(animal.promotion_end_at) : null;
   const isSaved = animal.status === 'saved';
   const listingStatusLabel = isSaved ? t('animal.listingStatus.saved') : t('animal.listingStatus.lost');
+  const promotionUiStatus = resolvePromotionUiStatus(animal.promotion_payment_status, animal.promotion_status);
+  const promotionStatusLabel = promotionUiStatus ? t(`animal.promotionStatus.${promotionUiStatus}` as const) : null;
 
   const typeKey = animal.animal_type as 'dog' | 'cat' | 'bird' | 'other';
   const translatedType = ((): string => {
@@ -47,6 +51,17 @@ export function DashboardAnimalCard({ animal }: { animal: AnimalListItem }) {
                   {listingStatusLabel}
                 </span>
               </div>
+              {promotionStatusLabel ? (
+                <div className="absolute right-2 top-2 z-10">
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
+                      promotionUiStatus ? promotionUiStatusClassName(promotionUiStatus) : '',
+                    )}>
+                    {promotionStatusLabel}
+                  </span>
+                </div>
+              ) : null}
               <img src={animal.photo_url} alt={title} className="h-full w-full object-cover" loading="lazy" />
             </>
           ) : (
@@ -60,6 +75,17 @@ export function DashboardAnimalCard({ animal }: { animal: AnimalListItem }) {
                   {listingStatusLabel}
                 </span>
               </div>
+              {promotionStatusLabel ? (
+                <div className="absolute right-2 top-2 z-10">
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
+                      promotionUiStatus ? promotionUiStatusClassName(promotionUiStatus) : '',
+                    )}>
+                    {promotionStatusLabel}
+                  </span>
+                </div>
+              ) : null}
               <div className="h-full w-full bg-gradient-to-br from-tussock-50 to-tussock-200" />
             </>
           )}
@@ -81,7 +107,10 @@ export function DashboardAnimalCard({ animal }: { animal: AnimalListItem }) {
           <div>
             {t('animal.lastSeen')}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
           </div>
-          {(animal.gender || animal.size || animal.color) && (
+          {promotionUiStatus === 'active' && promotionEndAt ? (
+            <div>{t('animal.promotionStatus.activeUntil', { date: promotionEndAt.toLocaleDateString() })}</div>
+          ) : null}
+          {(animal.gender || animal.size || displayColor) && (
             <div className="flex flex-wrap gap-1">
               {animal.gender && (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">

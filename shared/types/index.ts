@@ -7,4 +7,11 @@ export type { AnimalSize } from './AnimalSize';
 export type { AnimalTypeFormField } from './AnimalTypeFormField';
 export type { District } from './District';
 export type { EventType } from './EventType';
+export type {
+  ListingPromotionSummary,
+  ListingTier,
+  PaymentStatus,
+  PromotionJobType,
+  PromotionStatus,
+} from './Promotion';
 export type { Region } from './Region';

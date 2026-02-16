@@ -1,4 +1,5 @@
 import type { AnimalType } from './AnimalType';
+import type { ListingTier } from './Promotion';
 
 export interface AnimalFormData {
   event_type: 'lost' | 'found';
@@ -22,6 +23,7 @@ export interface AnimalFormData {
   phone: string | null;
   photo_urls: Array<string> | null;
   photo_url: string | null;
+  listing_tier?: ListingTier | null;
 }
 
 export interface AnimalDetail extends AnimalFormData {

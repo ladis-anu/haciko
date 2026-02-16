@@ -14,6 +14,7 @@ export interface ReportDraftV1 {
   savedAt: number;
   step: 'edit' | 'review';
   eventType: 'lost' | 'found';
+  listingTier: 'free' | 'paid_lost_boost';
   animalType: 'dog' | 'cat' | 'bird' | 'other';
   breedId: number | null;
   name: string;

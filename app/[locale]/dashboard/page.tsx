@@ -51,6 +51,53 @@ export default async function DashboardPage({ params }: PageProps) {
   }
 
   const animals = (data ?? []) as unknown as AnimalListItem[];
+  const animalIds = animals.map((animal) => animal.id);
+  let promotionsByAnimalId = new Map<
+    number,
+    { end_at: string | null; payment_status: string | null; promotion_status: string | null }
+  >();
+
+  if (animalIds.length > 0) {
+    const { data: promotionRows, error: promotionError } = await supabase
+      .from('listing_promotions')
+      .select('animal_id,payment_status,promotion_status,end_at')
+      .in('animal_id', animalIds)
+      .eq('user_id', user.id);
+
+    const promotionErrorCode =
+      promotionError && typeof promotionError === 'object' && 'code' in promotionError
+        ? String((promotionError as { code?: string }).code ?? '')
+        : '';
+    const isTableMissing =
+      promotionErrorCode === '42P01' ||
+      promotionErrorCode === 'PGRST205' ||
+      (promotionError?.message ?? '').includes('listing_promotions');
+
+    if (promotionError && !isTableMissing) {
+      console.error(promotionError);
+    } else if (promotionRows) {
+      promotionsByAnimalId = new Map(
+        promotionRows.map((row) => [
+          Number(row.animal_id),
+          {
+            end_at: (row.end_at as string | null) ?? null,
+            payment_status: (row.payment_status as string | null) ?? null,
+            promotion_status: (row.promotion_status as string | null) ?? null,
+          },
+        ]),
+      );
+    }
+  }
+
+  const animalsWithPromotion = animals.map((animal) => {
+    const promotion = promotionsByAnimalId.get(animal.id);
+    return {
+      ...animal,
+      promotion_end_at: promotion?.end_at ?? null,
+      promotion_payment_status: (promotion?.payment_status as AnimalListItem['promotion_payment_status']) ?? null,
+      promotion_status: (promotion?.promotion_status as AnimalListItem['promotion_status']) ?? null,
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -59,7 +106,7 @@ export default async function DashboardPage({ params }: PageProps) {
         <p className="text-sm text-muted-foreground">{t('pages.dashboard.empty')}</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
-          {animals.map((animal) => (
+          {animalsWithPromotion.map((animal) => (
             <DashboardAnimalCard key={animal.id} animal={animal} />
           ))}
         </div>

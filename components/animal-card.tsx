@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import type { PaymentStatus, PromotionStatus } from '#shared/types';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
+import { promotionUiStatusClassName, resolvePromotionUiStatus } from '@/lib/promotion-ui';
 import { cn } from '@/lib/utils';
 
 export interface AnimalListItem {
@@ -15,6 +17,9 @@ export interface AnimalListItem {
   animal_type: string;
   event_type: 'lost' | 'found';
   status?: string | null;
+  promotion_payment_status?: PaymentStatus | null;
+  promotion_status?: PromotionStatus | null;
+  promotion_end_at?: string | null;
   last_seen?: string | null;
   photo_url?: string | null;
   city?: string | null;
@@ -34,9 +39,12 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
   const title = animal.name?.trim() ? animal.name : t('common.notProvided');
   const href = `/${locale}/animal/${animal.id}`;
   const lastSeen = animal.last_seen ? new Date(animal.last_seen) : null;
+  const promotionEndAt = animal.promotion_end_at ? new Date(animal.promotion_end_at) : null;
   const isSaved = animal.status === 'saved';
   const eventLabel = animal.event_type === 'lost' ? t('animal.events.lost') : t('animal.events.found');
   const eventDateLabel = animal.event_type === 'lost' ? t('form.report.dateOfLoss') : t('form.report.dateOfFinding');
+  const promotionUiStatus = resolvePromotionUiStatus(animal.promotion_payment_status, animal.promotion_status);
+  const promotionStatusLabel = promotionUiStatus ? t(`animal.promotionStatus.${promotionUiStatus}` as const) : null;
   const typeKey = animal.animal_type as 'dog' | 'cat' | 'bird' | 'other';
   const translatedType = ((): string => {
     const key = `animal.types.${typeKey}` as const;
@@ -81,6 +89,17 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
               </span>
             ) : null}
           </div>
+          {promotionStatusLabel ? (
+            <div className="absolute right-2 top-2 z-10">
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
+                  promotionUiStatus ? promotionUiStatusClassName(promotionUiStatus) : '',
+                )}>
+                {promotionStatusLabel}
+              </span>
+            </div>
+          ) : null}
           {animal.photo_url ? (
             // Use <img> to avoid Next Image remotePatterns setup for Supabase public URLs.
             // If you want Next/Image optimization later, we can whitelist the Supabase host in next.config.ts.
@@ -106,6 +125,9 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
           <div>
             {eventDateLabel}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
           </div>
+          {promotionUiStatus === 'active' && promotionEndAt ? (
+            <div>{t('animal.promotionStatus.activeUntil', { date: promotionEndAt.toLocaleDateString() })}</div>
+          ) : null}
           {hasRewardOffered ? (
             <div>
               {t('animal.reward.label')}:{' '}

@@ -66,6 +66,16 @@
       "lost": "Ztracené",
       "saved": "Zpět doma"
     },
+    "promotionStatus": {
+      "paymentPending": "Čeká na platbu",
+      "launching": "Spouštím reklamy",
+      "active": "Propagace aktivní",
+      "failed": "Propagace selhala",
+      "completed": "Propagace dokončena",
+      "stoppedSaved": "Zastaveno (zvíře doma)",
+      "expired": "Platba vypršela",
+      "activeUntil": "Aktivní do {date}"
+    },
     "genders": {
       "male": "Samec",
       "female": "Samice",
@@ -196,6 +206,9 @@
       "permissionDenied": "Odeslání bylo zablokováno kvůli oprávněním. Pokud jste odhlášeni, přihlaste se a zkuste to znovu.",
       "submitError": "Chyba při odesílání hlášení. Zkontrolujte konzoli.",
       "submitSuccess": "Hlášení bylo úspěšně odesláno.",
+      "redirectingToPayment": "Přesměrovávám na bezpečnou platbu...",
+      "paidCheckoutFailedButListingCreated": "Hlášení bylo vytvořeno, ale nepodařilo se spustit platbu. Platbu můžete zkusit znovu níže.",
+      "retryPaidCheckout": "Zkusit platbu znovu",
       "submitting": "Odesílání hlášení...",
       "uploadingPhoto": "Nahrávám fotku...",
       "savingReport": "Ukládám hlášení...",
@@ -281,6 +294,13 @@
         "savedCheckbox": "Označeno jako zpět doma",
         "savedHelp": "Po zapnutí bude hlášení označeno jako vyřešené a v seznamech bude vizuálně ztlumené."
       },
+      "listingTier": {
+        "label": "Propagace hlášení",
+        "freeLabel": "Zdarma",
+        "freeHelp": "Publikujte hlášení ztraceného zvířete zdarma jako doposud.",
+        "paidLabel": "Placené zvýraznění (1000 Kč / 3 dny / 20 km)",
+        "paidHelp": "Po zaplacení automaticky spustíme geotargetované reklamy na Facebooku a Instagramu v okolí místa ztráty."
+      },
       "animalInfo": "Informace o zvířeti",
       "animalType": "Druh zvířete",
       "breed": "Plemeno",
@@ -324,6 +344,7 @@
     },
     "fields": {
       "event_type": "Typ hlášení",
+      "listing_tier": "Typ hlášení",
       "animal_type": "Druh zvířete",
       "breed_id": "Plemeno",
       "name": "Jméno",

@@ -66,6 +66,16 @@
       "lost": "Lost",
       "saved": "Saved"
     },
+    "promotionStatus": {
+      "paymentPending": "Payment pending",
+      "launching": "Launching ads",
+      "active": "Promotion active",
+      "failed": "Promotion failed",
+      "completed": "Promotion completed",
+      "stoppedSaved": "Stopped (pet saved)",
+      "expired": "Payment expired",
+      "activeUntil": "Active until {date}"
+    },
     "genders": {
       "male": "Male",
       "female": "Female",
@@ -196,6 +206,9 @@
       "permissionDenied": "Submission blocked by permissions. If you are logged out, log in and try again.",
       "submitError": "Error submitting report. Check dev console.",
       "submitSuccess": "Your report was submitted successfully.",
+      "redirectingToPayment": "Redirecting you to secure payment...",
+      "paidCheckoutFailedButListingCreated": "Your listing was created, but we could not start the payment flow. You can retry payment below.",
+      "retryPaidCheckout": "Retry payment",
       "submitting": "Submitting your report...",
       "uploadingPhoto": "Uploading photo...",
       "savingReport": "Saving report...",
@@ -281,6 +294,13 @@
         "savedCheckbox": "Marked as saved (back home)",
         "savedHelp": "When enabled, this listing will be shown as resolved and visually muted in lists."
       },
+      "listingTier": {
+        "label": "Listing promotion",
+        "freeLabel": "Free listing",
+        "freeHelp": "Publish your lost pet report for free, just like today.",
+        "paidLabel": "Paid listing boost (1000 CZK / 3 days / 20 km)",
+        "paidHelp": "After payment, we automatically launch geo-targeted Facebook and Instagram ads near where your pet was lost."
+      },
       "animalInfo": "Animal Information",
       "animalType": "Animal Type",
       "breed": "Breed",
@@ -324,6 +344,7 @@
     },
     "fields": {
       "event_type": "Event Type",
+      "listing_tier": "Listing Tier",
       "animal_type": "Animal Type",
       "breed_id": "Breed",
       "name": "Name",
