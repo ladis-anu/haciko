@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "ultracite check",
     "check": "ultracite check",
-    "fix": "ultracite fix"
+    "fix": "ultracite fix",
+    "clean": "rm -rf node_modules/.cache .next && pnpm install && pnpm dev"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
