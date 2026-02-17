@@ -1,6 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+/**
+ * Module-level cache. In serverless environments the cached client persists
+ * across warm invocations. If SUPABASE_SERVICE_ROLE_KEY is rotated, a
+ * redeployment (cold start) is required for the new key to take effect.
+ */
 let cachedClient: SupabaseClient | null | undefined;
 
 export function createSupabaseAdminClient(): SupabaseClient | null {

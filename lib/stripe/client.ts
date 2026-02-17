@@ -1,5 +1,11 @@
 import StripeSdk from 'stripe';
 
+/**
+ * Module-level cache for the Stripe client. In a serverless environment (Vercel),
+ * module scope persists across warm invocations of the same instance. This means
+ * if STRIPE_SECRET_KEY is rotated while an instance is warm, it will continue
+ * using the old key until the function is redeployed / cold-started.
+ */
 let cachedStripeClient: StripeSdk | null | undefined;
 
 export function createStripeClient(): StripeSdk | null {

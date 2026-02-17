@@ -78,6 +78,7 @@ app/[locale]/                # Localized routes (cs/en)
 components/                  # Reusable UI and domain components
 components/animal-filters/   # Filter state/query/persistence helpers
 lib/                         # Utilities and integrations (Supabase, helpers)
+lib/promotion-worker/        # Promotion job queue: claim, launch, stop, retry
 messages/                    # Translation files (cs.json, en.json)
 shared/                      # Shared types via #shared/* alias
 supabase/migrations/         # SQL migrations
@@ -139,6 +140,9 @@ tests/e2e/                   # Playwright E2E specs
 
 ### Data and Supabase
 - Use repo wrappers (`createSupabaseBrowserClient`, `createSupabaseServerClient`).
+- For server-side admin operations use `createSupabaseAdminClient()` from `lib/supabase/admin`.
+  Create the client once at the handler entry point and pass it as a parameter to sub-functions
+  rather than calling `createSupabaseAdminClient()` in every function.
 - Keep queries typed and defensive around nullable/missing columns.
 - Add schema changes as migrations under `supabase/migrations/`.
 

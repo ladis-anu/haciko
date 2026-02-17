@@ -136,6 +136,7 @@ export async function POST(req: Request) {
       ],
       metadata: {
         animal_id: String(animal.id),
+        locale,
         plan_code: requestedPlan.code,
         user_id: user.id,
       },
@@ -152,6 +153,7 @@ export async function POST(req: Request) {
       animal_id: animal.id,
       end_at: null,
       listing_tier: requestedPlan.code,
+      locale,
       payment_status: 'checkout_created',
       plan_code: requestedPlan.code,
       promotion_status: 'none',

@@ -73,7 +73,8 @@ async function postGraph(path: string, params: Record<string, string>): Promise<
   });
 
   if (!response.ok) {
-    throw new Error(`Meta Ads HTTP ${response.status}`);
+    const errorBody = await response.text().catch(() => '');
+    throw new Error(`Meta Ads HTTP ${response.status}: ${errorBody}`);
   }
 
   const json = (await response.json()) as MetaIdResponse;

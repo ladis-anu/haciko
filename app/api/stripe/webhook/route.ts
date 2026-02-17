@@ -87,7 +87,7 @@ async function handleCheckoutCompleted(event: StripeSdk.Event, session: StripeSd
 
   const total = session.amount_total ?? 0;
   const currency = (session.currency ?? '').toLowerCase();
-  if (total !== plan.totalBudgetMinor || currency !== plan.currency) {
+  if (total === 0 || total !== plan.totalBudgetMinor || currency !== plan.currency) {
     throw new Error('checkout.session.completed amount/currency mismatch');
   }
 
@@ -96,9 +96,12 @@ async function handleCheckoutCompleted(event: StripeSdk.Event, session: StripeSd
     throw new Error('checkout.session.completed missing metadata.user_id');
   }
 
+  const locale = session.metadata?.locale ?? 'cs';
+
   const upsertPayload = {
     animal_id: animalId,
     listing_tier: plan.code,
+    locale,
     payment_status: 'paid',
     plan_code: plan.code,
     promotion_status: 'queued',
