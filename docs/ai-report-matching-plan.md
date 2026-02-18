@@ -154,12 +154,12 @@ If confidence is low:
 - `GET /api/report/match-events/summary` ✅ implemented
   - Input: optional `days` query param (1..90)
   - Output: admin-ready aggregates (near-exact rate, open-through rate, top false-positive breeds/regions)
-  - Access: report admins only
+  - Access: report admins only (from `user_roles`)
 
 - `POST /api/report/match-feedback` ✅ implemented
   - Input: selected listing id + reason + optional note
   - Output: persisted feedback row for false-positive loop
-  - Access: report admins only
+  - Access: report admins only (from `user_roles`)
 
 ## Data model additions
 
@@ -172,13 +172,16 @@ Implemented tables:
 2. `report_match_feedback`
    - explicit owner/admin feedback loop for false-positive suggestions
 
+3. `user_roles`
+   - role-based access (`owner` / `admin`) for internal analytics and feedback endpoints
+
 Planned tables:
 
-3. `report_analysis_session`
+4. `report_analysis_session`
    - temp analysis state before final submission
    - source image URL, inferred attributes, confidence JSON
 
-4. `animal_image_feature`
+5. `animal_image_feature`
    - per animal photo embeddings / descriptors
    - supports future image-to-image similarity
 
@@ -205,6 +208,7 @@ Planned tables:
 - ✅ Add telemetry event logging (`report_match_events`) for analysis completed / near-exact shown / listing opened
 - ✅ Add dashboard query layer via `/api/report/match-events/summary` (near-exact, open-through, false-positive aggregates)
 - ✅ Add owner-only dashboard UI (`/[locale]/dashboard/ai-matching`)
+- ✅ Add role-based admin gate via `user_roles` (owner/admin)
 - ✅ Add feedback loop endpoint + storage (`/api/report/match-feedback`, `report_match_feedback`)
 - ✅ Add Phase 3.2 aggregate slices (precision proxy, false-positive rate, lost vs found slices)
 - ⏳ Add true precision@k panel once explicit positive labels are collected

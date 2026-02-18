@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
-import { isReportAdminEmail } from '@/lib/report-admin-access';
+import { isReportAdminUser } from '@/lib/report-admin-access';
 
 import type { AnimalListItem } from '@/components/animal-card';
 import { DashboardAnimalCard } from '@/components/dashboard-animal-card';
@@ -103,7 +103,7 @@ export default async function DashboardPage({ params }: PageProps) {
     };
   });
 
-  const isReportAdmin = isReportAdminEmail(user.email);
+  const isReportAdmin = await isReportAdminUser({ email: user.email, userId: user.id });
 
   return (
     <div className="space-y-6">

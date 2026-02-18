@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { ReportAdminDashboard } from '@/components/report-admin-dashboard';
-import { isReportAdminEmail } from '@/lib/report-admin-access';
+import { isReportAdminUser } from '@/lib/report-admin-access';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface SummaryResponse {
@@ -108,7 +108,7 @@ export default async function DashboardAiMatchingPage({ params }: PageProps) {
     redirect(`/${locale}/login`);
   }
 
-  if (!isReportAdminEmail(user.email)) {
+  if (!(await isReportAdminUser({ email: user.email, userId: user.id }))) {
     return <p className="text-sm text-rose-700">{t('pages.dashboardAi.forbidden')}</p>;
   }
 

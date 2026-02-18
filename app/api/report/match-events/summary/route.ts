@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { isReportAdminEmail } from '@/lib/report-admin-access';
+import { isReportAdminUser } from '@/lib/report-admin-access';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -176,7 +176,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!user || !isReportAdminEmail(user.email)) {
+    if (!user || !(await isReportAdminUser({ email: user.email, userId: user.id }))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
