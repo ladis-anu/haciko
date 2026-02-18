@@ -8,6 +8,7 @@ import {
   REPORT_EMBEDDING_DIMENSIONS,
 } from '@/lib/report-matching/embedding';
 import { MATCH_THRESHOLDS, resolveMatchTier, scoreMatch } from '@/lib/report-matching/score';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type {
   MatchCandidate,
@@ -18,6 +19,8 @@ import type {
   MatchableGender,
   MatchableSize,
 } from '@/lib/report-matching/score';
+
+const EMBEDDING_VERSION = 1;
 
 const requestSchema = z.object({
   eventType: z.enum(['lost', 'found']),
@@ -50,6 +53,11 @@ type AnimalRow = {
   city: string | null;
   name: string | null;
   photo_url: string | null;
+};
+
+type ImageFeatureRow = {
+  animal_id: number;
+  embedding: number[] | null;
 };
 
 type RankedMatch = {
@@ -142,6 +150,18 @@ function isMissingColorCodesColumnError(error: unknown): boolean {
   );
 }
 
+function isMissingTableError(error: unknown, tableName: string): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const maybe = error as { code?: unknown; message?: unknown };
+  const code = typeof maybe.code === 'string' ? maybe.code : '';
+  const message = typeof maybe.message === 'string' ? maybe.message : '';
+
+  return code === '42P01' || code === 'PGRST205' || message.includes(tableName);
+}
+
 function extractColorCodesFromColor(color: string | null | undefined): string[] {
   if (!color) {
     return [];
@@ -171,6 +191,104 @@ function toCandidate(row: AnimalRow): MatchCandidate {
     size: row.size,
     status: row.status,
   };
+}
+
+function normalizeEmbedding(raw: unknown): number[] | null {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+
+  if (raw.length !== REPORT_EMBEDDING_DIMENSIONS) {
+    return null;
+  }
+
+  const values: number[] = [];
+  for (const item of raw) {
+    const value = typeof item === 'number' ? item : Number(item);
+    if (!Number.isFinite(value)) {
+      return null;
+    }
+    values.push(value);
+  }
+
+  return values;
+}
+
+async function loadOrBuildStoredEmbeddings(candidates: MatchCandidate[]): Promise<Map<number, number[]>> {
+  const fallback = new Map<number, number[]>();
+  for (const candidate of candidates) {
+    fallback.set(candidate.id, buildCandidateEmbedding(candidate));
+  }
+
+  if (candidates.length === 0) {
+    return fallback;
+  }
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return fallback;
+  }
+
+  const candidateIds = candidates.map((candidate) => candidate.id);
+
+  const { data, error } = await admin
+    .from('animal_image_feature')
+    .select('animal_id,embedding')
+    .eq('embedding_version', EMBEDDING_VERSION)
+    .in('animal_id', candidateIds);
+
+  if (error) {
+    if (!isMissingTableError(error, 'animal_image_feature')) {
+      console.error(error);
+    }
+    return fallback;
+  }
+
+  const embeddingByAnimalId = new Map<number, number[]>();
+  for (const row of (data ?? []) as ImageFeatureRow[]) {
+    const normalized = normalizeEmbedding(row.embedding);
+    if (normalized) {
+      embeddingByAnimalId.set(row.animal_id, normalized);
+    }
+  }
+
+  const missingRows = candidates
+    .filter((candidate) => !embeddingByAnimalId.has(candidate.id))
+    .map((candidate) => {
+      const embedding = fallback.get(candidate.id);
+      return embedding
+        ? {
+            animal_id: candidate.id,
+            embedding,
+            embedding_version: EMBEDDING_VERSION,
+            source: 'deterministic_v1',
+          }
+        : null;
+    })
+    .filter((row): row is { animal_id: number; embedding: number[]; embedding_version: number; source: string } =>
+      Boolean(row),
+    );
+
+  if (missingRows.length > 0) {
+    const { error: upsertError } = await admin
+      .from('animal_image_feature')
+      .upsert(missingRows, { onConflict: 'animal_id,embedding_version' });
+
+    if (upsertError && !isMissingTableError(upsertError, 'animal_image_feature')) {
+      console.error(upsertError);
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (!embeddingByAnimalId.has(candidate.id)) {
+      const embedding = fallback.get(candidate.id);
+      if (embedding) {
+        embeddingByAnimalId.set(candidate.id, embedding);
+      }
+    }
+  }
+
+  return embeddingByAnimalId;
 }
 
 export async function POST(request: Request) {
@@ -235,26 +353,36 @@ export async function POST(request: Request) {
       regionId: input.regionId,
       size: input.size,
     };
+
     const probeEmbedding = buildProbeEmbedding(probe);
     const incomingQueryEmbedding = input.queryEmbedding;
     const queryEmbedding = incomingQueryEmbedding
       ? probeEmbedding.map((value, index) => (value + (incomingQueryEmbedding[index] ?? 0)) / 2)
       : null;
 
+    const candidateRows = (data ?? []).map((row) => ({ candidate: toCandidate(row), row }));
+    const storedEmbeddings = queryEmbedding
+      ? await loadOrBuildStoredEmbeddings(candidateRows.map((entry) => entry.candidate))
+      : new Map<number, number[]>();
+
     const ranked = sortMatches(
-      (data ?? []).map((row) => {
-        const candidate = toCandidate(row);
+      candidateRows.map(({ candidate, row }) => {
         const scored = scoreMatch(probe, candidate);
 
         const metadataScore = scored.score;
-        const visualSimilarity = queryEmbedding
-          ? Number((Math.max(0, cosineSimilarity(queryEmbedding, buildCandidateEmbedding(candidate))) * 100).toFixed(2))
+        const candidateEmbedding = queryEmbedding
+          ? (storedEmbeddings.get(candidate.id) ?? buildCandidateEmbedding(candidate))
           : null;
+        const visualSimilarity =
+          queryEmbedding && candidateEmbedding
+            ? Number((Math.max(0, cosineSimilarity(queryEmbedding, candidateEmbedding)) * 100).toFixed(2))
+            : null;
+
         const blendedScore =
           visualSimilarity == null ? metadataScore : Math.round(metadataScore * 0.8 + visualSimilarity * 0.2);
 
         return {
-          confidence: Math.round((blendedScore / 100) * 100),
+          confidence: blendedScore,
           id: row.id,
           isNearExact: blendedScore >= MATCH_THRESHOLDS.nearExact,
           metadataScore,

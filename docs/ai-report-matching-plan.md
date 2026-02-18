@@ -161,6 +161,11 @@ If confidence is low:
   - Output: persisted feedback row for false-positive loop
   - Access: report admins only (from `user_roles`)
 
+- `POST /api/report/embeddings/backfill` ✅ implemented
+  - Input: optional `afterId`, `limit`
+  - Output: batch-processed listing embeddings into `animal_image_feature`
+  - Access: report admins only (from `user_roles`)
+
 ## Data model additions
 
 Implemented tables:
@@ -175,15 +180,15 @@ Implemented tables:
 3. `user_roles`
    - role-based access (`owner` / `admin`) for internal analytics and feedback endpoints
 
+4. `animal_image_feature`
+   - persisted per-listing embeddings (deterministic v1)
+   - foundation for future ANN/vector retrieval
+
 Planned tables:
 
-4. `report_analysis_session`
+5. `report_analysis_session`
    - temp analysis state before final submission
    - source image URL, inferred attributes, confidence JSON
-
-5. `animal_image_feature`
-   - per animal photo embeddings / descriptors
-   - supports future image-to-image similarity
 
 ---
 
@@ -218,7 +223,9 @@ Planned tables:
 - ✅ Add deterministic embedding generator for report/candidate signals (`lib/report-matching/embedding.ts`)
 - ✅ Add hybrid ranking blend in `/api/report/matches` (metadata 80% + visual-similarity proxy 20%)
 - ✅ Pass query embedding from photo analysis endpoint to matching request
-- ⏳ Add true image embeddings store (`animal_image_feature`) and ANN/vector retrieval
+- ✅ Add persisted embedding store (`animal_image_feature`) with lazy upsert during matching
+- ✅ Add admin backfill endpoint (`POST /api/report/embeddings/backfill`) to precompute stored embeddings
+- ⏳ Add ANN/vector retrieval over persisted embeddings
 
 ---
 
