@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { isNearExactMatch, scoreMatch } from '@/lib/report-matching/score';
+import { isNearExactMatch, resolveMatchTier, scoreMatch } from '@/lib/report-matching/score';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type {
   MatchCandidate,
   MatchEventType,
   MatchProbe,
+  MatchTier,
   MatchableAnimalType,
   MatchableGender,
   MatchableSize,
@@ -51,6 +52,7 @@ type RankedMatch = {
   name: string | null;
   photoUrl: string | null;
   score: number;
+  tier: MatchTier;
   summary: {
     animalType: MatchableAnimalType | null;
     breedId: number | null;
@@ -237,6 +239,7 @@ export async function POST(request: Request) {
           name: row.name,
           photoUrl: row.photo_url,
           score: scored.score,
+          tier: resolveMatchTier(scored.score),
           summary: {
             animalType: row.animal_type,
             breedId: row.breed_id,
@@ -253,11 +256,14 @@ export async function POST(request: Request) {
         };
       }),
       probe,
-    ).slice(0, input.limit);
+    );
+
+    const hasNearExactMatch = ranked.some((item) => item.isNearExact);
+    const paginatedMatches = ranked.slice(0, input.limit);
 
     return NextResponse.json({
-      hasNearExactMatch: ranked.some((item) => item.isNearExact),
-      matches: ranked,
+      hasNearExactMatch,
+      matches: paginatedMatches,
       strategy: {
         considersSameEventType: input.includeSameEventType,
         oppositeEventType,

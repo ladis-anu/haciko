@@ -143,24 +143,31 @@ If confidence is low:
   - Input: report probe (event type + optional attributes)
   - Output: ranked candidate matches + nearExact flag
 
-- `POST /api/report/analyze-photo` ⏳ next
-  - Input: photo (multipart) or public URL
+- `POST /api/report/analyze-photo` ✅ implemented
+  - Input: photo (multipart)
   - Output: inferred attributes + confidence + top breed candidates
 
-## Data model additions (next)
+- `POST /api/report/match-events` ✅ implemented
+  - Input: telemetry event payload
+  - Output: persisted event row for later evaluation/admin analytics
 
-Recommended tables:
+## Data model additions
 
-1. `report_analysis_session`
+Implemented table:
+
+1. `report_match_events`
+   - telemetry for ranking quality and false positives
+   - event types: analysis completed / near-exact shown / listing opened
+
+Planned tables:
+
+2. `report_analysis_session`
    - temp analysis state before final submission
    - source image URL, inferred attributes, confidence JSON
 
-2. `animal_image_feature`
+3. `animal_image_feature`
    - per animal photo embeddings / descriptors
    - supports future image-to-image similarity
-
-3. Optional: `report_match_event`
-   - telemetry for ranking quality and false positives
 
 ---
 
@@ -172,17 +179,18 @@ Recommended tables:
   - `app/api/report/matches/route.ts`
   - `lib/report-matching/score.ts`
 
-### Phase 2
+### Phase 2 (done)
 
-- Build "photo-first" report entry UI block
-- Call analyze endpoint + match endpoint
-- Show match cards before opening full form
-- Inject AI prefill defaults into report form state
+- ✅ Build "photo-first" report entry UI block
+- ✅ Call analyze endpoint + match endpoint
+- ✅ Show match cards before opening full form
+- ✅ Inject AI prefill defaults into report form state
 
-### Phase 3
+### Phase 3 (in progress)
 
-- Add real vision model integration and confidence-calibrated prefill
-- Add evaluation dashboard (precision@k, contact conversion, duplicate prevention)
+- ✅ Add real vision model integration and confidence-calibrated prefill (Gemini)
+- ✅ Add telemetry event logging (`report_match_events`) for analysis completed / near-exact shown / listing opened
+- ⏳ Add evaluation dashboard (precision@k, contact conversion, duplicate prevention)
 
 ### Phase 4
 

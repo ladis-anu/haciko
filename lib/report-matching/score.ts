@@ -2,6 +2,13 @@ export type MatchEventType = 'lost' | 'found';
 export type MatchableAnimalType = 'dog' | 'cat' | 'bird' | 'other';
 export type MatchableGender = 'male' | 'female' | 'unknown';
 export type MatchableSize = 'tiny' | 'small' | 'medium' | 'large';
+export type MatchTier = 'near_exact' | 'strong' | 'possible' | 'weak';
+
+export const MATCH_THRESHOLDS = {
+  nearExact: 90,
+  possible: 40,
+  strong: 70,
+} as const;
 
 export interface MatchProbe {
   eventType: MatchEventType;
@@ -142,6 +149,22 @@ export function scoreMatch(probe: MatchProbe, candidate: MatchCandidate): MatchS
   };
 }
 
+export function resolveMatchTier(score: number): MatchTier {
+  if (score >= MATCH_THRESHOLDS.nearExact) {
+    return 'near_exact';
+  }
+
+  if (score >= MATCH_THRESHOLDS.strong) {
+    return 'strong';
+  }
+
+  if (score >= MATCH_THRESHOLDS.possible) {
+    return 'possible';
+  }
+
+  return 'weak';
+}
+
 export function isNearExactMatch(result: MatchScoreResult): boolean {
-  return result.score >= 90;
+  return result.score >= MATCH_THRESHOLDS.nearExact;
 }

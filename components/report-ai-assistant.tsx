@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, Sparkles } from 'lucide-react';
 
@@ -14,6 +14,7 @@ type EventType = 'lost' | 'found';
 type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
 type Gender = 'male' | 'female' | 'unknown';
 type Size = 'tiny' | 'small' | 'medium' | 'large';
+type MatchTier = 'near_exact' | 'strong' | 'possible' | 'weak';
 
 interface AiPrefillValues {
   animalType: AnimalType | null;
@@ -39,6 +40,7 @@ interface MatchItem {
   id: number;
   confidence: number;
   score: number;
+  tier: MatchTier;
   isNearExact: boolean;
   name: string | null;
   photoUrl: string | null;
@@ -100,6 +102,12 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [nearExact, setNearExact] = useState(false);
   const [lastPrefillConfidence, setLastPrefillConfidence] = useState<number | null>(null);
+  const [sessionId] = useState<string>(() => {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+      return crypto.randomUUID();
+    }
+    return '00000000-0000-4000-8000-000000000000';
+  });
 
   useEffect(() => {
     if (!selectedFile) {
@@ -117,6 +125,35 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
   const hasLocation = Boolean(districtId || regionId);
 
   const topMatches = useMemo(() => matches.slice(0, 6), [matches]);
+
+  const postMatchEvent = useCallback(
+    async (payload: {
+      eventName: 'analysis_completed' | 'near_exact_shown' | 'match_opened';
+      matchedAnimalId?: number;
+      matchedAnimalIds?: number[];
+      nearExact?: boolean;
+      metadata?: Record<string, unknown>;
+    }) => {
+      try {
+        await fetch('/api/report/match-events', {
+          body: JSON.stringify({
+            ...payload,
+            districtId,
+            regionId,
+            reportEventType: eventType,
+            sessionId,
+          }),
+          headers: {
+            'content-type': 'application/json',
+          },
+          method: 'POST',
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    },
+    [districtId, eventType, regionId, sessionId],
+  );
 
   const analyzePhoto = async () => {
     if (!selectedFile) {
@@ -183,6 +220,24 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
       const matchJson = (await matchResponse.json()) as MatchesResponse;
       setMatches(matchJson.matches);
       setNearExact(matchJson.hasNearExactMatch);
+
+      const topMatchIds = matchJson.matches.slice(0, 6).map((match) => match.id);
+      void postMatchEvent({
+        eventName: 'analysis_completed',
+        matchedAnimalIds: topMatchIds,
+        metadata: {
+          topMatchCount: topMatchIds.length,
+        },
+        nearExact: matchJson.hasNearExactMatch,
+      });
+
+      if (matchJson.hasNearExactMatch) {
+        void postMatchEvent({
+          eventName: 'near_exact_shown',
+          matchedAnimalIds: topMatchIds,
+          nearExact: true,
+        });
+      }
     } catch (error) {
       console.error(error);
       setErrorMessage(error instanceof Error ? error.message : t('pages.report.ai.unexpectedError'));
@@ -268,11 +323,25 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
-                    {eventType === 'found' && match.score >= 70 ? (
+                    {eventType === 'found' && (match.tier === 'strong' || match.tier === 'near_exact') ? (
                       <p className="text-xs text-amber-700">{t('pages.report.ai.finderStrongMatchHint')}</p>
                     ) : null}
                     <Button asChild size="sm" variant="outline" className="w-full">
-                      <Link href={`/${locale}/animal/${match.id}`}>{t('pages.report.ai.openListing')}</Link>
+                      <Link
+                        href={`/${locale}/animal/${match.id}`}
+                        onClick={() => {
+                          void postMatchEvent({
+                            eventName: 'match_opened',
+                            matchedAnimalId: match.id,
+                            nearExact: match.isNearExact,
+                            metadata: {
+                              score: match.score,
+                              tier: match.tier,
+                            },
+                          });
+                        }}>
+                        {t('pages.report.ai.openListing')}
+                      </Link>
                     </Button>
                   </div>
                 </article>
