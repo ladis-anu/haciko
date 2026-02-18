@@ -78,10 +78,22 @@ alter table public.listing_promotions enable row level security;
 alter table public.stripe_webhook_events enable row level security;
 alter table public.promotion_jobs enable row level security;
 
-create policy if not exists listing_promotions_select_own
-  on public.listing_promotions
-  for select
-  using (auth.uid() = user_id);
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'listing_promotions'
+      and policyname = 'listing_promotions_select_own'
+  ) then
+    create policy listing_promotions_select_own
+      on public.listing_promotions
+      for select
+      using (auth.uid() = user_id);
+  end if;
+end
+$$;
 
 create or replace function public.set_updated_at()
 returns trigger

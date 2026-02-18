@@ -1,5 +1,9 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+
+import { Button } from '@/components/ui/button';
+import { isReportAdminEmail } from '@/lib/report-admin-access';
 
 import type { AnimalListItem } from '@/components/animal-card';
 import { DashboardAnimalCard } from '@/components/dashboard-animal-card';
@@ -99,9 +103,18 @@ export default async function DashboardPage({ params }: PageProps) {
     };
   });
 
+  const isReportAdmin = isReportAdminEmail(user.email);
+
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">{t('pages.dashboard.title')}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">{t('pages.dashboard.title')}</h1>
+        {isReportAdmin ? (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/${locale}/dashboard/ai-matching`}>{t('pages.dashboardAi.openAdmin')}</Link>
+          </Button>
+        ) : null}
+      </div>
       {animals.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('pages.dashboard.empty')}</p>
       ) : (

@@ -260,6 +260,50 @@
       "empty": "Zatím jste nenahlásili žádné zvíře.",
       "loadFailed": "Vaše hlášení se nepodařilo načíst. Zkuste to prosím později."
     },
+    "dashboardAi": {
+      "title": "AI analytika párování",
+      "subtitle": "Telemetrie jen pro vlastníka projektu pro ladění rozpoznávání a kvality shod.",
+      "openAdmin": "AI analytika",
+      "forbidden": "Na tuto stránku nemáte přístup.",
+      "filtersTitle": "Časové období",
+      "daysLabel": "Dny",
+      "refresh": "Obnovit",
+      "loading": "Načítám...",
+      "loadFailed": "Analytiku se nepodařilo načíst.",
+      "cards": {
+        "analysisSessions": "Analytické relace",
+        "openThroughRate": "Míra otevření detailu",
+        "nearExactRate": "Míra téměř přesných shod",
+        "matchOpened": "Otevření detailu",
+        "precisionProxy": "Proxy přesnosti",
+        "falsePositiveRate": "Míra označených falešně pozitivních",
+        "feedbackCount": "Počet označení"
+      },
+      "byType": {
+        "title": "Řezy podle typu události",
+        "sessions": "Relace: {count}",
+        "openRate": "Míra otevření: {rate}%",
+        "nearExactRate": "Téměř přesná shoda: {rate}%"
+      },
+      "topOpenedAnimals": "Nejčastěji otevřené záznamy",
+      "topFalsePositiveBreeds": "Možná falešně pozitivní plemena",
+      "topFalsePositiveRegions": "Možná falešně pozitivní kraje",
+      "opensCount": "{count} otevření",
+      "select": "Vybrat",
+      "empty": "Zatím nejsou data.",
+      "feedback": {
+        "title": "Zpětná vazba",
+        "help": "Vyberte záznam a označte ho, když AI návrhy působí zavádějícím dojmem.",
+        "selectedAnimal": "Vybraný záznam: #{id}",
+        "noneSelected": "Není vybrán žádný záznam.",
+        "notePlaceholder": "Volitelná poznámka, proč jde o falešně pozitivní shodu",
+        "submit": "Označit jako falešně pozitivní",
+        "submitting": "Odesílám...",
+        "submitSuccess": "Zpětná vazba byla uložena.",
+        "submitFailed": "Zpětnou vazbu se nepodařilo uložit.",
+        "pickAnimal": "Nejprve vyberte záznam."
+      }
+    },
     "confirm": {
       "title": "Potvrzení",
       "messages": {

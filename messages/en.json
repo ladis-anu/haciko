@@ -260,6 +260,50 @@
       "empty": "You haven't reported any animals yet.",
       "loadFailed": "Failed to load your reports. Please try again later."
     },
+    "dashboardAi": {
+      "title": "AI matching analytics",
+      "subtitle": "Owner-only telemetry for tuning image recognition and matching quality.",
+      "openAdmin": "AI analytics",
+      "forbidden": "You do not have access to this page.",
+      "filtersTitle": "Time range",
+      "daysLabel": "Days",
+      "refresh": "Refresh",
+      "loading": "Loading...",
+      "loadFailed": "Failed to load analytics.",
+      "cards": {
+        "analysisSessions": "Analysis sessions",
+        "openThroughRate": "Open-through rate",
+        "nearExactRate": "Near-exact rate",
+        "matchOpened": "Listing opens",
+        "precisionProxy": "Precision proxy",
+        "falsePositiveRate": "False-positive flag rate",
+        "feedbackCount": "Feedback flags"
+      },
+      "byType": {
+        "title": "Event type slices",
+        "sessions": "Sessions: {count}",
+        "openRate": "Open-through: {rate}%",
+        "nearExactRate": "Near-exact: {rate}%"
+      },
+      "topOpenedAnimals": "Top opened listings",
+      "topFalsePositiveBreeds": "Potential false-positive breeds",
+      "topFalsePositiveRegions": "Potential false-positive regions",
+      "opensCount": "{count} opens",
+      "select": "Select",
+      "empty": "No data yet.",
+      "feedback": {
+        "title": "Feedback loop",
+        "help": "Select a listing and flag it when the AI suggestions seem misleading.",
+        "selectedAnimal": "Selected listing: #{id}",
+        "noneSelected": "No listing selected.",
+        "notePlaceholder": "Optional note for why this is a false positive",
+        "submit": "Flag as false positive",
+        "submitting": "Submitting...",
+        "submitSuccess": "Feedback saved.",
+        "submitFailed": "Failed to save feedback.",
+        "pickAnimal": "Select a listing first."
+      }
+    },
     "confirm": {
       "title": "Confirmation",
       "messages": {

@@ -12,12 +12,32 @@ alter table public.listing_promotions
 -- These explicit deny-all policies make the intent clear and guard against
 -- accidental policy additions in the future.
 
-create policy if not exists stripe_webhook_events_deny_all
-  on public.stripe_webhook_events
-  for all
-  using (false);
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'stripe_webhook_events'
+      and policyname = 'stripe_webhook_events_deny_all'
+  ) then
+    create policy stripe_webhook_events_deny_all
+      on public.stripe_webhook_events
+      for all
+      using (false);
+  end if;
 
-create policy if not exists promotion_jobs_deny_all
-  on public.promotion_jobs
-  for all
-  using (false);
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'promotion_jobs'
+      and policyname = 'promotion_jobs_deny_all'
+  ) then
+    create policy promotion_jobs_deny_all
+      on public.promotion_jobs
+      for all
+      using (false);
+  end if;
+end
+$$;

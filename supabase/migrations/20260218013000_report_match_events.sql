@@ -27,7 +27,19 @@ create index if not exists report_match_events_session_idx
 
 alter table public.report_match_events enable row level security;
 
-create policy if not exists report_match_events_deny_all
-  on public.report_match_events
-  for all
-  using (false);
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'report_match_events'
+      and policyname = 'report_match_events_deny_all'
+  ) then
+    create policy report_match_events_deny_all
+      on public.report_match_events
+      for all
+      using (false);
+  end if;
+end
+$$;

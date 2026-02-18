@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 
+import { isReportAdminEmail } from '@/lib/report-admin-access';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 type EventName = 'analysis_completed' | 'near_exact_shown' | 'match_opened';
+type ReportEventType = 'lost' | 'found';
 
 interface ReportMatchEventRow {
   created_at: string;
@@ -11,7 +14,13 @@ interface ReportMatchEventRow {
   metadata: Record<string, unknown> | null;
   near_exact: boolean;
   region_id: number | null;
+  report_event_type: ReportEventType;
   session_id: string;
+}
+
+interface ReportMatchFeedbackRow {
+  animal_id: number;
+  created_at: string;
 }
 
 interface SessionAggregate {
@@ -94,6 +103,18 @@ function mapToRankedStats(input: Map<string, number>, limit = 10): RankedStat[] 
   return ranked.slice(0, limit);
 }
 
+function isMissingTableError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const maybe = error as { code?: unknown; message?: unknown };
+  const code = typeof maybe.code === 'string' ? maybe.code : '';
+  const message = typeof maybe.message === 'string' ? maybe.message : '';
+
+  return code === '42P01' || code === 'PGRST205' || message.includes('does not exist');
+}
+
 async function resolveRegionNames(supabase: ReturnType<typeof createSupabaseAdminClient>, ids: number[]) {
   if (!supabase || ids.length === 0) {
     return new Map<number, string>();
@@ -140,23 +161,55 @@ export async function GET(request: Request) {
     const rangeDays = parseRangeDays(url.searchParams.get('days'));
     const since = new Date(Date.now() - rangeDays * 24 * 60 * 60 * 1000).toISOString();
 
+    const serverClient = await createSupabaseServerClient();
+    if (!serverClient) {
+      return NextResponse.json({ error: 'Supabase not configured' }, { status: 500 });
+    }
+
+    const {
+      data: { user },
+      error: userError,
+    } = await serverClient.auth.getUser();
+
+    if (userError) {
+      console.error(userError);
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (!user || !isReportAdminEmail(user.email)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const supabase = createSupabaseAdminClient();
     if (!supabase) {
       return NextResponse.json({ error: 'Supabase admin not configured' }, { status: 500 });
     }
 
-    const { data, error } = await supabase
-      .from('report_match_events')
-      .select('created_at,event_name,matched_animal_id,metadata,near_exact,region_id,session_id')
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(5000);
+    const [{ data: eventData, error: eventError }, { data: feedbackData, error: feedbackError }] = await Promise.all([
+      supabase
+        .from('report_match_events')
+        .select('created_at,event_name,matched_animal_id,metadata,near_exact,region_id,report_event_type,session_id')
+        .gte('created_at', since)
+        .order('created_at', { ascending: false })
+        .limit(5000),
+      supabase
+        .from('report_match_feedback')
+        .select('animal_id,created_at')
+        .gte('created_at', since)
+        .order('created_at', { ascending: false })
+        .limit(5000),
+    ]);
 
-    if (error) {
-      throw error;
+    if (eventError) {
+      throw eventError;
     }
 
-    const rows = (data ?? []) as ReportMatchEventRow[];
+    if (feedbackError && !isMissingTableError(feedbackError)) {
+      throw feedbackError;
+    }
+
+    const rows = (eventData ?? []) as ReportMatchEventRow[];
+    const feedbackRows = isMissingTableError(feedbackError) ? [] : ((feedbackData ?? []) as ReportMatchFeedbackRow[]);
 
     let analysisCompleted = 0;
     let matchOpened = 0;
@@ -164,6 +217,11 @@ export async function GET(request: Request) {
 
     const sessions = new Map<string, SessionAggregate>();
     const topOpenedAnimalCounts = new Map<string, number>();
+
+    const byType = {
+      found: { analysisSessions: 0, sessionsWithNearExact: 0, sessionsWithOpens: 0 },
+      lost: { analysisSessions: 0, sessionsWithNearExact: 0, sessionsWithOpens: 0 },
+    };
 
     for (const row of rows) {
       const session = sessions.get(row.session_id) ?? {
@@ -211,12 +269,17 @@ export async function GET(request: Request) {
       }
 
       analysisSessions += 1;
+      const eventType = session.analysis.report_event_type;
+      byType[eventType].analysisSessions += 1;
+
       if (session.matchOpenedCount > 0) {
         sessionsWithOpens += 1;
+        byType[eventType].sessionsWithOpens += 1;
       }
 
       if (session.hasNearExactShown || session.analysis.near_exact) {
         sessionsWithNearExact += 1;
+        byType[eventType].sessionsWithNearExact += 1;
       }
 
       const isPotentialFalsePositive = session.matchOpenedCount === 0;
@@ -288,22 +351,41 @@ export async function GET(request: Request) {
       };
     });
 
+    const feedbackCount = feedbackRows.length;
+    const falsePositiveFlagRate = safeRate(feedbackCount, matchOpened);
+    const precisionProxy = Math.max(0, Number((1 - falsePositiveFlagRate).toFixed(4)));
+
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
       rangeDays,
       totals: {
         analysisCompleted,
         analysisSessions,
+        feedbackCount,
         matchOpened,
         nearExactShown,
         sessionsWithNearExact,
         sessionsWithOpens,
       },
       trends: {
+        falsePositiveFlagRate,
         nearExactRate: safeRate(sessionsWithNearExact, analysisSessions),
         openThroughRate: safeRate(sessionsWithOpens, analysisSessions),
+        precisionProxy,
       },
       views: {
+        byReportType: {
+          found: {
+            nearExactRate: safeRate(byType.found.sessionsWithNearExact, byType.found.analysisSessions),
+            openThroughRate: safeRate(byType.found.sessionsWithOpens, byType.found.analysisSessions),
+            sessions: byType.found.analysisSessions,
+          },
+          lost: {
+            nearExactRate: safeRate(byType.lost.sessionsWithNearExact, byType.lost.analysisSessions),
+            openThroughRate: safeRate(byType.lost.sessionsWithOpens, byType.lost.analysisSessions),
+            sessions: byType.lost.analysisSessions,
+          },
+        },
         topFalsePositiveBreeds,
         topFalsePositiveRegions,
         topOpenedAnimals,
