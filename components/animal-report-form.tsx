@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ReportAiAssistant } from '@/components/report-ai-assistant';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { extractAnimalColorKeys, formatAnimalColorLabel, getAnimalColorSuggestions } from '@/lib/animal-colors';
 import { toDateInputValue } from '@/lib/date';
@@ -1483,6 +1484,36 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     return eventType === 'lost' ? t('pages.report.titleLost') : t('pages.report.titleFound');
   })();
 
+  const applyAiPrefill = useCallback(
+    (prefill: {
+      animalType: AnimalType | null;
+      breedId: number | null;
+      color: string;
+      gender: Gender;
+      size: Size | null;
+    }) => {
+      if (prefill.animalType) {
+        skipTypeResetRef.current = true;
+        setAnimalType(prefill.animalType);
+      }
+
+      setBreedId(prefill.breedId ?? null);
+
+      if (prefill.color.trim().length > 0) {
+        setColor(prefill.color);
+      }
+
+      if (prefill.gender) {
+        setGender(prefill.gender);
+      }
+
+      if (prefill.size) {
+        setSize(prefill.size);
+      }
+    },
+    [],
+  );
+
   if (isCreate && createStep === 'review') {
     const typeKey = animalType as 'dog' | 'cat' | 'bird' | 'other';
     const translatedType = ((): string => {
@@ -1852,6 +1883,16 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="text-3xl font-bold text-primary">{title}</h1>
+
+      {isCreate ? (
+        <ReportAiAssistant
+          breeds={breeds}
+          eventType={eventType}
+          regionId={regionId}
+          districtId={districtId}
+          onApplyPrefill={applyAiPrefill}
+        />
+      ) : null}
 
       <form className="space-y-6" onSubmit={isEdit ? onEditSubmit : onCreateEditSubmit}>
         <div className="grid gap-4 md:grid-cols-2">

@@ -225,7 +225,25 @@
       "updateSuccess": "Hlášení bylo úspěšně upraveno.",
       "updateError": "Chyba při úpravě hlášení. Zkontrolujte konzoli.",
       "goToDashboard": "Přejít na nástěnku",
-      "submitAnother": "Odeslat další hlášení"
+      "submitAnother": "Odeslat další hlášení",
+      "ai": {
+        "title": "AI pomocník s fotkou (beta)",
+        "description": "Nejprve nahrajte jednu fotku. Navrhneme vyplnění formuláře a ukážeme možné shody v databázi.",
+        "previewAlt": "Náhled vybrané fotografie",
+        "processing": "Analyzuji fotku...",
+        "analyzeCta": "Analyzovat fotku a navrhnout shody",
+        "prefillApplied": "AI návrhy byly použity do formuláře ({confidence}% jistota). Vše můžete upravit.",
+        "nearExactWarning": "Našli jsme téměř přesnou existující položku. Odeslání můžete dokončit, ale nejdřív zkontrolujte navržené záznamy, ať nevznikají duplicity.",
+        "locationTip": "Tip: pro přesnější lokální shody vyberte okres/kraj.",
+        "closestMatches": "Nejbližší shody",
+        "matchMeta": "Jistota {confidence}% · skóre {score}",
+        "finderStrongMatchHint": "Silná shoda. Před novým hlášením nálezu nejdřív otevřete detail.",
+        "openListing": "Otevřít detail hlášení",
+        "photoRequired": "Nejprve prosím vyberte fotku.",
+        "analyzeFailed": "Analýza fotky se nezdařila.",
+        "matchFailed": "Nepodařilo se načíst kandidátní shody.",
+        "unexpectedError": "Při zpracování fotky došlo k chybě."
+      }
     },
     "login": {
       "title": "Přihlášení",

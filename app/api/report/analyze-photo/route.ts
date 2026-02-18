@@ -1,0 +1,168 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
+
+const geminiInferenceSchema = z.object({
+  animalType: z.enum(['dog', 'cat', 'bird', 'other']).nullable().optional(),
+  breedCandidates: z.array(z.string().trim().min(1)).max(5).default([]),
+  colorHints: z.array(z.string().trim().min(1)).max(5).default([]),
+  confidence: z.number().min(0).max(1).optional(),
+  description: z.string().trim().max(300).optional(),
+  gender: z.enum(['male', 'female', 'unknown']).nullable().optional(),
+  size: z.enum(['tiny', 'small', 'medium', 'large']).nullable().optional(),
+});
+
+type GeminiInference = z.infer<typeof geminiInferenceSchema>;
+
+function normalizeColorHints(input: string[]): string[] {
+  return [...new Set(input.map((value) => value.trim().toLowerCase()).filter((value) => value.length > 0))].slice(0, 5);
+}
+
+function normalizeBreedCandidates(input: string[]): string[] {
+  return [...new Set(input.map((value) => value.trim()).filter((value) => value.length > 0))].slice(0, 5);
+}
+
+function extractJsonPayload(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    return trimmed;
+  }
+
+  const codeBlockMatch = /```(?:json)?\s*([\s\S]+?)\s*```/i.exec(trimmed);
+  if (codeBlockMatch?.[1]) {
+    return codeBlockMatch[1].trim();
+  }
+
+  const firstBracket = trimmed.indexOf('{');
+  const lastBracket = trimmed.lastIndexOf('}');
+  if (firstBracket >= 0 && lastBracket > firstBracket) {
+    return trimmed.slice(firstBracket, lastBracket + 1);
+  }
+
+  throw new Error('Model response did not contain JSON payload.');
+}
+
+async function callGeminiForPhotoAnalysis(base64Image: string, mimeType: string): Promise<GeminiInference> {
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  if (!geminiApiKey) {
+    throw new Error('GEMINI_API_KEY is not configured.');
+  }
+
+  const model = process.env.GEMINI_IMAGE_MODEL ?? 'gemini-2.5-flash';
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
+
+  const prompt = `You are classifying one pet photo for a lost/found pet app.
+Return ONLY compact JSON with this exact shape:
+{
+  "animalType": "dog" | "cat" | "bird" | "other" | null,
+  "breedCandidates": string[],
+  "gender": "male" | "female" | "unknown" | null,
+  "size": "tiny" | "small" | "medium" | "large" | null,
+  "colorHints": string[],
+  "description": string,
+  "confidence": number
+}
+Rules:
+- confidence must be in range 0..1.
+- breedCandidates max 5, sorted by likelihood.
+- colorHints max 5, lowercase simple words.
+- If unsure, use null/unknown and lower confidence.`;
+
+  const response = await fetch(endpoint, {
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
+            { text: prompt },
+            {
+              inline_data: {
+                data: base64Image,
+                mime_type: mimeType,
+              },
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+      },
+    }),
+    headers: {
+      'content-type': 'application/json',
+    },
+    method: 'POST',
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Gemini request failed (${response.status}): ${errorBody}`);
+  }
+
+  const body = (await response.json()) as {
+    candidates?: Array<{
+      content?: {
+        parts?: Array<{ text?: string }>;
+      };
+    }>;
+  };
+
+  const text = body.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '';
+  if (!text) {
+    throw new Error('Gemini returned empty response.');
+  }
+
+  const jsonPayload = extractJsonPayload(text);
+  const parsed = geminiInferenceSchema.safeParse(JSON.parse(jsonPayload));
+  if (!parsed.success) {
+    throw new Error(`Gemini response schema mismatch: ${parsed.error.message}`);
+  }
+
+  return {
+    ...parsed.data,
+    breedCandidates: normalizeBreedCandidates(parsed.data.breedCandidates ?? []),
+    colorHints: normalizeColorHints(parsed.data.colorHints ?? []),
+    confidence: parsed.data.confidence ?? 0,
+  };
+}
+
+export async function POST(request: Request) {
+  try {
+    const formData = await request.formData();
+    const file = formData.get('photo');
+
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: 'Missing photo file.' }, { status: 400 });
+    }
+
+    if (file.size <= 0 || file.size > MAX_UPLOAD_SIZE) {
+      return NextResponse.json({ error: 'Photo size is invalid.' }, { status: 400 });
+    }
+
+    const mimeType = file.type || 'image/jpeg';
+    if (!mimeType.startsWith('image/')) {
+      return NextResponse.json({ error: 'Unsupported file type.' }, { status: 400 });
+    }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const base64Image = Buffer.from(arrayBuffer).toString('base64');
+
+    const inference = await callGeminiForPhotoAnalysis(base64Image, mimeType);
+
+    return NextResponse.json({
+      inferred: {
+        animalType: inference.animalType ?? null,
+        breedCandidates: inference.breedCandidates,
+        colorHints: inference.colorHints,
+        confidence: inference.confidence ?? 0,
+        description: inference.description ?? '',
+        gender: inference.gender ?? 'unknown',
+        size: inference.size ?? null,
+      },
+    });
+  } catch (error) {
+    console.error('Error analyzing report photo:', error);
+    return NextResponse.json({ error: 'Failed to analyze photo.' }, { status: 500 });
+  }
+}

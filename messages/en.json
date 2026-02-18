@@ -225,7 +225,25 @@
       "updateSuccess": "Your report was updated successfully.",
       "updateError": "Error updating report. Check dev console.",
       "goToDashboard": "Go to dashboard",
-      "submitAnother": "Submit another report"
+      "submitAnother": "Submit another report",
+      "ai": {
+        "title": "AI photo helper (beta)",
+        "description": "Upload one photo first. We'll suggest report fields and show possible existing matches.",
+        "previewAlt": "Selected photo preview",
+        "processing": "Analyzing photo...",
+        "analyzeCta": "Analyze photo and suggest matches",
+        "prefillApplied": "AI suggestions applied to the form ({confidence}% confidence). You can edit everything.",
+        "nearExactWarning": "We found a near-exact existing listing. You can continue submitting, but check the suggested listings first to avoid duplicates.",
+        "locationTip": "Tip: choose district/region for more relevant local matches.",
+        "closestMatches": "Closest matches",
+        "matchMeta": "Confidence {confidence}% · score {score}",
+        "finderStrongMatchHint": "Strong match detected. Open detail first before posting a new found listing.",
+        "openListing": "Open listing detail",
+        "photoRequired": "Please select a photo first.",
+        "analyzeFailed": "Photo analysis failed.",
+        "matchFailed": "Could not fetch candidate matches.",
+        "unexpectedError": "Something went wrong while processing the photo."
+      }
     },
     "login": {
       "title": "Login",

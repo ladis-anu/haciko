@@ -1,0 +1,270 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
+import { isNearExactMatch, scoreMatch } from '@/lib/report-matching/score';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import type {
+  MatchCandidate,
+  MatchEventType,
+  MatchProbe,
+  MatchableAnimalType,
+  MatchableGender,
+  MatchableSize,
+} from '@/lib/report-matching/score';
+
+const requestSchema = z.object({
+  eventType: z.enum(['lost', 'found']),
+  animalType: z.enum(['dog', 'cat', 'bird', 'other']).optional(),
+  breedId: z.number().int().positive().optional(),
+  districtId: z.number().int().positive().optional(),
+  regionId: z.number().int().positive().optional(),
+  gender: z.enum(['male', 'female', 'unknown']).optional(),
+  size: z.enum(['tiny', 'small', 'medium', 'large']).optional(),
+  colorCodes: z.array(z.string().trim().min(1)).max(5).optional(),
+  limit: z.number().int().min(1).max(20).default(8),
+  includeSameEventType: z.boolean().default(false),
+});
+
+type AnimalRow = {
+  id: number;
+  event_type: MatchEventType;
+  status: string | null;
+  animal_type: MatchableAnimalType | null;
+  breed_id: number | null;
+  gender: MatchableGender | null;
+  size: MatchableSize | null;
+  color_codes?: string[] | null;
+  color: string | null;
+  region_id: number | null;
+  district_id: number | null;
+  event_date: string | null;
+  last_seen: string | null;
+  city: string | null;
+  name: string | null;
+  photo_url: string | null;
+};
+
+type RankedMatch = {
+  confidence: number;
+  id: number;
+  isNearExact: boolean;
+  name: string | null;
+  photoUrl: string | null;
+  score: number;
+  summary: {
+    animalType: MatchableAnimalType | null;
+    breedId: number | null;
+    city: string | null;
+    color: string | null;
+    districtId: number | null;
+    eventType: MatchEventType;
+    gender: MatchableGender | null;
+    lastSeen: string | null;
+    regionId: number | null;
+    size: MatchableSize | null;
+    status: string | null;
+  };
+};
+
+function getLocationPriority(match: RankedMatch, probe: MatchProbe): number {
+  if (probe.districtId) {
+    if (match.summary.districtId === probe.districtId) {
+      return 0;
+    }
+
+    if (probe.regionId && match.summary.regionId === probe.regionId) {
+      return 1;
+    }
+
+    return 2;
+  }
+
+  if (probe.regionId && match.summary.regionId === probe.regionId) {
+    return 0;
+  }
+
+  return 1;
+}
+
+function sortMatches(items: RankedMatch[], probe: MatchProbe): RankedMatch[] {
+  const sorted: RankedMatch[] = [];
+
+  for (const item of items) {
+    let insertionIndex = sorted.length;
+    const itemPriority = getLocationPriority(item, probe);
+
+    for (let i = 0; i < sorted.length; i += 1) {
+      const current = sorted[i];
+      const currentPriority = getLocationPriority(current, probe);
+
+      if (itemPriority < currentPriority) {
+        insertionIndex = i;
+        break;
+      }
+
+      if (itemPriority === currentPriority && current.score < item.score) {
+        insertionIndex = i;
+        break;
+      }
+    }
+
+    sorted.splice(insertionIndex, 0, item);
+  }
+
+  return sorted;
+}
+
+function isMissingColorCodesColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const maybe = error as { code?: unknown; message?: unknown };
+  const code = typeof maybe.code === 'string' ? maybe.code : '';
+  const message = typeof maybe.message === 'string' ? maybe.message : '';
+
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    message.includes("Could not find the 'color_codes' column") ||
+    message.includes('column color_codes does not exist')
+  );
+}
+
+function extractColorCodesFromColor(color: string | null | undefined): string[] {
+  if (!color) {
+    return [];
+  }
+
+  return color
+    .split(/[/,+;]| and | a | i /gi)
+    .map((value) => value.trim().toLowerCase())
+    .filter((value) => value.length > 0)
+    .slice(0, 5);
+}
+
+function toCandidate(row: AnimalRow): MatchCandidate {
+  return {
+    animalType: row.animal_type,
+    breedId: row.breed_id,
+    colorCodes: Array.isArray(row.color_codes)
+      ? row.color_codes.filter((value): value is string => typeof value === 'string')
+      : extractColorCodesFromColor(row.color),
+    districtId: row.district_id,
+    eventDate: row.event_date,
+    eventType: row.event_type,
+    gender: row.gender,
+    id: row.id,
+    lastSeen: row.last_seen,
+    regionId: row.region_id,
+    size: row.size,
+    status: row.status,
+  };
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const parsed = requestSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          details: parsed.error.flatten(),
+          error: 'Invalid request body.',
+        },
+        { status: 400 },
+      );
+    }
+
+    const input = parsed.data;
+    const oppositeEventType: MatchEventType = input.eventType === 'lost' ? 'found' : 'lost';
+    const eventsToInclude = input.includeSameEventType ? [oppositeEventType, input.eventType] : [oppositeEventType];
+
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return NextResponse.json({ error: 'Supabase not configured' }, { status: 500 });
+    }
+
+    const selectBase =
+      'id,event_type,status,animal_type,breed_id,gender,size,color,region_id,district_id,event_date,last_seen,city,name,photo_url';
+
+    let data: AnimalRow[] | null = null;
+    let queryError: unknown = null;
+
+    ({ data, error: queryError } = await supabase
+      .from('animal')
+      .select(`${selectBase},color_codes`)
+      .in('event_type', eventsToInclude)
+      .neq('status', 'saved')
+      .order('last_seen', { ascending: false, nullsFirst: false })
+      .limit(400));
+
+    if (queryError && isMissingColorCodesColumnError(queryError)) {
+      ({ data, error: queryError } = await supabase
+        .from('animal')
+        .select(selectBase)
+        .in('event_type', eventsToInclude)
+        .neq('status', 'saved')
+        .order('last_seen', { ascending: false, nullsFirst: false })
+        .limit(400));
+    }
+
+    if (queryError) {
+      throw queryError;
+    }
+
+    const probe: MatchProbe = {
+      animalType: input.animalType,
+      breedId: input.breedId,
+      colorCodes: input.colorCodes,
+      districtId: input.districtId,
+      eventType: input.eventType,
+      gender: input.gender,
+      regionId: input.regionId,
+      size: input.size,
+    };
+
+    const ranked = sortMatches(
+      (data ?? []).map((row) => {
+        const candidate = toCandidate(row);
+        const scored = scoreMatch(probe, candidate);
+
+        return {
+          confidence: scored.confidence,
+          id: row.id,
+          isNearExact: isNearExactMatch(scored),
+          name: row.name,
+          photoUrl: row.photo_url,
+          score: scored.score,
+          summary: {
+            animalType: row.animal_type,
+            breedId: row.breed_id,
+            city: row.city,
+            color: row.color,
+            districtId: row.district_id,
+            eventType: row.event_type,
+            gender: row.gender,
+            lastSeen: row.last_seen,
+            regionId: row.region_id,
+            size: row.size,
+            status: row.status,
+          },
+        };
+      }),
+      probe,
+    ).slice(0, input.limit);
+
+    return NextResponse.json({
+      hasNearExactMatch: ranked.some((item) => item.isNearExact),
+      matches: ranked,
+      strategy: {
+        considersSameEventType: input.includeSameEventType,
+        oppositeEventType,
+      },
+    });
+  } catch (error) {
+    console.error('Error matching report candidates:', error);
+    return NextResponse.json({ error: 'Failed to calculate candidate matches.' }, { status: 500 });
+  }
+}
