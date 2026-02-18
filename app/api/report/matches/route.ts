@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { isNearExactMatch, resolveMatchTier, scoreMatch } from '@/lib/report-matching/score';
+import {
+  buildCandidateEmbedding,
+  buildProbeEmbedding,
+  cosineSimilarity,
+  REPORT_EMBEDDING_DIMENSIONS,
+} from '@/lib/report-matching/embedding';
+import { MATCH_THRESHOLDS, resolveMatchTier, scoreMatch } from '@/lib/report-matching/score';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type {
   MatchCandidate,
@@ -24,6 +30,7 @@ const requestSchema = z.object({
   colorCodes: z.array(z.string().trim().min(1)).max(5).optional(),
   limit: z.number().int().min(1).max(20).default(8),
   includeSameEventType: z.boolean().default(false),
+  queryEmbedding: z.array(z.number().finite()).length(REPORT_EMBEDDING_DIMENSIONS).optional(),
 });
 
 type AnimalRow = {
@@ -49,10 +56,12 @@ type RankedMatch = {
   confidence: number;
   id: number;
   isNearExact: boolean;
+  metadataScore: number;
   name: string | null;
   photoUrl: string | null;
   score: number;
   tier: MatchTier;
+  visualSimilarity: number | null;
   summary: {
     animalType: MatchableAnimalType | null;
     breedId: number | null;
@@ -226,20 +235,34 @@ export async function POST(request: Request) {
       regionId: input.regionId,
       size: input.size,
     };
+    const probeEmbedding = buildProbeEmbedding(probe);
+    const incomingQueryEmbedding = input.queryEmbedding;
+    const queryEmbedding = incomingQueryEmbedding
+      ? probeEmbedding.map((value, index) => (value + (incomingQueryEmbedding[index] ?? 0)) / 2)
+      : null;
 
     const ranked = sortMatches(
       (data ?? []).map((row) => {
         const candidate = toCandidate(row);
         const scored = scoreMatch(probe, candidate);
 
+        const metadataScore = scored.score;
+        const visualSimilarity = queryEmbedding
+          ? Number((Math.max(0, cosineSimilarity(queryEmbedding, buildCandidateEmbedding(candidate))) * 100).toFixed(2))
+          : null;
+        const blendedScore =
+          visualSimilarity == null ? metadataScore : Math.round(metadataScore * 0.8 + visualSimilarity * 0.2);
+
         return {
-          confidence: scored.confidence,
+          confidence: Math.round((blendedScore / 100) * 100),
           id: row.id,
-          isNearExact: isNearExactMatch(scored),
+          isNearExact: blendedScore >= MATCH_THRESHOLDS.nearExact,
+          metadataScore,
           name: row.name,
           photoUrl: row.photo_url,
-          score: scored.score,
-          tier: resolveMatchTier(scored.score),
+          score: blendedScore,
+          tier: resolveMatchTier(blendedScore),
+          visualSimilarity,
           summary: {
             animalType: row.animal_type,
             breedId: row.breed_id,

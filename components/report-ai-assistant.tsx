@@ -34,6 +34,7 @@ interface AnalyzePhotoResponse {
     gender: Gender;
     size: Size | null;
   };
+  queryEmbedding?: number[];
 }
 
 interface MatchItem {
@@ -207,6 +208,7 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
           gender: inferred.gender,
           includeSameEventType: false,
           limit: 8,
+          queryEmbedding: analyzeJson.queryEmbedding,
           regionId: regionId ?? undefined,
           size: inferred.size ?? undefined,
         }),

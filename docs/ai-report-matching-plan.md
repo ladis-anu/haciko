@@ -213,10 +213,12 @@ Planned tables:
 - ✅ Add Phase 3.2 aggregate slices (precision proxy, false-positive rate, lost vs found slices)
 - ⏳ Add true precision@k panel once explicit positive labels are collected
 
-### Phase 4
+### Phase 4 (started)
 
-- Add image embeddings + vector similarity
-- Blend vector score with metadata score (hybrid ranker)
+- ✅ Add deterministic embedding generator for report/candidate signals (`lib/report-matching/embedding.ts`)
+- ✅ Add hybrid ranking blend in `/api/report/matches` (metadata 80% + visual-similarity proxy 20%)
+- ✅ Pass query embedding from photo analysis endpoint to matching request
+- ⏳ Add true image embeddings store (`animal_image_feature`) and ANN/vector retrieval
 
 ---
 

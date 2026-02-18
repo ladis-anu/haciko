@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { buildReportEmbedding } from '@/lib/report-matching/embedding';
+
 const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
 
 const geminiInferenceSchema = z.object({
@@ -150,6 +152,15 @@ export async function POST(request: Request) {
 
     const inference = await callGeminiForPhotoAnalysis(base64Image, mimeType);
 
+    const queryEmbedding = buildReportEmbedding({
+      animalType: inference.animalType ?? null,
+      breedCandidates: inference.breedCandidates,
+      colorHints: inference.colorHints,
+      description: inference.description ?? null,
+      gender: inference.gender ?? null,
+      size: inference.size ?? null,
+    });
+
     return NextResponse.json({
       inferred: {
         animalType: inference.animalType ?? null,
@@ -160,6 +171,7 @@ export async function POST(request: Request) {
         gender: inference.gender ?? 'unknown',
         size: inference.size ?? null,
       },
+      queryEmbedding,
     });
   } catch (error) {
     console.error('Error analyzing report photo:', error);
