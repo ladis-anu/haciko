@@ -151,6 +151,10 @@ If confidence is low:
   - Input: telemetry event payload
   - Output: persisted event row for later evaluation/admin analytics
 
+- `GET /api/report/match-events/summary` ✅ implemented
+  - Input: optional `days` query param (1..90)
+  - Output: admin-ready aggregates (near-exact rate, open-through rate, top false-positive breeds/regions)
+
 ## Data model additions
 
 Implemented table:
@@ -190,7 +194,8 @@ Planned tables:
 
 - ✅ Add real vision model integration and confidence-calibrated prefill (Gemini)
 - ✅ Add telemetry event logging (`report_match_events`) for analysis completed / near-exact shown / listing opened
-- ⏳ Add evaluation dashboard (precision@k, contact conversion, duplicate prevention)
+- ✅ Add dashboard query layer via `/api/report/match-events/summary` (near-exact, open-through, false-positive aggregates)
+- ⏳ Add evaluation dashboard UI (precision@k, contact conversion, duplicate prevention)
 
 ### Phase 4
 

@@ -46,7 +46,10 @@ interface MatchItem {
   photoUrl: string | null;
   summary: {
     city: string | null;
+    districtId: number | null;
     eventType: EventType;
+    breedId: number | null;
+    regionId: number | null;
   };
 }
 
@@ -226,6 +229,10 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
         eventName: 'analysis_completed',
         matchedAnimalIds: topMatchIds,
         metadata: {
+          inferredAnimalType: inferred.animalType,
+          inferredBreedCandidate: inferred.breedCandidates[0] ?? null,
+          inferredBreedId: resolvedBreedId,
+          inferredConfidence: inferred.confidence,
           topMatchCount: topMatchIds.length,
         },
         nearExact: matchJson.hasNearExactMatch,
@@ -335,6 +342,9 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
                             matchedAnimalId: match.id,
                             nearExact: match.isNearExact,
                             metadata: {
+                              matchedBreedId: match.summary.breedId,
+                              matchedDistrictId: match.summary.districtId,
+                              matchedRegionId: match.summary.regionId,
                               score: match.score,
                               tier: match.tier,
                             },
