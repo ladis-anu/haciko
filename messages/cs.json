@@ -432,7 +432,9 @@
     },
     "review": {
       "title": "Zkontrolujte hlášení",
-      "confirm": "Potvrdit odeslání"
+      "confirm": "Potvrdit odeslání",
+      "previewTitle": "Jak bude hlášení vypadat",
+      "previewDescription": "Toto je živý náhled karty ve stylu výpisu ztracených/nalezených."
     }
   },
   "footer": {

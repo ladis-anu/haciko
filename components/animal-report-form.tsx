@@ -23,6 +23,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { AnimalCard } from '@/components/animal-card';
+import type { AnimalListItem } from '@/components/animal-card';
 import { ReportAiAssistant } from '@/components/report-ai-assistant';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { extractAnimalColorKeys, formatAnimalColorLabel, getAnimalColorSuggestions } from '@/lib/animal-colors';
@@ -627,7 +629,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   };
 
   const setValidationError = useCallback(
-    (field: keyof AnimalReportInitialValues, kind: 'required' | 'invalid' = 'required') => {
+    (field: keyof AnimalReportInitialValues | 'photo_file', kind: 'required' | 'invalid' = 'required') => {
       setSubmissionState('error');
       setSubmissionMessage(
         t(kind === 'invalid' ? 'validation.invalid' : 'validation.required', {
@@ -657,6 +659,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     }
     if (!color.trim()) {
       setValidationError('color');
+      return null;
+    }
+    if (isCreate && photoItemsRef.current.length === 0) {
+      setValidationError('photo_file');
       return null;
     }
     if (!city.trim()) {
@@ -741,6 +747,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     eventType,
     fullName,
     gender,
+    isCreate,
     name,
     phone,
     regionId,
@@ -1277,7 +1284,93 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     await submitToSupabase('edit');
   }
 
-  const onCreateEditSubmit = (e: React.FormEvent) => {
+  const persistCreateDraft = useCallback(
+    async (step: 'edit' | 'review', tier: ListingTier): Promise<string> => {
+      const id = draftId ?? createId();
+
+      saveReportDraftToSession(id, {
+        age,
+        animalType,
+        breedId,
+        city,
+        color,
+        districtId,
+        email,
+        eventDate,
+        eventType,
+        fullName,
+        gender,
+        listingTier: tier,
+        name,
+        phone,
+        photos: photoItemsRef.current.map((p) => ({
+          error: p.error,
+          hasFile: Boolean(p.file),
+          id: p.id,
+          publicUrl: p.publicUrl ?? null,
+          status: p.status,
+          storagePath: p.storagePath ?? null,
+        })),
+        rewardAmount,
+        rewardOffered,
+        regionId,
+        savedAt: Date.now(),
+        size,
+        step,
+        street,
+        version: 1,
+        zip,
+      });
+
+      try {
+        await saveReportDraftFiles(
+          id,
+          photoItemsRef.current
+            .filter((p): p is PhotoItem & { file: File } => Boolean(p.file))
+            .map((p) => ({ file: p.file, photoId: p.id })),
+        );
+      } catch (saveFilesError) {
+        console.error(saveFilesError);
+      }
+
+      setDraftId(id);
+
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        params.set('type', eventType);
+        params.set('draft', id);
+        params.set('step', step);
+        window.history.replaceState({}, '', `/${locale}/report?${params.toString()}`);
+      }
+
+      return id;
+    },
+    [
+      age,
+      animalType,
+      breedId,
+      city,
+      color,
+      districtId,
+      draftId,
+      email,
+      eventDate,
+      eventType,
+      fullName,
+      gender,
+      locale,
+      name,
+      phone,
+      regionId,
+      rewardAmount,
+      rewardOffered,
+      size,
+      street,
+      zip,
+    ],
+  );
+
+  const onCreateEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submissionState === 'submitting') {
       return;
@@ -1290,6 +1383,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
 
     setSubmissionState('idle');
     setSubmissionMessage(null);
+    await persistCreateDraft('review', listingTier);
     setCreateStep('review');
   };
 
@@ -1307,53 +1401,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     try {
       const { data, error: userError } = await supabase.auth.getUser();
       if (userError || !data.user) {
-        const id = draftId ?? createId();
-        saveReportDraftToSession(id, {
-          age,
-          animalType,
-          breedId,
-          city,
-          color,
-          districtId,
-          email,
-          eventDate,
-          eventType,
-          fullName,
-          gender,
-          listingTier: finalTier,
-          name,
-          phone,
-          photos: photoItemsRef.current.map((p) => ({
-            error: p.error,
-            hasFile: Boolean(p.file),
-            id: p.id,
-            publicUrl: p.publicUrl ?? null,
-            status: p.status,
-            storagePath: p.storagePath ?? null,
-          })),
-          rewardAmount,
-          rewardOffered,
-          regionId,
-          savedAt: Date.now(),
-          size,
-          step: 'review',
-          street,
-          version: 1,
-          zip,
-        });
-
-        try {
-          await saveReportDraftFiles(
-            id,
-            photoItemsRef.current
-              .filter((p): p is PhotoItem & { file: File } => Boolean(p.file))
-              .map((p) => ({ file: p.file, photoId: p.id })),
-          );
-        } catch (saveFilesError) {
-          console.error(saveFilesError);
-        }
-
-        setDraftId(id);
+        await persistCreateDraft('review', finalTier);
         setAuthDialogOpen(true);
         return;
       }
@@ -1517,6 +1565,14 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     [],
   );
 
+  useEffect(() => {
+    if (!isCreate || createStep !== 'review') {
+      return;
+    }
+
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [createStep, isCreate]);
+
   if (isCreate && createStep === 'review') {
     const typeKey = animalType as 'dog' | 'cat' | 'bird' | 'other';
     const translatedType = ((): string => {
@@ -1541,24 +1597,27 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       return t('animal.reward.check');
     })();
     const translatedColor = formatAnimalColorLabel(color, (key) => t(key as never));
+    const previewReward = rewardOffered ? Number.parseFloat(rewardAmount) : null;
+    const previewAnimal: AnimalListItem = {
+      animal_type: animalType,
+      city,
+      color,
+      district_id: districtId,
+      event_type: eventType,
+      gender,
+      id: createdAnimalId ?? 0,
+      last_seen: eventDate ? `${eventDate}T12:00:00.000Z` : null,
+      name: name.trim() || null,
+      photo_url: photoItems[0]?.publicUrl ?? photoItems[0]?.previewUrl,
+      region_id: regionId,
+      reward: rewardOffered && Number.isFinite(previewReward) ? previewReward : null,
+      size,
+      status: 'lost',
+    };
 
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="mx-auto max-w-6xl space-y-6">
         <h1 className="text-3xl font-bold text-primary">{t('form.review.title')}</h1>
-
-        <Card className="overflow-hidden">
-          <div className="relative aspect-[16/9] w-full bg-muted">
-            {photoItems[0]?.publicUrl || photoItems[0]?.previewUrl ? (
-              <img
-                src={photoItems[0]?.publicUrl ?? photoItems[0]?.previewUrl ?? ''}
-                alt={t('pages.animal.photoAltFallback')}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="h-full w-full bg-gradient-to-br from-tussock-50 to-tussock-200" />
-            )}
-          </div>
-        </Card>
 
         {photoItems.length ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
@@ -1584,201 +1643,215 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           </div>
         ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('form.report.animalInfo')}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.event_type')}</span>
-              <span className="font-medium">
-                {eventType === 'lost' ? t('animal.events.lost') : t('animal.events.found')}
-              </span>
-            </div>
-            {eventType === 'lost' ? (
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-muted-foreground">{t('form.fields.listing_tier')}</span>
-                <span className="font-medium">
-                  {listingTier === PAID_LISTING_PLAN_CODE
-                    ? t('form.report.listingTier.paidLabel')
-                    : t('form.report.listingTier.freeLabel')}
-                </span>
-              </div>
-            ) : null}
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.event_date')}</span>
-              <span className="font-medium">{eventDate || t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.animal_type')}</span>
-              <span className="font-medium">{translatedType}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.breed_id')}</span>
-              <span className="font-medium">{selectedBreedName ?? t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.name')}</span>
-              <span className="font-medium">{name?.trim() ? name.trim() : t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.gender')}</span>
-              <span className="font-medium">
-                {gender ? t(`animal.genders.${gender}` as const) : t('common.notProvided')}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.size')}</span>
-              <span className="font-medium">{size ? t(`animal.sizes.${size}` as const) : t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.color')}</span>
-              <span className="font-medium">{translatedColor ?? t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.age')}</span>
-              <span className="font-medium">{age?.trim() ? age.trim() : t('common.notProvided')}</span>
-            </div>
-            {eventType === 'lost' ? (
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-muted-foreground">{t('animal.reward.label')}</span>
-                <span className="font-medium">{rewardReviewText}</span>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('filters.location')}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.region_id')}</span>
-              <span className="font-medium">{selectedRegionName ?? t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.district_id')}</span>
-              <span className="font-medium">{selectedDistrictName ?? t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.city')}</span>
-              <span className="font-medium">{city?.trim() ? city.trim() : t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.street')}</span>
-              <span className="font-medium">{street?.trim() ? street.trim() : t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.zip')}</span>
-              <span className="font-medium">{zip?.trim() ? zip.trim() : t('common.notProvided')}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {eventType === 'lost' ? t('form.report.contactInfoOwner') : t('form.report.contactInfoFinder')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 text-sm">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.full_name')}</span>
-              <span className="font-medium">{fullName?.trim() ? fullName.trim() : t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.email')}</span>
-              <span className="font-medium">{email?.trim() ? email.trim() : t('common.notProvided')}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">{t('form.fields.phone')}</span>
-              <span className="font-medium">{phone?.trim() ? phone.trim() : t('common.notProvided')}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {eventType === 'lost' ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('form.report.listingTier.label')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <label
-                aria-label={t('form.report.listingTier.freeLabel')}
-                className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
-                <input
-                  type="radio"
-                  name="listingTierReview"
-                  value="free"
-                  checked={listingTier === 'free'}
-                  onChange={() => setListingTier('free')}
-                  className="mt-1 h-4 w-4"
-                />
-                <div className="space-y-1">
-                  <p className="font-medium">{t('form.report.listingTier.freeLabel')}</p>
-                  <p className="text-sm text-muted-foreground">{t('form.report.listingTier.freeHelp')}</p>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('form.report.animalInfo')}</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3 text-sm">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.event_type')}</span>
+                  <span className="font-medium">
+                    {eventType === 'lost' ? t('animal.events.lost') : t('animal.events.found')}
+                  </span>
                 </div>
-              </label>
-
-              {IS_PAID_LISTING_UI_ENABLED ? (
-                <label
-                  aria-label={t('form.report.listingTier.paidLabel')}
-                  className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
-                  <input
-                    type="radio"
-                    name="listingTierReview"
-                    value={PAID_LISTING_PLAN_CODE}
-                    checked={listingTier === PAID_LISTING_PLAN_CODE}
-                    onChange={() => setListingTier(PAID_LISTING_PLAN_CODE)}
-                    className="mt-1 h-4 w-4"
-                  />
-                  <div className="space-y-1">
-                    <p className="font-medium">{t('form.report.listingTier.paidLabel')}</p>
-                    <p className="text-sm text-muted-foreground">{t('form.report.listingTier.paidHelp')}</p>
+                {eventType === 'lost' ? (
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">{t('form.fields.listing_tier')}</span>
+                    <span className="font-medium">
+                      {listingTier === PAID_LISTING_PLAN_CODE
+                        ? t('form.report.listingTier.paidLabel')
+                        : t('form.report.listingTier.freeLabel')}
+                    </span>
                   </div>
-                </label>
-              ) : null}
-            </CardContent>
-          </Card>
-        ) : null}
+                ) : null}
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.event_date')}</span>
+                  <span className="font-medium">{eventDate || t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.animal_type')}</span>
+                  <span className="font-medium">{translatedType}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.breed_id')}</span>
+                  <span className="font-medium">{selectedBreedName ?? t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.name')}</span>
+                  <span className="font-medium">{name?.trim() ? name.trim() : t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.gender')}</span>
+                  <span className="font-medium">
+                    {gender ? t(`animal.genders.${gender}` as const) : t('common.notProvided')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.size')}</span>
+                  <span className="font-medium">
+                    {size ? t(`animal.sizes.${size}` as const) : t('common.notProvided')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.color')}</span>
+                  <span className="font-medium">{translatedColor ?? t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.age')}</span>
+                  <span className="font-medium">{age?.trim() ? age.trim() : t('common.notProvided')}</span>
+                </div>
+                {eventType === 'lost' ? (
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">{t('animal.reward.label')}</span>
+                    <span className="font-medium">{rewardReviewText}</span>
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={() => setCreateStep('edit')}>
-            {t('common.back')}
-          </Button>
-          {eventType === 'lost' ? (
-            <>
-              <Button
-                type="button"
-                variant={listingTier === 'free' ? 'default' : 'outline'}
-                onClick={() => void onCreateConfirm('free')}
-                disabled={
-                  photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
-                }>
-                {t('pages.report.submitFreeListing')}
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('filters.location')}</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3 text-sm">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.region_id')}</span>
+                  <span className="font-medium">{selectedRegionName ?? t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.district_id')}</span>
+                  <span className="font-medium">{selectedDistrictName ?? t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.city')}</span>
+                  <span className="font-medium">{city?.trim() ? city.trim() : t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.street')}</span>
+                  <span className="font-medium">{street?.trim() ? street.trim() : t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.zip')}</span>
+                  <span className="font-medium">{zip?.trim() ? zip.trim() : t('common.notProvided')}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  {eventType === 'lost' ? t('form.report.contactInfoOwner') : t('form.report.contactInfoFinder')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3 text-sm">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.full_name')}</span>
+                  <span className="font-medium">{fullName?.trim() ? fullName.trim() : t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.email')}</span>
+                  <span className="font-medium">{email?.trim() ? email.trim() : t('common.notProvided')}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.phone')}</span>
+                  <span className="font-medium">{phone?.trim() ? phone.trim() : t('common.notProvided')}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {eventType === 'lost' ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('form.report.listingTier.label')}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <label
+                    aria-label={t('form.report.listingTier.freeLabel')}
+                    className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                    <input
+                      type="radio"
+                      name="listingTierReview"
+                      value="free"
+                      checked={listingTier === 'free'}
+                      onChange={() => setListingTier('free')}
+                      className="mt-1 h-4 w-4"
+                    />
+                    <div className="space-y-1">
+                      <p className="font-medium">{t('form.report.listingTier.freeLabel')}</p>
+                      <p className="text-sm text-muted-foreground">{t('form.report.listingTier.freeHelp')}</p>
+                    </div>
+                  </label>
+
+                  {IS_PAID_LISTING_UI_ENABLED ? (
+                    <label
+                      aria-label={t('form.report.listingTier.paidLabel')}
+                      className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                      <input
+                        type="radio"
+                        name="listingTierReview"
+                        value={PAID_LISTING_PLAN_CODE}
+                        checked={listingTier === PAID_LISTING_PLAN_CODE}
+                        onChange={() => setListingTier(PAID_LISTING_PLAN_CODE)}
+                        className="mt-1 h-4 w-4"
+                      />
+                      <div className="space-y-1">
+                        <p className="font-medium">{t('form.report.listingTier.paidLabel')}</p>
+                        <p className="text-sm text-muted-foreground">{t('form.report.listingTier.paidHelp')}</p>
+                      </div>
+                    </label>
+                  ) : null}
+                </CardContent>
+              </Card>
+            ) : null}
+
+            <div className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-lg border bg-background/95 p-3 shadow-sm backdrop-blur sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => setCreateStep('edit')}>
+                {t('common.back')}
               </Button>
-              {IS_PAID_LISTING_UI_ENABLED ? (
+              {eventType === 'lost' ? (
+                <>
+                  <Button
+                    type="button"
+                    variant={listingTier === 'free' ? 'default' : 'outline'}
+                    onClick={() => void onCreateConfirm('free')}
+                    disabled={
+                      photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
+                    }>
+                    {t('pages.report.submitFreeListing')}
+                  </Button>
+                  {IS_PAID_LISTING_UI_ENABLED ? (
+                    <Button
+                      type="button"
+                      onClick={() => void onCreateConfirm(PAID_LISTING_PLAN_CODE)}
+                      disabled={
+                        photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
+                      }>
+                      {t('pages.report.submitPaidListing')}
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
                 <Button
                   type="button"
-                  onClick={() => void onCreateConfirm(PAID_LISTING_PLAN_CODE)}
+                  onClick={() => void onCreateConfirm()}
                   disabled={
                     photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
                   }>
-                  {t('pages.report.submitPaidListing')}
+                  {t('form.review.confirm')}
                 </Button>
-              ) : null}
-            </>
-          ) : (
-            <Button
-              type="button"
-              onClick={() => void onCreateConfirm()}
-              disabled={
-                photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
-              }>
-              {t('form.review.confirm')}
-            </Button>
-          )}
+              )}
+            </div>
+          </div>
+
+          <aside className="space-y-3 lg:sticky lg:top-6 lg:self-start">
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold">{t('form.review.previewTitle')}</h2>
+              <p className="text-sm text-muted-foreground">{t('form.review.previewDescription')}</p>
+            </div>
+            <AnimalCard animal={previewAnimal} interactive={false} />
+          </aside>
         </div>
 
         <Dialog open={authDialogOpen} onOpenChange={setAuthDialogOpen}>
@@ -2202,6 +2275,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                 type="file"
                 accept="image/*"
                 multiple
+                required={isCreate && photoItems.length === 0}
                 ref={photoInputRef}
                 onChange={(e) => onPhotosSelected(e.target.files)}
               />

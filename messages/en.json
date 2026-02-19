@@ -432,7 +432,9 @@
     },
     "review": {
       "title": "Review Your Report",
-      "confirm": "Confirm Submission"
+      "confirm": "Confirm Submission",
+      "previewTitle": "How your listing will look",
+      "previewDescription": "This is a live preview card from the lost/found feed style."
     }
   },
   "footer": {

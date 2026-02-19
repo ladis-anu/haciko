@@ -32,7 +32,7 @@ export interface AnimalListItem {
   reward?: number | string | null;
 }
 
-export function AnimalCard({ animal }: { animal: AnimalListItem }) {
+export function AnimalCard({ animal, interactive = true }: { animal: AnimalListItem; interactive?: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
 
@@ -71,49 +71,61 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
   const displayColor = translatedColor ?? (animal.color?.trim() ? animal.color.trim() : null);
   const hasGenderChip = Boolean(animal.gender && animal.gender !== 'unknown');
 
+  const media = (
+    <div className="relative aspect-[4/3] w-full bg-muted">
+      <div className="absolute left-2 top-2 z-10 flex flex-wrap items-center gap-2">
+        <span
+          className={cn(
+            'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
+            animal.event_type === 'lost' ? 'bg-rose-600/90' : 'bg-sky-600/90',
+          )}>
+          {eventLabel}
+        </span>
+        {isSaved ? (
+          <span className="rounded-full bg-emerald-600/90 px-2 py-0.5 text-xs font-medium text-white shadow-sm">
+            {t('animal.listingStatus.saved')}
+          </span>
+        ) : null}
+      </div>
+      {promotionStatusLabel ? (
+        <div className="absolute right-2 top-2 z-10">
+          <span
+            className={cn(
+              'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
+              promotionUiStatus ? promotionUiStatusClassName(promotionUiStatus) : '',
+            )}>
+            {promotionStatusLabel}
+          </span>
+        </div>
+      ) : null}
+      {animal.photo_url ? (
+        // Use <img> to avoid Next Image remotePatterns setup for Supabase public URLs.
+        // If you want Next/Image optimization later, we can whitelist the Supabase host in next.config.ts.
+        <img src={animal.photo_url} alt={title} className="h-full w-full object-cover" loading="lazy" />
+      ) : (
+        <div className="h-full w-full bg-gradient-to-br from-tussock-50 to-tussock-200" />
+      )}
+    </div>
+  );
+
   return (
     <Card className={cn('overflow-hidden', isSaved && 'opacity-70')}>
-      <Link href={href} className="block">
-        <div className="relative aspect-[4/3] w-full bg-muted">
-          <div className="absolute left-2 top-2 z-10 flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
-                animal.event_type === 'lost' ? 'bg-rose-600/90' : 'bg-sky-600/90',
-              )}>
-              {eventLabel}
-            </span>
-            {isSaved ? (
-              <span className="rounded-full bg-emerald-600/90 px-2 py-0.5 text-xs font-medium text-white shadow-sm">
-                {t('animal.listingStatus.saved')}
-              </span>
-            ) : null}
-          </div>
-          {promotionStatusLabel ? (
-            <div className="absolute right-2 top-2 z-10">
-              <span
-                className={cn(
-                  'rounded-full px-2 py-0.5 text-xs font-medium text-white shadow-sm',
-                  promotionUiStatus ? promotionUiStatusClassName(promotionUiStatus) : '',
-                )}>
-                {promotionStatusLabel}
-              </span>
-            </div>
-          ) : null}
-          {animal.photo_url ? (
-            // Use <img> to avoid Next Image remotePatterns setup for Supabase public URLs.
-            // If you want Next/Image optimization later, we can whitelist the Supabase host in next.config.ts.
-            <img src={animal.photo_url} alt={title} className="h-full w-full object-cover" loading="lazy" />
-          ) : (
-            <div className="h-full w-full bg-gradient-to-br from-tussock-50 to-tussock-200" />
-          )}
-        </div>
-      </Link>
+      {interactive ? (
+        <Link href={href} className="block">
+          {media}
+        </Link>
+      ) : (
+        <div className="block">{media}</div>
+      )}
       <CardHeader className="gap-1">
         <CardTitle className="text-lg">
-          <Link href={href} className="hover:underline">
-            {title}
-          </Link>
+          {interactive ? (
+            <Link href={href} className="hover:underline">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
         </CardTitle>
         <CardDescription>
           {translatedType}
@@ -159,9 +171,15 @@ export function AnimalCard({ animal }: { animal: AnimalListItem }) {
             </div>
           )}
         </div>
-        <Button asChild size="sm" variant="outline" className="self-end">
-          <Link href={href}>{t('animal.viewDetails')}</Link>
-        </Button>
+        {interactive ? (
+          <Button asChild size="sm" variant="outline" className="self-end">
+            <Link href={href}>{t('animal.viewDetails')}</Link>
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" className="self-end" disabled>
+            {t('animal.viewDetails')}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
