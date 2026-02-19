@@ -20,8 +20,7 @@ A lost & found pet platform built with Next.js, allowing users to report and sea
 ├── lib/                    # Utilities (cn, Supabase wrappers, etc.)
 ├── messages/               # i18n messages (cs/en)
 ├── public/                # Static public files
-├── shared/                # Shared TypeScript types
-└── legacy/nuxt/            # Archived Nuxt 4 app (reference only)
+└── shared/                # Shared TypeScript types
 ```
 
 ## Setup
