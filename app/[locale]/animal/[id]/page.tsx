@@ -187,16 +187,16 @@ export default async function AnimalDetailPage({ params }: PageProps) {
     return name.includes('AuthSessionMissingError') || message.includes('Auth session missing');
   };
   try {
-    const { data, error: viewerError } = await supabase.auth.getUser();
+    const { data: viewerData, error: viewerError } = await supabase.auth.getUser();
     // Logging out (or visiting while logged out) can yield AuthSessionMissingError; it's expected noise.
     if (viewerError && !isAuthSessionMissingError(viewerError)) {
       console.error(viewerError);
     }
-    viewerId = data.user?.id ?? null;
-  } catch (error) {
+    viewerId = viewerData.user?.id ?? null;
+  } catch (caughtError) {
     // If there is no session, Supabase auth can throw depending on configuration.
-    if (!isAuthSessionMissingError(error)) {
-      console.error(error);
+    if (!isAuthSessionMissingError(caughtError)) {
+      console.error(caughtError);
     }
     viewerId = null;
   }

@@ -1,4 +1,4 @@
-import type { PromotionJobType, PromotionStatus } from '#shared/types';
+import type { PromotionJobType } from '#shared/types';
 
 export interface PromotionJobRow {
   attempts: number;

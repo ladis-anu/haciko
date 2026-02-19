@@ -77,8 +77,8 @@ export async function GET(request: NextRequest) {
         redirectUrl.searchParams.set('error', exchangeError.message);
         return NextResponse.redirect(redirectUrl);
       }
-    } catch (error) {
-      console.error('OAuth callback error:', error);
+    } catch (caughtError) {
+      console.error('OAuth callback error:', caughtError);
       redirectUrl.searchParams.set('error', 'Failed to create session');
       return NextResponse.redirect(redirectUrl);
     }

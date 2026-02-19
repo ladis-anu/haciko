@@ -216,6 +216,7 @@ Planned tables:
 - ✅ Add role-based admin gate via `user_roles` (owner/admin)
 - ✅ Add feedback loop endpoint + storage (`/api/report/match-feedback`, `report_match_feedback`)
 - ✅ Add Phase 3.2 aggregate slices (precision proxy, false-positive rate, lost vs found slices)
+- ✅ Tune ranking toward precision-first defaults and relaxed district fallback in sparse regions
 - ⏳ Add true precision@k panel once explicit positive labels are collected
 
 ### Phase 4 (started)

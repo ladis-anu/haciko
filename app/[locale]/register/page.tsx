@@ -57,8 +57,8 @@ export default function RegisterPage() {
       setMessage(t('pages.register.success'));
       setEmail('');
       setPassword('');
-    } catch (error) {
-      console.error(error);
+    } catch (caughtError) {
+      console.error(caughtError);
       setError((error as { message?: string } | null)?.message ?? t('pages.login.unknownError'));
     } finally {
       setIsSubmitting(false);
@@ -97,8 +97,8 @@ export default function RegisterPage() {
       } else {
         setIsGoogleSubmitting(false);
       }
-    } catch (error) {
-      console.error(error);
+    } catch (caughtError) {
+      console.error(caughtError);
       const errorMessage = (error as { message?: string } | null)?.message || t('pages.login.unknownError');
       setError(errorMessage);
       setIsGoogleSubmitting(false);

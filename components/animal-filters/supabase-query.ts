@@ -22,6 +22,28 @@ export interface AnimalListItem {
   reward?: number | string | null;
 }
 
+interface OrderableQuery<Q> {
+  order: (column: string, options?: { ascending?: boolean; nullsFirst?: boolean }) => Q;
+}
+
+function applySort<Q extends OrderableQuery<Q>>(query: Q, sort: AnimalSort | undefined): Q {
+  switch (sort) {
+    case 'created_asc': {
+      return query.order('created', { ascending: true });
+    }
+    case 'last_seen_desc': {
+      return query.order('last_seen', { ascending: false, nullsFirst: false }).order('created', { ascending: false });
+    }
+    case 'last_seen_asc': {
+      return query.order('last_seen', { ascending: true, nullsFirst: false }).order('created', { ascending: false });
+    }
+    case 'created_desc':
+    default: {
+      return query.order('created', { ascending: false });
+    }
+  }
+}
+
 export function buildFilteredQuery(
   supabase: SupabaseClient,
   eventType: 'lost' | 'found',
@@ -87,26 +109,4 @@ export function buildFilteredQuery(
   }
 
   return applySort(query, sort);
-}
-
-interface OrderableQuery<Q> {
-  order: (column: string, options?: { ascending?: boolean; nullsFirst?: boolean }) => Q;
-}
-
-function applySort<Q extends OrderableQuery<Q>>(query: Q, sort: AnimalSort | undefined): Q {
-  switch (sort) {
-    case 'created_asc': {
-      return query.order('created', { ascending: true });
-    }
-    case 'last_seen_desc': {
-      return query.order('last_seen', { ascending: false, nullsFirst: false }).order('created', { ascending: false });
-    }
-    case 'last_seen_asc': {
-      return query.order('last_seen', { ascending: true, nullsFirst: false }).order('created', { ascending: false });
-    }
-    case 'created_desc':
-    default: {
-      return query.order('created', { ascending: false });
-    }
-  }
 }

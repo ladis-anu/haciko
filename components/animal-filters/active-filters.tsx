@@ -19,41 +19,6 @@ interface ActiveFiltersProps {
   onClearAll: () => void;
 }
 
-export function ActiveFilters({ filters, referenceData, onClearFilter, onClearAll }: ActiveFiltersProps) {
-  const t = useTranslations('filters');
-  const tAnimal = useTranslations('animal');
-
-  const activeFilters = getActiveFilterLabels(filters, referenceData, t, tAnimal);
-
-  if (activeFilters.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-medium">{t('activeFilters')}:</span>
-      {activeFilters.map((filter) => (
-        <div
-          key={filter.key}
-          className="flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground">
-          <span>{filter.label}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-4 w-4 rounded-full p-0 hover:bg-secondary-foreground/20"
-            onClick={() => onClearFilter(filter.key)}>
-            <X className="h-3 w-3" />
-            <span className="sr-only">{t('clear')}</span>
-          </Button>
-        </div>
-      ))}
-      <Button variant="ghost" size="sm" onClick={onClearAll}>
-        {t('clearAll')}
-      </Button>
-    </div>
-  );
-}
-
 function getActiveFilterLabels(
   filters: AnimalFilters,
   referenceData: ActiveFiltersProps['referenceData'],
@@ -131,4 +96,39 @@ function getActiveFilterLabels(
   }
 
   return labels;
+}
+
+export function ActiveFilters({ filters, referenceData, onClearFilter, onClearAll }: ActiveFiltersProps) {
+  const t = useTranslations('filters');
+  const tAnimal = useTranslations('animal');
+
+  const activeFilters = getActiveFilterLabels(filters, referenceData, t, tAnimal);
+
+  if (activeFilters.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm font-medium">{t('activeFilters')}:</span>
+      {activeFilters.map((filter) => (
+        <div
+          key={filter.key}
+          className="flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground">
+          <span>{filter.label}</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-4 w-4 rounded-full p-0 hover:bg-secondary-foreground/20"
+            onClick={() => onClearFilter(filter.key)}>
+            <X className="h-3 w-3" />
+            <span className="sr-only">{t('clear')}</span>
+          </Button>
+        </div>
+      ))}
+      <Button variant="ghost" size="sm" onClick={onClearAll}>
+        {t('clearAll')}
+      </Button>
+    </div>
+  );
 }

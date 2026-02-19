@@ -33,7 +33,7 @@ export function AnimalPhotoGallery({ photoUrls, alt, className }: AnimalPhotoGal
             const isActive = idx === activeIndex;
             return (
               <button
-                key={`${url}-${idx}`}
+                key={url}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 className={cn(

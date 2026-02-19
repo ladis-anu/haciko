@@ -50,6 +50,10 @@ export function listStateToSearchParams(state: AnimalListState): URLSearchParams
   return params;
 }
 
+function isAnimalSort(value: string | null): value is AnimalSort {
+  return value === 'created_desc' || value === 'created_asc' || value === 'last_seen_desc' || value === 'last_seen_asc';
+}
+
 export function searchParamsToListState(searchParams: URLSearchParams | ReadonlyURLSearchParams): AnimalListState {
   const sortParam = searchParams.get('sort');
   const sort = isAnimalSort(sortParam) ? sortParam : DEFAULT_SORT;
@@ -100,8 +104,4 @@ export function getActiveFilterCount(filters: AnimalFilters): number {
     count++;
   }
   return count;
-}
-
-function isAnimalSort(value: string | null): value is AnimalSort {
-  return value === 'created_desc' || value === 'created_asc' || value === 'last_seen_desc' || value === 'last_seen_asc';
 }

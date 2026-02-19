@@ -85,14 +85,20 @@ type RankedMatch = {
   };
 };
 
-function getLocationPriority(match: RankedMatch, probe: MatchProbe): number {
+interface LocationTuning {
+  districtPriorityRelaxed: boolean;
+  sameDistrictCandidates: number;
+  sameRegionCandidates: number;
+}
+
+function getLocationPriority(match: RankedMatch, probe: MatchProbe, tuning: LocationTuning): number {
   if (probe.districtId) {
     if (match.summary.districtId === probe.districtId) {
       return 0;
     }
 
     if (probe.regionId && match.summary.regionId === probe.regionId) {
-      return 1;
+      return tuning.districtPriorityRelaxed ? 0 : 1;
     }
 
     return 2;
@@ -105,23 +111,23 @@ function getLocationPriority(match: RankedMatch, probe: MatchProbe): number {
   return 1;
 }
 
-function sortMatches(items: RankedMatch[], probe: MatchProbe): RankedMatch[] {
+function sortMatches(items: RankedMatch[], probe: MatchProbe, tuning: LocationTuning): RankedMatch[] {
   const sorted: RankedMatch[] = [];
 
   for (const item of items) {
     let insertionIndex = sorted.length;
-    const itemPriority = getLocationPriority(item, probe);
+    const itemPriority = getLocationPriority(item, probe, tuning);
 
     for (let i = 0; i < sorted.length; i += 1) {
       const current = sorted[i];
-      const currentPriority = getLocationPriority(current, probe);
+      const currentPriority = getLocationPriority(current, probe, tuning);
 
       if (itemPriority < currentPriority) {
         insertionIndex = i;
         break;
       }
 
-      if (itemPriority === currentPriority && current.score < item.score) {
+      if (itemPriority === currentPriority && current.confidence < item.confidence) {
         insertionIndex = i;
         break;
       }
@@ -131,6 +137,29 @@ function sortMatches(items: RankedMatch[], probe: MatchProbe): RankedMatch[] {
   }
 
   return sorted;
+}
+
+function buildLocationTuning(probe: MatchProbe, candidates: MatchCandidate[]): LocationTuning {
+  const sameDistrictCandidates =
+    probe.districtId == null
+      ? 0
+      : candidates.filter((candidate) => candidate.districtId != null && candidate.districtId === probe.districtId)
+          .length;
+
+  const sameRegionCandidates =
+    probe.regionId == null
+      ? 0
+      : candidates.filter((candidate) => candidate.regionId != null && candidate.regionId === probe.regionId).length;
+
+  const districtPriorityRelaxed = Boolean(
+    probe.districtId && probe.regionId && sameDistrictCandidates < 3 && sameRegionCandidates >= 5,
+  );
+
+  return {
+    districtPriorityRelaxed,
+    sameDistrictCandidates,
+    sameRegionCandidates,
+  };
 }
 
 function isMissingColorCodesColumnError(error: unknown): boolean {
@@ -361,6 +390,11 @@ export async function POST(request: Request) {
       : null;
 
     const candidateRows = (data ?? []).map((row) => ({ candidate: toCandidate(row), row }));
+    const locationTuning = buildLocationTuning(
+      probe,
+      candidateRows.map((entry) => entry.candidate),
+    );
+
     const storedEmbeddings = queryEmbedding
       ? await loadOrBuildStoredEmbeddings(candidateRows.map((entry) => entry.candidate))
       : new Map<number, number[]>();
@@ -381,8 +415,18 @@ export async function POST(request: Request) {
         const blendedScore =
           visualSimilarity == null ? metadataScore : Math.round(metadataScore * 0.8 + visualSimilarity * 0.2);
 
+        const regionFallbackBoost =
+          locationTuning.districtPriorityRelaxed &&
+          probe.regionId != null &&
+          candidate.regionId === probe.regionId &&
+          candidate.districtId !== probe.districtId
+            ? 6
+            : 0;
+
+        const adjustedScore = Math.min(100, blendedScore + regionFallbackBoost);
+
         return {
-          confidence: blendedScore,
+          confidence: adjustedScore,
           id: row.id,
           isNearExact: blendedScore >= MATCH_THRESHOLDS.nearExact,
           metadataScore,
@@ -407,17 +451,26 @@ export async function POST(request: Request) {
         };
       }),
       probe,
+      locationTuning,
     );
 
     const hasNearExactMatch = ranked.some((item) => item.isNearExact);
-    const paginatedMatches = ranked.slice(0, input.limit);
+    const precisionFilteredMatches = ranked.filter((item) => item.score >= MATCH_THRESHOLDS.possible);
+    const paginatedMatches = (precisionFilteredMatches.length > 0 ? precisionFilteredMatches : ranked).slice(
+      0,
+      input.limit,
+    );
 
     return NextResponse.json({
       hasNearExactMatch,
       matches: paginatedMatches,
       strategy: {
         considersSameEventType: input.includeSameEventType,
+        districtPriorityRelaxed: locationTuning.districtPriorityRelaxed,
         oppositeEventType,
+        precisionMode: 'high',
+        sameDistrictCandidates: locationTuning.sameDistrictCandidates,
+        sameRegionCandidates: locationTuning.sameRegionCandidates,
       },
     });
   } catch (error) {

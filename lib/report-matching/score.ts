@@ -5,9 +5,9 @@ export type MatchableSize = 'tiny' | 'small' | 'medium' | 'large';
 export type MatchTier = 'near_exact' | 'strong' | 'possible' | 'weak';
 
 export const MATCH_THRESHOLDS = {
-  nearExact: 90,
-  possible: 40,
-  strong: 70,
+  nearExact: 92,
+  possible: 50,
+  strong: 75,
 } as const;
 
 export interface MatchProbe {

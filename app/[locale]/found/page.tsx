@@ -84,8 +84,8 @@ export default function FoundPage() {
         const animalsData = (data ?? []) as unknown as AnimalListItem[];
         setAnimals(animalsData);
         setLoadingState('success');
-      } catch (error) {
-        console.error('Error loading animals:', error);
+      } catch (caughtError) {
+        console.error('Error loading animals:', caughtError);
         setError(t('pages.found.loadFailed'));
         setLoadingState('error');
       }
