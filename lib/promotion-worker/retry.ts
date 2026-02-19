@@ -40,11 +40,7 @@ async function sendPromotionFailureAlert(
   }
 }
 
-export async function handleJobFailure(
-  admin: SupabaseClient,
-  job: PromotionJobRow,
-  error: unknown,
-): Promise<void> {
+export async function handleJobFailure(admin: SupabaseClient, job: PromotionJobRow, error: unknown): Promise<void> {
   const message = error instanceof Error ? error.message : String(error);
   const { attempts } = job;
   const now = new Date();

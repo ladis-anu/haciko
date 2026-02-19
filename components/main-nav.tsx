@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Menu } from 'lucide-react';
@@ -129,12 +130,19 @@ export function MainNav() {
   };
 
   return (
-    <header className="border-b">
+    <header className="bg-header">
       <nav
-        className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8"
+        className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-2 sm:px-6 lg:px-8"
         aria-label={t('a11y.mainNavigation')}>
-        <Link href={withLocale(locale, '/')} className="font-bold text-xl">
-          Haciko
+        <Link href={withLocale(locale, '/')} className="flex items-center">
+          <Image
+            src="/logo.png"
+            alt="Haciko"
+            width={200}
+            height={60}
+            className="h-auto max-h-[60px] w-auto object-contain"
+            priority
+          />
         </Link>
 
         <NavigationMenu className="hidden md:flex">
@@ -202,7 +210,7 @@ export function MainNav() {
                 <Link
                   key={l.href}
                   href={withLocale(locale, l.href)}
-                  className="block rounded-md px-3 py-2 text-sm hover:bg-accent"
+                  className="block rounded-md px-3 py-2 text-sm bg-header hover:bg-accent"
                   onClick={closeMobileMenu}>
                   {l.label}
                 </Link>

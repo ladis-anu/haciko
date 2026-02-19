@@ -3,6 +3,7 @@
 Guidance for agentic coding assistants operating in this repository.
 
 ## Quick start for agents
+
 - Read this file fully before making changes.
 - Prefer focused diffs in existing patterns; avoid opportunistic refactors.
 - Use `pnpm run check` and targeted Playwright tests for touched behavior.
@@ -12,11 +13,13 @@ Guidance for agentic coding assistants operating in this repository.
 - Before finalizing, confirm changed files and summarize risks/next steps.
 
 ## Scope and priority
+
 1. Follow direct user instructions first.
 2. Then follow this file for repo conventions.
 3. Preserve local patterns unless migration is requested.
 
 ## External rules (Cursor/Copilot)
+
 - Checked locations:
   - `.cursor/rules/`
   - `.cursorrules`
@@ -25,6 +28,7 @@ Guidance for agentic coding assistants operating in this repository.
 - This file is the canonical guidance for this repo.
 
 ## Tech stack snapshot
+
 - Next.js 16 App Router
 - TypeScript (strict), React 19
 - Tailwind + Radix/shadcn-style UI
@@ -35,6 +39,7 @@ Guidance for agentic coding assistants operating in this repository.
 - Package manager: `pnpm`
 
 ## Build, lint, and test commands
+
 ```bash
 # Install dependencies
 pnpm install
@@ -72,6 +77,7 @@ npx playwright test --headed
 ```
 
 ## Project layout
+
 ```text
 app/                         # App Router pages, layouts, API routes
 app/[locale]/                # Localized routes (cs/en)
@@ -88,6 +94,7 @@ tests/e2e/                   # Playwright E2E specs
 ## Code style guidelines
 
 ### TypeScript
+
 - Avoid `any`; use `unknown` + narrowing.
 - Prefer `interface` for object contracts, `type` for unions/literals.
 - Use `import type { ... }` for type-only imports.
@@ -95,6 +102,7 @@ tests/e2e/                   # Playwright E2E specs
 - Keep function signatures explicit when readability improves.
 
 ### React and Next.js
+
 - Prefer Server Components; add `'use client'` only when required.
 - Keep hooks top-level with complete dependency arrays.
 - Avoid defining components inside components unless justified.
@@ -102,43 +110,50 @@ tests/e2e/                   # Playwright E2E specs
 - Route handlers should return `NextResponse.json(...)` with clear status codes.
 
 ### Imports and module paths
+
 - Use aliases:
   - `@/` for app code
   - `#shared/` for shared types
 - Group imports in this order:
-  1) external packages, 2) internal modules, 3) type imports.
+  1. external packages, 2) internal modules, 3) type imports.
 - Prefer specific imports over namespace imports.
 
 ### Formatting and linting
+
 - Let Ultracite enforce style (`pnpm run check` / `pnpm run fix`).
 - Match existing style: semicolons, single quotes, readable line lengths.
 - Avoid manual style-only refactors unrelated to the task.
 - Do not commit with lint/type errors in changed files.
 
 ### Naming
+
 - Components/types: PascalCase (`AnimalCard`, `AnimalFilters`).
 - Variables/functions: camelCase.
 - Constants: UPPER_SNAKE_CASE.
 - Keep file naming consistent with surrounding files (kebab-case/route conventions).
 
 ### Error handling and logging
+
 - Wrap expected-failure async boundaries in `try/catch`.
 - Use `console.error(...)` for operational failures.
 - Return/show user-friendly fallback states.
 - Never swallow errors silently.
 
 ### i18n
+
 - Default locale is Czech (`cs`), English (`en`) is also supported.
 - Client components: `useTranslations()`.
 - Server components: `getTranslations()` / `setRequestLocale(...)`.
 - Do not hardcode user-facing strings when translation keys exist.
 
 ### UI and accessibility
+
 - Prefer semantic elements and accessible labels/roles.
 - Ensure controls are testable via role/label selectors.
 - Keep keyboard interactions intact for select/dropdown/dialog patterns.
 
 ### Data and Supabase
+
 - Use repo wrappers (`createSupabaseBrowserClient`, `createSupabaseServerClient`).
 - For server-side admin operations use `createSupabaseAdminClient()` from `lib/supabase/admin`.
   Create the client once at the handler entry point and pass it as a parameter to sub-functions
@@ -147,6 +162,7 @@ tests/e2e/                   # Playwright E2E specs
 - Add schema changes as migrations under `supabase/migrations/`.
 
 ## Testing guidance
+
 - E2E framework: Playwright (`@playwright/test`).
 - Place tests in `tests/e2e/*.spec.ts`.
 - Use behavior-focused test names.
@@ -155,6 +171,7 @@ tests/e2e/                   # Playwright E2E specs
 - Never commit `.only` or `.skip`.
 
 ## Agent workflow expectations
+
 - Inspect nearby code before editing; follow local conventions.
 - Make focused, minimal diffs; avoid opportunistic refactors.
 - When behavior changes, update/add tests in the same area.
@@ -163,6 +180,7 @@ tests/e2e/                   # Playwright E2E specs
 - Avoid destructive git operations unless explicitly requested.
 
 ## Pre-PR / pre-commit checklist
+
 - Changed files pass `pnpm run check` (or targeted equivalent).
 - Type check passes: `pnpm exec tsc --noEmit --pretty false`.
 - Relevant Playwright tests pass for modified flows.

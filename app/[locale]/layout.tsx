@@ -31,7 +31,7 @@ export default async function RootLayout({ children, params }: LayoutProps) {
 
   return (
     <html lang={locale} className={`${GeistSans.variable} ${GeistMono.variable} ${GeistPixelSquare.variable}`}>
-      <body className="min-h-screen">
+      <body className="min-h-screen bg-accent">
         <NextIntlClientProvider key={locale} locale={locale} messages={messages}>
           <MainNav />
           <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
