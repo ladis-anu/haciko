@@ -209,6 +209,8 @@
       "redirectingToPayment": "Přesměrovávám na bezpečnou platbu...",
       "paidCheckoutFailedButListingCreated": "Hlášení bylo vytvořeno, ale nepodařilo se spustit platbu. Platbu můžete zkusit znovu níže.",
       "retryPaidCheckout": "Zkusit platbu znovu",
+      "submitFreeListing": "Odeslat bezplatné hlášení",
+      "submitPaidListing": "Pokračovat s placeným hlášením",
       "submitting": "Odesílání hlášení...",
       "uploadingPhoto": "Nahrávám fotku...",
       "savingReport": "Ukládám hlášení...",

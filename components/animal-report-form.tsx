@@ -1293,7 +1293,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     setCreateStep('review');
   };
 
-  const onCreateConfirm = async () => {
+  const onCreateConfirm = async (tierOverride?: ListingTier) => {
+    const finalTier = tierOverride ?? listingTier;
+
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
       setCreateStep('result');
@@ -1318,7 +1320,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           eventType,
           fullName,
           gender,
-          listingTier,
+          listingTier: finalTier,
           name,
           phone,
           photos: photoItemsRef.current.map((p) => ({
@@ -1361,8 +1363,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       return;
     }
 
+    setListingTier(finalTier);
     setCreateStep('result');
-    await submitToSupabase('create', listingTier);
+    await submitToSupabase('create', finalTier);
   };
 
   const onPhotosSelected = (files: FileList | null) => {
@@ -1695,16 +1698,87 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           </CardContent>
         </Card>
 
+        {eventType === 'lost' ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('form.report.listingTier.label')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <label
+                aria-label={t('form.report.listingTier.freeLabel')}
+                className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                <input
+                  type="radio"
+                  name="listingTierReview"
+                  value="free"
+                  checked={listingTier === 'free'}
+                  onChange={() => setListingTier('free')}
+                  className="mt-1 h-4 w-4"
+                />
+                <div className="space-y-1">
+                  <p className="font-medium">{t('form.report.listingTier.freeLabel')}</p>
+                  <p className="text-sm text-muted-foreground">{t('form.report.listingTier.freeHelp')}</p>
+                </div>
+              </label>
+
+              {IS_PAID_LISTING_UI_ENABLED ? (
+                <label
+                  aria-label={t('form.report.listingTier.paidLabel')}
+                  className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                  <input
+                    type="radio"
+                    name="listingTierReview"
+                    value={PAID_LISTING_PLAN_CODE}
+                    checked={listingTier === PAID_LISTING_PLAN_CODE}
+                    onChange={() => setListingTier(PAID_LISTING_PLAN_CODE)}
+                    className="mt-1 h-4 w-4"
+                  />
+                  <div className="space-y-1">
+                    <p className="font-medium">{t('form.report.listingTier.paidLabel')}</p>
+                    <p className="text-sm text-muted-foreground">{t('form.report.listingTier.paidHelp')}</p>
+                  </div>
+                </label>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
+
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={() => setCreateStep('edit')}>
             {t('common.back')}
           </Button>
-          <Button
-            type="button"
-            onClick={() => void onCreateConfirm()}
-            disabled={photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')}>
-            {t('form.review.confirm')}
-          </Button>
+          {eventType === 'lost' ? (
+            <>
+              <Button
+                type="button"
+                variant={listingTier === 'free' ? 'default' : 'outline'}
+                onClick={() => void onCreateConfirm('free')}
+                disabled={
+                  photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
+                }>
+                {t('pages.report.submitFreeListing')}
+              </Button>
+              {IS_PAID_LISTING_UI_ENABLED ? (
+                <Button
+                  type="button"
+                  onClick={() => void onCreateConfirm(PAID_LISTING_PLAN_CODE)}
+                  disabled={
+                    photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
+                  }>
+                  {t('pages.report.submitPaidListing')}
+                </Button>
+              ) : null}
+            </>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => void onCreateConfirm()}
+              disabled={
+                photoItems.some((p) => p.status === 'uploading') || photoItems.some((p) => p.status === 'error')
+              }>
+              {t('form.review.confirm')}
+            </Button>
+          )}
         </div>
 
         <Dialog open={authDialogOpen} onOpenChange={setAuthDialogOpen}>
@@ -1922,51 +1996,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             />
           </div>
         </div>
-
-        {isCreate && eventType === 'lost' ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('form.report.listingTier.label')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <label
-                aria-label={t('form.report.listingTier.freeLabel')}
-                className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
-                <input
-                  type="radio"
-                  name="listingTier"
-                  value="free"
-                  checked={listingTier === 'free'}
-                  onChange={() => setListingTier('free')}
-                  className="mt-1 h-4 w-4"
-                />
-                <div className="space-y-1">
-                  <p className="font-medium">{t('form.report.listingTier.freeLabel')}</p>
-                  <p className="text-sm text-muted-foreground">{t('form.report.listingTier.freeHelp')}</p>
-                </div>
-              </label>
-
-              {IS_PAID_LISTING_UI_ENABLED ? (
-                <label
-                  aria-label={t('form.report.listingTier.paidLabel')}
-                  className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
-                  <input
-                    type="radio"
-                    name="listingTier"
-                    value={PAID_LISTING_PLAN_CODE}
-                    checked={listingTier === PAID_LISTING_PLAN_CODE}
-                    onChange={() => setListingTier(PAID_LISTING_PLAN_CODE)}
-                    className="mt-1 h-4 w-4"
-                  />
-                  <div className="space-y-1">
-                    <p className="font-medium">{t('form.report.listingTier.paidLabel')}</p>
-                    <p className="text-sm text-muted-foreground">{t('form.report.listingTier.paidHelp')}</p>
-                  </div>
-                </label>
-              ) : null}
-            </CardContent>
-          </Card>
-        ) : null}
 
         {isEdit ? (
           <Card>

@@ -209,6 +209,8 @@
       "redirectingToPayment": "Redirecting you to secure payment...",
       "paidCheckoutFailedButListingCreated": "Your listing was created, but we could not start the payment flow. You can retry payment below.",
       "retryPaidCheckout": "Retry payment",
+      "submitFreeListing": "Submit free listing",
+      "submitPaidListing": "Continue with paid listing",
       "submitting": "Submitting your report...",
       "uploadingPhoto": "Uploading photo...",
       "savingReport": "Saving report...",
