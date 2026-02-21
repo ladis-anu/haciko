@@ -59,6 +59,7 @@ const REWARD_AMOUNT_QUERY_PARAM = 'rewardAmount';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PAID_LISTING_PLAN_CODE: ListingTier = 'paid_lost_boost';
 const IS_PAID_LISTING_UI_ENABLED = process.env.NEXT_PUBLIC_PAID_LISTING_ENABLED === 'true';
+const MATCH_DECISION_MODE = process.env.NEXT_PUBLIC_REPORT_MATCH_DECISION_MODE ?? 'hard';
 
 interface RewardDraftState {
   version: 1;
@@ -282,8 +283,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [aiAnalysisState, setAiAnalysisState] = useState<{
     hasMatches: boolean;
     hasNearExactMatch: boolean;
+    hasStrongOrNearMatch: boolean;
     matchIds: number[];
     sessionId: string;
+    userContinued: boolean;
   } | null>(null);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -738,6 +741,17 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       return null;
     }
 
+    if (
+      isCreate &&
+      MATCH_DECISION_MODE === 'hard' &&
+      aiAnalysisState?.hasStrongOrNearMatch &&
+      !aiAnalysisState.userContinued
+    ) {
+      setSubmissionState('error');
+      setSubmissionMessage(t('pages.report.ai.decisionRequired'));
+      return null;
+    }
+
     const isLostEvent = eventType === 'lost';
     if (isLostEvent && !name.trim()) {
       setValidationError('name');
@@ -783,6 +797,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     return { parsedAge, parsedRewardAmount };
   }, [
     age,
+    aiAnalysisState,
     breedId,
     city,
     color,
@@ -800,6 +815,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     rewardOffered,
     setValidationError,
     street,
+    t,
     zip,
   ]);
   const getStoragePathFromPublicUrl = (publicUrl: string): string | null => {
@@ -1451,6 +1467,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         sessionId: aiAnalysisState.sessionId,
         matchedAnimalIds: aiAnalysisState.matchIds,
         metadata: {
+          decisionConfirmed: aiAnalysisState.userContinued,
           hasMatches: aiAnalysisState.hasMatches,
           source: 'report_form',
           step: 'review',
@@ -1496,6 +1513,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         sessionId: aiAnalysisState.sessionId,
         matchedAnimalIds: aiAnalysisState.matchIds,
         metadata: {
+          decisionConfirmed: aiAnalysisState.userContinued,
           hasMatches: aiAnalysisState.hasMatches,
           source: 'report_form',
           step: 'submit',

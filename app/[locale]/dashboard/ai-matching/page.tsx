@@ -14,14 +14,21 @@ interface SummaryResponse {
     feedbackCount: number;
     matchOpened: number;
     nearExactShown: number;
+    quickSearchAnalyses: number;
+    reportContinued: number;
+    reportFormAnalyses: number;
+    reportSubmitted: number;
     sessionsWithNearExact: number;
     sessionsWithOpens: number;
   };
   trends: {
     falsePositiveFlagRate: number;
     nearExactRate: number;
+    openAfterNearExactRate: number;
     openThroughRate: number;
     precisionProxy: number;
+    reportContinueRate: number;
+    reportSubmitRate: number;
   };
   views: {
     byReportType: {
@@ -35,6 +42,10 @@ interface SummaryResponse {
         openThroughRate: number;
         sessions: number;
       };
+    };
+    bySource: {
+      listingQuickSearch: { analyses: number; share: number };
+      reportForm: { analyses: number; share: number };
     };
     topFalsePositiveBreeds: Array<{ count: number; label: string }>;
     topFalsePositiveRegions: Array<{ count: number; label: string }>;
@@ -56,14 +67,21 @@ function emptySummary(): SummaryResponse {
       feedbackCount: 0,
       matchOpened: 0,
       nearExactShown: 0,
+      quickSearchAnalyses: 0,
+      reportContinued: 0,
+      reportFormAnalyses: 0,
+      reportSubmitted: 0,
       sessionsWithNearExact: 0,
       sessionsWithOpens: 0,
     },
     trends: {
       falsePositiveFlagRate: 0,
       nearExactRate: 0,
+      openAfterNearExactRate: 0,
       openThroughRate: 0,
       precisionProxy: 0,
+      reportContinueRate: 0,
+      reportSubmitRate: 0,
     },
     views: {
       byReportType: {
@@ -77,6 +95,10 @@ function emptySummary(): SummaryResponse {
           openThroughRate: 0,
           sessions: 0,
         },
+      },
+      bySource: {
+        listingQuickSearch: { analyses: 0, share: 0 },
+        reportForm: { analyses: 0, share: 0 },
       },
       topFalsePositiveBreeds: [],
       topFalsePositiveRegions: [],

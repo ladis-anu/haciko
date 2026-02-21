@@ -32,6 +32,7 @@ const requestSchema = z.object({
   size: z.enum(['tiny', 'small', 'medium', 'large']).optional(),
   colorCodes: z.array(z.string().trim().min(1)).max(5).optional(),
   limit: z.number().int().min(1).max(20).default(8),
+  minScore: z.number().min(0).max(100).optional(),
   includeSameEventType: z.boolean().default(false),
   queryEmbedding: z.array(z.number().finite()).length(REPORT_EMBEDDING_DIMENSIONS).optional(),
 });
@@ -474,7 +475,8 @@ export async function POST(request: Request) {
     );
 
     const hasNearExactMatch = ranked.some((item) => item.isNearExact);
-    const precisionFilteredMatches = ranked.filter((item) => item.score >= MATCH_THRESHOLDS.possible);
+    const minScoreThreshold = input.minScore ?? MATCH_THRESHOLDS.possible;
+    const precisionFilteredMatches = ranked.filter((item) => item.score >= minScoreThreshold);
     const paginatedMatches = (precisionFilteredMatches.length > 0 ? precisionFilteredMatches : ranked).slice(
       0,
       input.limit,

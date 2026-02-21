@@ -225,6 +225,8 @@ export async function GET(request: Request) {
     let nearExactShown = 0;
     let reportContinued = 0;
     let reportSubmitted = 0;
+    let quickSearchAnalyses = 0;
+    let reportFormAnalyses = 0;
 
     const sessions = new Map<string, SessionAggregate>();
     const topOpenedAnimalCounts = new Map<string, number>();
@@ -243,7 +245,12 @@ export async function GET(request: Request) {
 
       if (row.event_name === 'analysis_completed') {
         analysisCompleted += 1;
-        if (getMetadataSource(row.metadata) === 'report_form') {
+        const source = getMetadataSource(row.metadata);
+        if (source === 'listing_quick_search') {
+          quickSearchAnalyses += 1;
+        }
+        if (source === 'report_form') {
+          reportFormAnalyses += 1;
           reportFormAnalysisCompleted += 1;
         }
         if (!session.analysis) {
@@ -386,7 +393,9 @@ export async function GET(request: Request) {
         feedbackCount,
         matchOpened,
         nearExactShown,
+        quickSearchAnalyses,
         reportContinued,
+        reportFormAnalyses,
         reportSubmitted,
         sessionsWithNearExact,
         sessionsWithOpens,
@@ -394,6 +403,7 @@ export async function GET(request: Request) {
       trends: {
         falsePositiveFlagRate,
         nearExactRate: safeRate(sessionsWithNearExact, analysisSessions),
+        openAfterNearExactRate: safeRate(matchOpened, nearExactShown),
         openThroughRate: safeRate(sessionsWithOpens, analysisSessions),
         precisionProxy,
         reportContinueRate: safeRate(reportContinued, reportFormAnalysisCompleted),
@@ -410,6 +420,16 @@ export async function GET(request: Request) {
             nearExactRate: safeRate(byType.lost.sessionsWithNearExact, byType.lost.analysisSessions),
             openThroughRate: safeRate(byType.lost.sessionsWithOpens, byType.lost.analysisSessions),
             sessions: byType.lost.analysisSessions,
+          },
+        },
+        bySource: {
+          listingQuickSearch: {
+            analyses: quickSearchAnalyses,
+            share: safeRate(quickSearchAnalyses, analysisCompleted),
+          },
+          reportForm: {
+            analyses: reportFormAnalyses,
+            share: safeRate(reportFormAnalyses, analysisCompleted),
           },
         },
         topFalsePositiveBreeds,

@@ -89,6 +89,32 @@ function resolveBreedId(candidates: string[], animalType: AnimalType | null, bre
   return null;
 }
 
+const MIN_SCORE_QUICK_SEARCH = Number(process.env.NEXT_PUBLIC_LIST_QUICK_MIN_SCORE ?? 58);
+
+function buildReasonSummary(match: MatchItem, t: ReturnType<typeof useTranslations>): string {
+  const reasons: string[] = [];
+  if (match.reasonSignals.sameDistrict) {
+    reasons.push(t('pages.report.ai.reasons.sameDistrict').toLowerCase());
+  } else if (match.reasonSignals.sameRegion) {
+    reasons.push(t('pages.report.ai.reasons.sameRegion').toLowerCase());
+  }
+  if (match.reasonSignals.sameBreed) {
+    reasons.push(t('pages.report.ai.reasons.sameBreed').toLowerCase());
+  }
+  if (match.reasonSignals.visualStrong) {
+    reasons.push(t('pages.report.ai.reasons.strongVisual').toLowerCase());
+  }
+  if (match.reasonSignals.recent) {
+    reasons.push(t('pages.report.ai.reasons.recent').toLowerCase());
+  }
+
+  if (reasons.length === 0) {
+    return t('pages.report.ai.whyThisMatchFallback');
+  }
+
+  return `${t('pages.report.ai.whyThisMatchPrefix')}: ${reasons.slice(0, 3).join(' · ')}`;
+}
+
 export function ListingAiSearch({ breeds, districtId = null, regionId = null, reportEventType }: ListingAiSearchProps) {
   const t = useTranslations();
   const locale = useLocale();
@@ -149,7 +175,14 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
   }, [selectedFile]);
 
   const hasLocation = Boolean(districtId || regionId);
-  const topMatches = useMemo(() => matches.slice(0, 6), [matches]);
+  const topMatches = useMemo(
+    () => matches.filter((match) => match.score >= MIN_SCORE_QUICK_SEARCH).slice(0, 5),
+    [matches],
+  );
+  const hasStrongOrNearMatch = useMemo(
+    () => topMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact'),
+    [topMatches],
+  );
 
   const analyzePhoto = async () => {
     if (!selectedFile) {
@@ -187,6 +220,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
           gender: inferred.gender,
           includeSameEventType: false,
           limit: 8,
+          minScore: MIN_SCORE_QUICK_SEARCH,
           queryEmbedding: analyzeJson.queryEmbedding,
           regionId: regionId ?? undefined,
           size: inferred.size ?? undefined,
@@ -205,7 +239,8 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
       setMatches(matchJson.matches);
       setNearExact(matchJson.hasNearExactMatch);
 
-      const topMatchIds = matchJson.matches.slice(0, 6).map((match) => match.id);
+      const filteredMatches = matchJson.matches.filter((match) => match.score >= MIN_SCORE_QUICK_SEARCH).slice(0, 5);
+      const topMatchIds = filteredMatches.map((match) => match.id);
       void postMatchEvent({
         eventName: 'analysis_completed',
         matchedAnimalIds: topMatchIds,
@@ -279,6 +314,16 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
           </div>
         ) : null}
 
+        {hasStrongOrNearMatch && topMatches[0] ? (
+          <div className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-3">
+            <p className="text-sm font-medium text-foreground">{t('pages.listAiSearch.decisionTitle')}</p>
+            <p className="text-xs text-muted-foreground">{t('pages.listAiSearch.decisionDescription')}</p>
+            <Button asChild size="sm">
+              <Link href={`/${locale}/animal/${topMatches[0].id}`}>{t('pages.listAiSearch.openLikelyMatch')}</Link>
+            </Button>
+          </div>
+        ) : null}
+
         {!hasLocation ? <p className="text-xs text-muted-foreground">{t('pages.report.ai.locationTip')}</p> : null}
 
         {topMatches.length ? (
@@ -303,6 +348,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
+                    <p className="text-xs text-muted-foreground">{buildReasonSummary(match, t)}</p>
                     <div className="flex flex-wrap gap-1">
                       {match.reasonSignals.sameDistrict ? (
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">

@@ -196,7 +196,10 @@
       "title": "Quick AI photo search",
       "description": "Upload one photo and instantly see likely matching listings before using manual filters.",
       "analyzeCta": "Find matching listings",
-      "nearExactWarning": "We found a near-exact listing. Open it first before creating a new report."
+      "nearExactWarning": "We found a near-exact listing. Open it first before creating a new report.",
+      "decisionTitle": "Likely match found",
+      "decisionDescription": "Before continuing to browse, check this likely match first.",
+      "openLikelyMatch": "Open likely match"
     },
     "report": {
       "titleLost": "Report a Lost Pet",
@@ -252,6 +255,12 @@
         "closestMatches": "Closest matches",
         "matchMeta": "Confidence {confidence}% · score {score}",
         "finderStrongMatchHint": "Strong match detected. Open detail first before posting a new found listing.",
+        "decisionTitle": "Possible duplicate detected",
+        "decisionDescription": "Please check a likely match first, or explicitly continue with a new report.",
+        "openLikelyMatch": "Open likely match",
+        "continueReport": "Continue with new report",
+        "continueConfirmed": "Confirmed — continue with new report",
+        "decisionRequired": "Please review a likely match or confirm that you want to continue with a new report.",
         "openListing": "Open listing detail",
         "reasons": {
           "sameDistrict": "Same district",
@@ -260,6 +269,8 @@
           "strongVisual": "Strong visual match",
           "recent": "Recently reported"
         },
+        "whyThisMatchPrefix": "Why this match",
+        "whyThisMatchFallback": "Relevant based on combined AI and location signals.",
         "photoRequired": "Please select a photo first.",
         "analyzeFailed": "Photo analysis failed.",
         "matchFailed": "Could not fetch candidate matches.",
@@ -298,13 +309,23 @@
         "matchOpened": "Listing opens",
         "precisionProxy": "Precision proxy",
         "falsePositiveRate": "False-positive flag rate",
-        "feedbackCount": "Feedback flags"
+        "feedbackCount": "Feedback flags",
+        "reportContinueRate": "Continue-to-report rate",
+        "reportSubmitRate": "Submit-after-AI rate",
+        "openAfterNearExactRate": "Open-after-near-exact rate",
+        "quickSearchAnalyses": "Quick-search analyses"
       },
       "byType": {
         "title": "Event type slices",
         "sessions": "Sessions: {count}",
         "openRate": "Open-through: {rate}%",
         "nearExactRate": "Near-exact: {rate}%"
+      },
+      "bySource": {
+        "title": "Traffic source split",
+        "quickSearch": "Listing quick search",
+        "reportForm": "Report form",
+        "share": "Share: {rate}%"
       },
       "topOpenedAnimals": "Top opened listings",
       "topFalsePositiveBreeds": "Potential false-positive breeds",

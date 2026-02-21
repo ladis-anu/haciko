@@ -75,8 +75,10 @@ interface ReportAiAssistantProps {
   onAnalysisStateChange?: (payload: {
     hasMatches: boolean;
     hasNearExactMatch: boolean;
+    hasStrongOrNearMatch: boolean;
     matchIds: number[];
     sessionId: string;
+    userContinued: boolean;
   }) => void;
 }
 
@@ -107,6 +109,33 @@ function resolveBreedId(candidates: string[], animalType: AnimalType | null, bre
   return null;
 }
 
+const MIN_SCORE_OWNER = Number(process.env.NEXT_PUBLIC_REPORT_MIN_SCORE_OWNER ?? 55);
+const MIN_SCORE_FINDER = Number(process.env.NEXT_PUBLIC_REPORT_MIN_SCORE_FINDER ?? 60);
+
+function buildReasonSummary(match: MatchItem, t: ReturnType<typeof useTranslations>): string {
+  const reasons: string[] = [];
+  if (match.reasonSignals.sameDistrict) {
+    reasons.push(t('pages.report.ai.reasons.sameDistrict').toLowerCase());
+  } else if (match.reasonSignals.sameRegion) {
+    reasons.push(t('pages.report.ai.reasons.sameRegion').toLowerCase());
+  }
+  if (match.reasonSignals.sameBreed) {
+    reasons.push(t('pages.report.ai.reasons.sameBreed').toLowerCase());
+  }
+  if (match.reasonSignals.visualStrong) {
+    reasons.push(t('pages.report.ai.reasons.strongVisual').toLowerCase());
+  }
+  if (match.reasonSignals.recent) {
+    reasons.push(t('pages.report.ai.reasons.recent').toLowerCase());
+  }
+
+  if (reasons.length === 0) {
+    return t('pages.report.ai.whyThisMatchFallback');
+  }
+
+  return `${t('pages.report.ai.whyThisMatchPrefix')}: ${reasons.slice(0, 3).join(' · ')}`;
+}
+
 export function ReportAiAssistant({
   breeds,
   districtId,
@@ -125,6 +154,7 @@ export function ReportAiAssistant({
   const [modelDescription, setModelDescription] = useState<string | null>(null);
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [nearExact, setNearExact] = useState(false);
+  const [userContinued, setUserContinued] = useState(false);
   const [lastPrefillConfidence, setLastPrefillConfidence] = useState<number | null>(null);
   const [sessionId] = useState<string>(() => {
     if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -148,7 +178,19 @@ export function ReportAiAssistant({
 
   const hasLocation = Boolean(districtId || regionId);
 
-  const topMatches = useMemo(() => matches.slice(0, 6), [matches]);
+  const minScoreThreshold = eventType === 'found' ? MIN_SCORE_FINDER : MIN_SCORE_OWNER;
+  const topMatches = useMemo(
+    () => matches.filter((match) => match.score >= minScoreThreshold).slice(0, 5),
+    [matches, minScoreThreshold],
+  );
+  const hasStrongOrNearMatch = useMemo(
+    () => topMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact'),
+    [topMatches],
+  );
+
+  useEffect(() => {
+    setUserContinued(false);
+  }, [eventType]);
 
   const postMatchEvent = useCallback(
     async (payload: {
@@ -187,6 +229,7 @@ export function ReportAiAssistant({
 
     setIsProcessing(true);
     setErrorMessage(null);
+    setUserContinued(false);
 
     try {
       const formData = new FormData();
@@ -228,6 +271,7 @@ export function ReportAiAssistant({
           gender: inferred.gender,
           includeSameEventType: false,
           limit: 8,
+          minScore: minScoreThreshold,
           queryEmbedding: analyzeJson.queryEmbedding,
           regionId: regionId ?? undefined,
           size: inferred.size ?? undefined,
@@ -246,12 +290,16 @@ export function ReportAiAssistant({
       setMatches(matchJson.matches);
       setNearExact(matchJson.hasNearExactMatch);
 
-      const topMatchIds = matchJson.matches.slice(0, 6).map((match) => match.id);
+      const filteredMatches = matchJson.matches.filter((match) => match.score >= minScoreThreshold).slice(0, 5);
+      const hasStrongOrNear = filteredMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact');
+      const topMatchIds = filteredMatches.map((match) => match.id);
       onAnalysisStateChange?.({
-        hasMatches: matchJson.matches.length > 0,
+        hasMatches: filteredMatches.length > 0,
         hasNearExactMatch: matchJson.hasNearExactMatch,
+        hasStrongOrNearMatch: hasStrongOrNear,
         matchIds: topMatchIds,
         sessionId,
+        userContinued: false,
       });
       void postMatchEvent({
         eventName: 'analysis_completed',
@@ -338,6 +386,49 @@ export function ReportAiAssistant({
           </div>
         ) : null}
 
+        {hasStrongOrNearMatch && topMatches[0] ? (
+          <div className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-3">
+            <p className="text-sm font-medium text-foreground">{t('pages.report.ai.decisionTitle')}</p>
+            <p className="text-xs text-muted-foreground">{t('pages.report.ai.decisionDescription')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm">
+                <Link
+                  href={`/${locale}/animal/${topMatches[0].id}`}
+                  onClick={() => {
+                    void postMatchEvent({
+                      eventName: 'match_opened',
+                      matchedAnimalId: topMatches[0].id,
+                      metadata: {
+                        source: 'report_form',
+                        step: 'decision_gate',
+                      },
+                      nearExact: topMatches[0].isNearExact,
+                    });
+                  }}>
+                  {t('pages.report.ai.openLikelyMatch')}
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setUserContinued(true);
+                  onAnalysisStateChange?.({
+                    hasMatches: topMatches.length > 0,
+                    hasNearExactMatch: nearExact,
+                    hasStrongOrNearMatch: true,
+                    matchIds: topMatches.map((match) => match.id),
+                    sessionId,
+                    userContinued: true,
+                  });
+                }}>
+                {userContinued ? t('pages.report.ai.continueConfirmed') : t('pages.report.ai.continueReport')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {!hasLocation ? <p className="text-xs text-muted-foreground">{t('pages.report.ai.locationTip')}</p> : null}
 
         {topMatches.length ? (
@@ -362,6 +453,7 @@ export function ReportAiAssistant({
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
+                    <p className="text-xs text-muted-foreground">{buildReasonSummary(match, t)}</p>
                     <div className="flex flex-wrap gap-1">
                       {match.reasonSignals.sameDistrict ? (
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">

@@ -196,7 +196,10 @@
       "title": "Rychlé AI hledání podle fotky",
       "description": "Nahrajte jednu fotku a hned uvidíte nejpravděpodobnější shody bez ručního filtrování.",
       "analyzeCta": "Najít odpovídající hlášení",
-      "nearExactWarning": "Našli jsme téměř přesnou shodu. Nejdřív otevřete detail, než vytvoříte nové hlášení."
+      "nearExactWarning": "Našli jsme téměř přesnou shodu. Nejdřív otevřete detail, než vytvoříte nové hlášení.",
+      "decisionTitle": "Pravděpodobná shoda nalezena",
+      "decisionDescription": "Než budete pokračovat, zkontrolujte nejpravděpodobnější shodu.",
+      "openLikelyMatch": "Otevřít pravděpodobnou shodu"
     },
     "report": {
       "titleLost": "Nahlásit ztracené zvíře",
@@ -252,6 +255,12 @@
         "closestMatches": "Nejbližší shody",
         "matchMeta": "Jistota {confidence}% · skóre {score}",
         "finderStrongMatchHint": "Silná shoda. Před novým hlášením nálezu nejdřív otevřete detail.",
+        "decisionTitle": "Možná duplicita",
+        "decisionDescription": "Nejprve prosím zkontrolujte pravděpodobnou shodu, nebo potvrďte pokračování v novém hlášení.",
+        "openLikelyMatch": "Otevřít pravděpodobnou shodu",
+        "continueReport": "Pokračovat s novým hlášením",
+        "continueConfirmed": "Potvrzeno — pokračovat s novým hlášením",
+        "decisionRequired": "Nejprve zkontrolujte pravděpodobnou shodu nebo potvrďte, že chcete pokračovat s novým hlášením.",
         "openListing": "Otevřít detail hlášení",
         "reasons": {
           "sameDistrict": "Stejný okres",
@@ -260,6 +269,8 @@
           "strongVisual": "Silná vizuální shoda",
           "recent": "Nedávno nahlášeno"
         },
+        "whyThisMatchPrefix": "Proč tato shoda",
+        "whyThisMatchFallback": "Relevance podle kombinace AI a lokálních signálů.",
         "photoRequired": "Nejprve prosím vyberte fotku.",
         "analyzeFailed": "Analýza fotky se nezdařila.",
         "matchFailed": "Nepodařilo se načíst kandidátní shody.",
@@ -298,13 +309,23 @@
         "matchOpened": "Otevření detailu",
         "precisionProxy": "Proxy přesnosti",
         "falsePositiveRate": "Míra označených falešně pozitivních",
-        "feedbackCount": "Počet označení"
+        "feedbackCount": "Počet označení",
+        "reportContinueRate": "Míra pokračování do hlášení",
+        "reportSubmitRate": "Míra odeslání po AI",
+        "openAfterNearExactRate": "Míra otevření po téměř přesné shodě",
+        "quickSearchAnalyses": "Analýzy rychlého hledání"
       },
       "byType": {
         "title": "Řezy podle typu události",
         "sessions": "Relace: {count}",
         "openRate": "Míra otevření: {rate}%",
         "nearExactRate": "Téměř přesná shoda: {rate}%"
+      },
+      "bySource": {
+        "title": "Rozdělení podle zdroje",
+        "quickSearch": "Rychlé hledání ve výpisu",
+        "reportForm": "Formulář hlášení",
+        "share": "Podíl: {rate}%"
       },
       "topOpenedAnimals": "Nejčastěji otevřené záznamy",
       "topFalsePositiveBreeds": "Možná falešně pozitivní plemena",

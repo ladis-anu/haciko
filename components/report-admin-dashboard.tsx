@@ -28,14 +28,21 @@ interface SummaryResponse {
     feedbackCount: number;
     matchOpened: number;
     nearExactShown: number;
+    quickSearchAnalyses: number;
+    reportContinued: number;
+    reportFormAnalyses: number;
+    reportSubmitted: number;
     sessionsWithNearExact: number;
     sessionsWithOpens: number;
   };
   trends: {
     falsePositiveFlagRate: number;
     nearExactRate: number;
+    openAfterNearExactRate: number;
     openThroughRate: number;
     precisionProxy: number;
+    reportContinueRate: number;
+    reportSubmitRate: number;
   };
   views: {
     byReportType: {
@@ -49,6 +56,10 @@ interface SummaryResponse {
         openThroughRate: number;
         sessions: number;
       };
+    };
+    bySource: {
+      listingQuickSearch: { analyses: number; share: number };
+      reportForm: { analyses: number; share: number };
     };
     topFalsePositiveBreeds: RankedNamedCount[];
     topFalsePositiveRegions: RankedNamedCount[];
@@ -174,7 +185,7 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">{t('pages.dashboardAi.cards.analysisSessions')}</CardTitle>
@@ -213,6 +224,36 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
           </CardHeader>
           <CardContent className="text-2xl font-semibold">{data.totals.feedbackCount}</CardContent>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t('pages.dashboardAi.cards.reportContinueRate')}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold">
+            {Math.round(data.trends.reportContinueRate * 100)}%
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t('pages.dashboardAi.cards.reportSubmitRate')}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold">
+            {Math.round(data.trends.reportSubmitRate * 100)}%
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t('pages.dashboardAi.cards.openAfterNearExactRate')}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold">
+            {Math.round(data.trends.openAfterNearExactRate * 100)}%
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t('pages.dashboardAi.cards.quickSearchAnalyses')}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-2xl font-semibold">{data.totals.quickSearchAnalyses}</CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -235,6 +276,30 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
               </div>
             );
           })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('pages.dashboardAi.bySource.title')}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-2">
+          <div className="rounded border p-3 text-sm">
+            <p className="font-medium">{t('pages.dashboardAi.bySource.quickSearch')}</p>
+            <p className="text-muted-foreground">{data.views.bySource.listingQuickSearch.analyses}</p>
+            <p>
+              {t('pages.dashboardAi.bySource.share', {
+                rate: Math.round(data.views.bySource.listingQuickSearch.share * 100),
+              })}
+            </p>
+          </div>
+          <div className="rounded border p-3 text-sm">
+            <p className="font-medium">{t('pages.dashboardAi.bySource.reportForm')}</p>
+            <p className="text-muted-foreground">{data.views.bySource.reportForm.analyses}</p>
+            <p>
+              {t('pages.dashboardAi.bySource.share', { rate: Math.round(data.views.bySource.reportForm.share * 100) })}
+            </p>
+          </div>
         </CardContent>
       </Card>
 
