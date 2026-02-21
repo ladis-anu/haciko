@@ -306,6 +306,9 @@
         "analysisSessions": "Analytické relace",
         "openThroughRate": "Míra otevření detailu",
         "nearExactRate": "Míra téměř přesných shod",
+        "openAfterNearExactRate": "Otevření po téměř přesné shodě",
+        "reportContinueRate": "Míra pokračování na kontrolu",
+        "reportSubmitRate": "Míra odeslání hlášení",
         "matchOpened": "Otevření detailu",
         "precisionProxy": "Proxy přesnosti",
         "falsePositiveRate": "Míra označených falešně pozitivních",
@@ -315,6 +318,7 @@
         "openAfterNearExactRate": "Míra otevření po téměř přesné shodě",
         "quickSearchAnalyses": "Analýzy rychlého hledání"
       },
+      "deltaLabel": "oproti předchozímu období: {delta}",
       "byType": {
         "title": "Řezy podle typu události",
         "sessions": "Relace: {count}",

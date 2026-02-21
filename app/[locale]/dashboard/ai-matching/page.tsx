@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 interface SummaryResponse {
   generatedAt: string;
   rangeDays: number;
+  compareDays?: number;
   totals: {
     analysisCompleted: number;
     analysisSessions: number;
@@ -27,6 +28,13 @@ interface SummaryResponse {
     openAfterNearExactRate: number;
     openThroughRate: number;
     precisionProxy: number;
+    reportContinueRate: number;
+    reportSubmitRate: number;
+  };
+  deltas?: {
+    nearExactRate: number;
+    openAfterNearExactRate: number;
+    openThroughRate: number;
     reportContinueRate: number;
     reportSubmitRate: number;
   };
@@ -80,6 +88,13 @@ function emptySummary(): SummaryResponse {
       openAfterNearExactRate: 0,
       openThroughRate: 0,
       precisionProxy: 0,
+      reportContinueRate: 0,
+      reportSubmitRate: 0,
+    },
+    deltas: {
+      nearExactRate: 0,
+      openAfterNearExactRate: 0,
+      openThroughRate: 0,
       reportContinueRate: 0,
       reportSubmitRate: 0,
     },

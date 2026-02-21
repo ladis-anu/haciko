@@ -474,9 +474,9 @@ export async function POST(request: Request) {
       locationTuning,
     );
 
+    const minimumScore = Math.round(input.minScore ?? MATCH_THRESHOLDS.possible);
     const hasNearExactMatch = ranked.some((item) => item.isNearExact);
-    const minScoreThreshold = input.minScore ?? MATCH_THRESHOLDS.possible;
-    const precisionFilteredMatches = ranked.filter((item) => item.score >= minScoreThreshold);
+    const precisionFilteredMatches = ranked.filter((item) => item.score >= minimumScore);
     const paginatedMatches = (precisionFilteredMatches.length > 0 ? precisionFilteredMatches : ranked).slice(
       0,
       input.limit,
@@ -490,6 +490,7 @@ export async function POST(request: Request) {
         districtPriorityRelaxed: locationTuning.districtPriorityRelaxed,
         oppositeEventType,
         precisionMode: 'high',
+        minScore: minimumScore,
         sameDistrictCandidates: locationTuning.sameDistrictCandidates,
         sameRegionCandidates: locationTuning.sameRegionCandidates,
       },

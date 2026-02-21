@@ -26,12 +26,22 @@ interface ReportMatchFeedbackRow {
 interface SessionAggregate {
   analysis: ReportMatchEventRow | null;
   hasNearExactShown: boolean;
+  hasReportContinue: boolean;
+  hasReportSubmitted: boolean;
   matchOpenedCount: number;
 }
 
 interface RankedStat {
   count: number;
   key: string;
+}
+
+interface WindowKpis {
+  nearExactRate: number;
+  openAfterNearExactRate: number;
+  openThroughRate: number;
+  reportContinueRate: number;
+  reportSubmitRate: number;
 }
 
 function parseRangeDays(value: string | null): number {
@@ -54,6 +64,10 @@ function safeRate(numerator: number, denominator: number): number {
   }
 
   return Number((numerator / denominator).toFixed(4));
+}
+
+function toPercentagePointDelta(current: number, previous: number): number {
+  return Number(((current - previous) * 100).toFixed(2));
 }
 
 function toNumberOrNull(value: unknown): number | null {
@@ -109,6 +123,90 @@ function mapToRankedStats(input: Map<string, number>, limit = 10): RankedStat[] 
   }
 
   return ranked.slice(0, limit);
+}
+
+function computeWindowKpis(rows: ReportMatchEventRow[]): WindowKpis {
+  const sessions = new Map<string, SessionAggregate>();
+
+  for (const row of rows) {
+    const session = sessions.get(row.session_id) ?? {
+      analysis: null,
+      hasNearExactShown: false,
+      hasReportContinue: false,
+      hasReportSubmitted: false,
+      matchOpenedCount: 0,
+    };
+
+    if (row.event_name === 'analysis_completed' && !session.analysis) {
+      session.analysis = row;
+    }
+
+    if (row.event_name === 'near_exact_shown') {
+      session.hasNearExactShown = true;
+    }
+
+    if (row.event_name === 'match_opened') {
+      session.matchOpenedCount += 1;
+    }
+
+    if (row.event_name === 'report_continued') {
+      session.hasReportContinue = true;
+    }
+
+    if (row.event_name === 'report_submitted') {
+      session.hasReportSubmitted = true;
+    }
+
+    sessions.set(row.session_id, session);
+  }
+
+  let analysisSessions = 0;
+  let reportFormAnalysisSessions = 0;
+  let sessionsWithNearExact = 0;
+  let sessionsWithOpens = 0;
+  let sessionsWithOpenAfterNearExact = 0;
+  let sessionsWithReportContinue = 0;
+  let sessionsWithReportSubmitted = 0;
+
+  for (const [, session] of sessions) {
+    if (!session.analysis) {
+      continue;
+    }
+
+    analysisSessions += 1;
+    if (getMetadataSource(session.analysis.metadata) === 'report_form') {
+      reportFormAnalysisSessions += 1;
+    }
+
+    const hasNearExact = session.hasNearExactShown || session.analysis.near_exact;
+
+    if (hasNearExact) {
+      sessionsWithNearExact += 1;
+      if (session.matchOpenedCount > 0) {
+        sessionsWithOpenAfterNearExact += 1;
+      }
+    }
+
+    if (session.matchOpenedCount > 0) {
+      sessionsWithOpens += 1;
+    }
+
+    if (session.hasReportContinue) {
+      sessionsWithReportContinue += 1;
+    }
+
+    if (session.hasReportSubmitted) {
+      sessionsWithReportSubmitted += 1;
+    }
+  }
+
+  return {
+    nearExactRate: safeRate(sessionsWithNearExact, analysisSessions),
+    openAfterNearExactRate: safeRate(sessionsWithOpenAfterNearExact, sessionsWithNearExact),
+    openThroughRate: safeRate(sessionsWithOpens, analysisSessions),
+    reportContinueRate: safeRate(sessionsWithReportContinue, reportFormAnalysisSessions),
+    reportSubmitRate: safeRate(sessionsWithReportSubmitted, reportFormAnalysisSessions),
+  };
 }
 
 function isMissingTableError(error: unknown): boolean {
@@ -167,7 +265,12 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const rangeDays = parseRangeDays(url.searchParams.get('days'));
-    const since = new Date(Date.now() - rangeDays * 24 * 60 * 60 * 1000).toISOString();
+    const compareDays = parseRangeDays(url.searchParams.get('compareDays') ?? url.searchParams.get('days'));
+    const dayInMs = 24 * 60 * 60 * 1000;
+    const nowMs = Date.now();
+    const since = new Date(nowMs - rangeDays * dayInMs).toISOString();
+    const compareUntil = new Date(nowMs - rangeDays * dayInMs).toISOString();
+    const compareSince = new Date(nowMs - (rangeDays + compareDays) * dayInMs).toISOString();
 
     const serverClient = await createSupabaseServerClient();
     if (!serverClient) {
@@ -193,7 +296,11 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Supabase admin not configured' }, { status: 500 });
     }
 
-    const [{ data: eventData, error: eventError }, { data: feedbackData, error: feedbackError }] = await Promise.all([
+    const [
+      { data: eventData, error: eventError },
+      { data: feedbackData, error: feedbackError },
+      { data: compareEventData, error: compareEventError },
+    ] = await Promise.all([
       supabase
         .from('report_match_events')
         .select('created_at,event_name,matched_animal_id,metadata,near_exact,region_id,report_event_type,session_id')
@@ -206,6 +313,13 @@ export async function GET(request: Request) {
         .gte('created_at', since)
         .order('created_at', { ascending: false })
         .limit(5000),
+      supabase
+        .from('report_match_events')
+        .select('created_at,event_name,matched_animal_id,metadata,near_exact,region_id,report_event_type,session_id')
+        .gte('created_at', compareSince)
+        .lt('created_at', compareUntil)
+        .order('created_at', { ascending: false })
+        .limit(5000),
     ]);
 
     if (eventError) {
@@ -215,9 +329,13 @@ export async function GET(request: Request) {
     if (feedbackError && !isMissingTableError(feedbackError)) {
       throw feedbackError;
     }
+    if (compareEventError) {
+      throw compareEventError;
+    }
 
     const rows = (eventData ?? []) as ReportMatchEventRow[];
     const feedbackRows = isMissingTableError(feedbackError) ? [] : ((feedbackData ?? []) as ReportMatchFeedbackRow[]);
+    const compareRows = (compareEventData ?? []) as ReportMatchEventRow[];
 
     let analysisCompleted = 0;
     let reportFormAnalysisCompleted = 0;
@@ -240,6 +358,8 @@ export async function GET(request: Request) {
       const session = sessions.get(row.session_id) ?? {
         analysis: null,
         hasNearExactShown: false,
+        hasReportContinue: false,
+        hasReportSubmitted: false,
         matchOpenedCount: 0,
       };
 
@@ -276,10 +396,12 @@ export async function GET(request: Request) {
 
       if (row.event_name === 'report_continued') {
         reportContinued += 1;
+        session.hasReportContinue = true;
       }
 
       if (row.event_name === 'report_submitted') {
         reportSubmitted += 1;
+        session.hasReportSubmitted = true;
       }
 
       sessions.set(row.session_id, session);
@@ -288,6 +410,9 @@ export async function GET(request: Request) {
     let analysisSessions = 0;
     let sessionsWithOpens = 0;
     let sessionsWithNearExact = 0;
+    let sessionsWithOpenAfterNearExact = 0;
+    let sessionsWithReportContinue = 0;
+    let sessionsWithReportSubmitted = 0;
 
     const falsePositiveBreedCounts = new Map<string, number>();
     const falsePositiveRegionCounts = new Map<string, number>();
@@ -306,9 +431,21 @@ export async function GET(request: Request) {
         byType[eventType].sessionsWithOpens += 1;
       }
 
-      if (session.hasNearExactShown || session.analysis.near_exact) {
+      const hasNearExact = session.hasNearExactShown || session.analysis.near_exact;
+      if (hasNearExact) {
         sessionsWithNearExact += 1;
         byType[eventType].sessionsWithNearExact += 1;
+        if (session.matchOpenedCount > 0) {
+          sessionsWithOpenAfterNearExact += 1;
+        }
+      }
+
+      if (session.hasReportContinue) {
+        sessionsWithReportContinue += 1;
+      }
+
+      if (session.hasReportSubmitted) {
+        sessionsWithReportSubmitted += 1;
       }
 
       const isPotentialFalsePositive = session.matchOpenedCount === 0;
@@ -383,9 +520,18 @@ export async function GET(request: Request) {
     const feedbackCount = feedbackRows.length;
     const falsePositiveFlagRate = safeRate(feedbackCount, matchOpened);
     const precisionProxy = Math.max(0, Number((1 - falsePositiveFlagRate).toFixed(4)));
+    const compareKpis = computeWindowKpis(compareRows);
+    const currentKpis: WindowKpis = {
+      nearExactRate: safeRate(sessionsWithNearExact, analysisSessions),
+      openAfterNearExactRate: safeRate(sessionsWithOpenAfterNearExact, sessionsWithNearExact),
+      openThroughRate: safeRate(sessionsWithOpens, analysisSessions),
+      reportContinueRate: safeRate(sessionsWithReportContinue, analysisSessions),
+      reportSubmitRate: safeRate(sessionsWithReportSubmitted, analysisSessions),
+    };
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
+      compareDays,
       rangeDays,
       totals: {
         analysisCompleted,
@@ -402,12 +548,28 @@ export async function GET(request: Request) {
       },
       trends: {
         falsePositiveFlagRate,
-        nearExactRate: safeRate(sessionsWithNearExact, analysisSessions),
-        openAfterNearExactRate: safeRate(matchOpened, nearExactShown),
-        openThroughRate: safeRate(sessionsWithOpens, analysisSessions),
+        nearExactRate: currentKpis.nearExactRate,
+        openAfterNearExactRate: currentKpis.openAfterNearExactRate,
+        openThroughRate: currentKpis.openThroughRate,
         precisionProxy,
         reportContinueRate: safeRate(reportContinued, reportFormAnalysisCompleted),
         reportSubmitRate: safeRate(reportSubmitted, reportFormAnalysisCompleted),
+      },
+      deltas: {
+        nearExactRate: toPercentagePointDelta(currentKpis.nearExactRate, compareKpis.nearExactRate),
+        openAfterNearExactRate: toPercentagePointDelta(
+          currentKpis.openAfterNearExactRate,
+          compareKpis.openAfterNearExactRate,
+        ),
+        openThroughRate: toPercentagePointDelta(currentKpis.openThroughRate, compareKpis.openThroughRate),
+        reportContinueRate: toPercentagePointDelta(
+          safeRate(reportContinued, reportFormAnalysisCompleted),
+          compareKpis.reportContinueRate,
+        ),
+        reportSubmitRate: toPercentagePointDelta(
+          safeRate(reportSubmitted, reportFormAnalysisCompleted),
+          compareKpis.reportSubmitRate,
+        ),
       },
       views: {
         byReportType: {

@@ -22,6 +22,7 @@ interface RankedNamedCount {
 interface SummaryResponse {
   generatedAt: string;
   rangeDays: number;
+  compareDays?: number;
   totals: {
     analysisCompleted: number;
     analysisSessions: number;
@@ -41,6 +42,13 @@ interface SummaryResponse {
     openAfterNearExactRate: number;
     openThroughRate: number;
     precisionProxy: number;
+    reportContinueRate: number;
+    reportSubmitRate: number;
+  };
+  deltas?: {
+    nearExactRate: number;
+    openAfterNearExactRate: number;
+    openThroughRate: number;
     reportContinueRate: number;
     reportSubmitRate: number;
   };
@@ -84,6 +92,14 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
   const [feedbackNote, setFeedbackNote] = useState('');
 
   const topAnimals = useMemo(() => data.views.topOpenedAnimals.slice(0, 8), [data.views.topOpenedAnimals]);
+  const formatDeltaPp = useCallback((value: number | undefined) => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return null;
+    }
+
+    const sign = value > 0 ? '+' : '';
+    return `${sign}${value.toFixed(1)} pp`;
+  }, []);
 
   const reloadSummary = useCallback(async () => {
     setIsLoading(true);
@@ -91,7 +107,7 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
 
     try {
       const safeDays = Math.max(1, Math.min(90, Number(days) || 14));
-      const response = await fetch(`/api/report/match-events/summary?days=${safeDays}`, {
+      const response = await fetch(`/api/report/match-events/summary?days=${safeDays}&compareDays=${safeDays}`, {
         method: 'GET',
       });
 
@@ -185,7 +201,7 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-8">
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">{t('pages.dashboardAi.cards.analysisSessions')}</CardTitle>
@@ -196,13 +212,66 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
           <CardHeader>
             <CardTitle className="text-sm">{t('pages.dashboardAi.cards.openThroughRate')}</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-semibold">{Math.round(data.trends.openThroughRate * 100)}%</CardContent>
+          <CardContent>
+            <p className="text-2xl font-semibold">{Math.round(data.trends.openThroughRate * 100)}%</p>
+            <p className="text-xs text-muted-foreground">
+              {t('pages.dashboardAi.deltaLabel', {
+                delta: formatDeltaPp(data.deltas?.openThroughRate) ?? '0.0 pp',
+              })}
+            </p>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">{t('pages.dashboardAi.cards.nearExactRate')}</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-semibold">{Math.round(data.trends.nearExactRate * 100)}%</CardContent>
+          <CardContent>
+            <p className="text-2xl font-semibold">{Math.round(data.trends.nearExactRate * 100)}%</p>
+            <p className="text-xs text-muted-foreground">
+              {t('pages.dashboardAi.deltaLabel', {
+                delta: formatDeltaPp(data.deltas?.nearExactRate) ?? '0.0 pp',
+              })}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t('pages.dashboardAi.cards.openAfterNearExactRate')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold">{Math.round(data.trends.openAfterNearExactRate * 100)}%</p>
+            <p className="text-xs text-muted-foreground">
+              {t('pages.dashboardAi.deltaLabel', {
+                delta: formatDeltaPp(data.deltas?.openAfterNearExactRate) ?? '0.0 pp',
+              })}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t('pages.dashboardAi.cards.reportContinueRate')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold">{Math.round(data.trends.reportContinueRate * 100)}%</p>
+            <p className="text-xs text-muted-foreground">
+              {t('pages.dashboardAi.deltaLabel', {
+                delta: formatDeltaPp(data.deltas?.reportContinueRate) ?? '0.0 pp',
+              })}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t('pages.dashboardAi.cards.reportSubmitRate')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-semibold">{Math.round(data.trends.reportSubmitRate * 100)}%</p>
+            <p className="text-xs text-muted-foreground">
+              {t('pages.dashboardAi.deltaLabel', {
+                delta: formatDeltaPp(data.deltas?.reportSubmitRate) ?? '0.0 pp',
+              })}
+            </p>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader>

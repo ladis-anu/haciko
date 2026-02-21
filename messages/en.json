@@ -306,6 +306,9 @@
         "analysisSessions": "Analysis sessions",
         "openThroughRate": "Open-through rate",
         "nearExactRate": "Near-exact rate",
+        "openAfterNearExactRate": "Open after near-exact",
+        "reportContinueRate": "Continue to review rate",
+        "reportSubmitRate": "Submit rate",
         "matchOpened": "Listing opens",
         "precisionProxy": "Precision proxy",
         "falsePositiveRate": "False-positive flag rate",
@@ -315,6 +318,7 @@
         "openAfterNearExactRate": "Open-after-near-exact rate",
         "quickSearchAnalyses": "Quick-search analyses"
       },
+      "deltaLabel": "vs previous: {delta}",
       "byType": {
         "title": "Event type slices",
         "sessions": "Sessions: {count}",

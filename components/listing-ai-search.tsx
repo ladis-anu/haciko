@@ -9,6 +9,7 @@ import type { AnimalBreed } from '#shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { resolveMatchMinScore } from '@/lib/report-matching/score-profiles';
 
 type EventType = 'lost' | 'found';
 type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
@@ -88,8 +89,6 @@ function resolveBreedId(candidates: string[], animalType: AnimalType | null, bre
 
   return null;
 }
-
-const MIN_SCORE_QUICK_SEARCH = Number(process.env.NEXT_PUBLIC_LIST_QUICK_MIN_SCORE ?? 58);
 
 function buildReasonSummary(match: MatchItem, t: ReturnType<typeof useTranslations>): string {
   const reasons: string[] = [];
@@ -175,9 +174,19 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
   }, [selectedFile]);
 
   const hasLocation = Boolean(districtId || regionId);
+  const scoreProfile = useMemo(
+    () =>
+      resolveMatchMinScore({
+        districtId,
+        eventType: reportEventType,
+        regionId,
+        source: 'listing_quick_search',
+      }),
+    [districtId, regionId, reportEventType],
+  );
   const topMatches = useMemo(
-    () => matches.filter((match) => match.score >= MIN_SCORE_QUICK_SEARCH).slice(0, 5),
-    [matches],
+    () => matches.filter((match) => match.score >= scoreProfile.minScore).slice(0, 5),
+    [matches, scoreProfile.minScore],
   );
   const hasStrongOrNearMatch = useMemo(
     () => topMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact'),
@@ -220,7 +229,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
           gender: inferred.gender,
           includeSameEventType: false,
           limit: 8,
-          minScore: MIN_SCORE_QUICK_SEARCH,
+          minScore: scoreProfile.minScore,
           queryEmbedding: analyzeJson.queryEmbedding,
           regionId: regionId ?? undefined,
           size: inferred.size ?? undefined,
@@ -239,12 +248,14 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
       setMatches(matchJson.matches);
       setNearExact(matchJson.hasNearExactMatch);
 
-      const filteredMatches = matchJson.matches.filter((match) => match.score >= MIN_SCORE_QUICK_SEARCH).slice(0, 5);
+      const filteredMatches = matchJson.matches.filter((match) => match.score >= scoreProfile.minScore).slice(0, 5);
       const topMatchIds = filteredMatches.map((match) => match.id);
       void postMatchEvent({
         eventName: 'analysis_completed',
         matchedAnimalIds: topMatchIds,
         metadata: {
+          minScoreUsed: scoreProfile.minScore,
+          scoreProfileId: scoreProfile.matchedProfileId,
           source: 'listing_quick_search',
           topMatchCount: topMatchIds.length,
         },

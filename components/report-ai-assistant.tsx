@@ -9,6 +9,7 @@ import type { AnimalBreed } from '#shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { resolveMatchMinScore } from '@/lib/report-matching/score-profiles';
 
 type EventType = 'lost' | 'found';
 type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
@@ -109,9 +110,6 @@ function resolveBreedId(candidates: string[], animalType: AnimalType | null, bre
   return null;
 }
 
-const MIN_SCORE_OWNER = Number(process.env.NEXT_PUBLIC_REPORT_MIN_SCORE_OWNER ?? 55);
-const MIN_SCORE_FINDER = Number(process.env.NEXT_PUBLIC_REPORT_MIN_SCORE_FINDER ?? 60);
-
 function buildReasonSummary(match: MatchItem, t: ReturnType<typeof useTranslations>): string {
   const reasons: string[] = [];
   if (match.reasonSignals.sameDistrict) {
@@ -176,9 +174,20 @@ export function ReportAiAssistant({
     };
   }, [selectedFile]);
 
+  const scoreProfile = useMemo(
+    () =>
+      resolveMatchMinScore({
+        districtId,
+        eventType,
+        regionId,
+        source: 'report_form',
+      }),
+    [districtId, eventType, regionId],
+  );
+
   const hasLocation = Boolean(districtId || regionId);
 
-  const minScoreThreshold = eventType === 'found' ? MIN_SCORE_FINDER : MIN_SCORE_OWNER;
+  const minScoreThreshold = scoreProfile.minScore;
   const topMatches = useMemo(
     () => matches.filter((match) => match.score >= minScoreThreshold).slice(0, 5),
     [matches, minScoreThreshold],
@@ -309,6 +318,8 @@ export function ReportAiAssistant({
           inferredBreedCandidate: inferred.breedCandidates[0] ?? null,
           inferredBreedId: resolvedBreedId,
           inferredConfidence: inferred.confidence,
+          minScoreUsed: minScoreThreshold,
+          scoreProfileId: scoreProfile.matchedProfileId,
           source: 'report_form',
           topMatchCount: topMatchIds.length,
         },
