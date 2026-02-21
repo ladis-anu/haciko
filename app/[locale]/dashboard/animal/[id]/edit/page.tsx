@@ -78,6 +78,7 @@ export default async function EditAnimalPage({ params }: PageProps) {
     gender: (data.gender as 'male' | 'female' | 'unknown' | null) ?? 'unknown',
     name: (data.name as string | null) ?? '',
     phone: (data.phone as string | null) ?? '',
+    additional_comment: (data.additional_comment as string | null) ?? '',
     photo_url: (data.photo_url as string | null) ?? null,
     photo_urls: (data.photo_urls as Array<string> | null) ?? null,
     region_id: (data.region_id as number | null) ?? null,

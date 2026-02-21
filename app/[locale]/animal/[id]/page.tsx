@@ -41,6 +41,7 @@ interface AnimalRow {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  additional_comment?: string | null;
   reward?: number | string | null;
   photo_urls: Array<string> | null;
   photo_url: string | null;
@@ -78,10 +79,19 @@ export default async function AnimalDetailPage({ params }: PageProps) {
   const selectBase =
     'id,name,animal_type,event_type,status,last_seen,event_date,breed_id,gender,color,age,size,region_id,district_id,city,street,zip,full_name,email,phone,reward,photo_url,created';
 
-  // Backward compatible: if `photo_urls` column isn't deployed yet, fall back to a base select.
+  // Backward compatible: if optional columns are not deployed yet, fall back gracefully.
   let data: unknown = null;
   let error: unknown = null;
-  ({ data, error } = await supabase.from('animal').select(`${selectBase},photo_urls`).eq('id', numericId).single());
+  ({ data, error } = await supabase
+    .from('animal')
+    .select(`${selectBase},photo_urls,additional_comment`)
+    .eq('id', numericId)
+    .single());
+
+  if (error && typeof error === 'object' && error && 'code' in error && (error as { code?: string }).code === '42703') {
+    ({ data, error } = await supabase.from('animal').select(`${selectBase},photo_urls`).eq('id', numericId).single());
+  }
+
   if (error && typeof error === 'object' && error && 'code' in error && (error as { code?: string }).code === '42703') {
     ({ data, error } = await supabase.from('animal').select(selectBase).eq('id', numericId).single());
   }
@@ -411,6 +421,10 @@ export default async function AnimalDetailPage({ params }: PageProps) {
             <div>
               <span className="font-medium">{t('form.fields.age')}:</span>{' '}
               {animal.age != null ? String(animal.age) : t('common.notProvided')}
+            </div>
+            <div>
+              <span className="font-medium">{t('form.fields.additional_comment')}:</span>{' '}
+              {animal.additional_comment?.trim() ? animal.additional_comment.trim() : t('common.notProvided')}
             </div>
             {hasRewardOffered ? (
               <div>

@@ -21,6 +21,7 @@ export interface AnimalFormData {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  additional_comment?: string | null;
   photo_urls: Array<string> | null;
   photo_url: string | null;
   listing_tier?: ListingTier | null;

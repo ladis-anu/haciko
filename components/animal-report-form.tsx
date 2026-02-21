@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { AnimalCard } from '@/components/animal-card';
 import type { AnimalListItem } from '@/components/animal-card';
 import { ReportAiAssistant } from '@/components/report-ai-assistant';
@@ -170,6 +171,7 @@ export interface AnimalReportInitialValues {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  additional_comment: string | null;
   photo_urls: Array<string> | null;
   photo_url: string | null;
   status: string | null;
@@ -276,6 +278,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [fullName, setFullName] = useState<string>(initialValues?.full_name ?? '');
   const [email, setEmail] = useState<string>(initialValues?.email ?? '');
   const [phone, setPhone] = useState<string>(initialValues?.phone ?? '');
+  const [additionalComment, setAdditionalComment] = useState<string>(initialValues?.additional_comment ?? '');
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const photoUploadsRef = useRef<Record<string, Promise<string | null>>>({});
@@ -415,6 +418,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         setFullName(draft.fullName);
         setEmail(draft.email);
         setPhone(draft.phone);
+        setAdditionalComment(draft.additionalComment ?? '');
 
         const restoredPhotos: PhotoItem[] = draft.photos
           .map((p) => {
@@ -605,6 +609,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     setFullName('');
     setEmail('');
     setPhone('');
+    setAdditionalComment('');
     setPhotoLimitMessage(null);
     photoUploadsRef.current = {};
     photosToDeleteRef.current = new Set();
@@ -986,7 +991,13 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         throw new Error('Supabase not configured');
       }
 
-      type OptionalAnimalColumn = 'photo_urls' | 'color_codes';
+      type OptionalAnimalColumn = 'photo_urls' | 'color_codes' | 'additional_comment';
+      const OPTIONAL_ANIMAL_COLUMNS: readonly OptionalAnimalColumn[] = [
+        'photo_urls',
+        'color_codes',
+        'additional_comment',
+      ];
+      const MAX_OPTIONAL_COLUMN_ATTEMPTS = OPTIONAL_ANIMAL_COLUMNS.length + 1;
 
       const isMissingColumnError = (err: unknown, column: OptionalAnimalColumn): boolean => {
         if (!err || typeof err !== 'object') {
@@ -1012,6 +1023,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         if (isMissingColumnError(err, 'color_codes')) {
           return 'color_codes';
         }
+        if (isMissingColumnError(err, 'additional_comment')) {
+          return 'additional_comment';
+        }
         return null;
       };
 
@@ -1026,6 +1040,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         }
         if (omittedColumns.has('color_codes')) {
           const { color_codes: _colorCodes, ...rest } = nextPayload;
+          nextPayload = rest;
+        }
+        if (omittedColumns.has('additional_comment')) {
+          const { additional_comment: _additionalComment, ...rest } = nextPayload;
           nextPayload = rest;
         }
         return nextPayload;
@@ -1065,6 +1083,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       }
 
       const basePayload = {
+        additional_comment: additionalComment.trim() ? additionalComment.trim() : null,
         age: validated.parsedAge,
         animal_type: animalType,
         breed_id: breedId,
@@ -1119,7 +1138,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         let didHandlePhotoUrlsFallback = false;
         let updateError: unknown = null;
 
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < MAX_OPTIONAL_COLUMN_ATTEMPTS; attempt++) {
           const payload = omitOptionalColumns(basePayload as unknown as Record<string, unknown>, omittedColumns);
           ({ error: updateError } = await supabase.from('animal').update(payload).eq('id', animalId));
 
@@ -1153,7 +1172,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         let insertedRow: unknown = null;
         let insertError: unknown = null;
 
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < MAX_OPTIONAL_COLUMN_ATTEMPTS; attempt++) {
           const payload = omitOptionalColumns(insertPayloadBase as unknown as Record<string, unknown>, omittedColumns);
           ({ data: insertedRow, error: insertError } = await supabase
             .from('animal')
@@ -1289,6 +1308,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       const id = draftId ?? createId();
 
       saveReportDraftToSession(id, {
+        additionalComment,
         age,
         animalType,
         breedId,
@@ -1346,6 +1366,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       return id;
     },
     [
+      additionalComment,
       age,
       animalType,
       breedId,
@@ -1702,6 +1723,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   <span className="text-muted-foreground">{t('form.fields.age')}</span>
                   <span className="font-medium">{age?.trim() ? age.trim() : t('common.notProvided')}</span>
                 </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">{t('form.fields.additional_comment')}</span>
+                  <span className="max-w-[65%] text-right font-medium">
+                    {additionalComment.trim() || t('common.notProvided')}
+                  </span>
+                </div>
                 {eventType === 'lost' ? (
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-muted-foreground">{t('animal.reward.label')}</span>
@@ -2032,6 +2059,31 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       <h1 className="text-3xl font-bold text-primary">{title}</h1>
 
       {isCreate ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('pages.report.intent.title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">{t('pages.report.intent.description')}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button
+                type="button"
+                variant={eventType === 'lost' ? 'default' : 'outline'}
+                onClick={() => setEventType('lost')}>
+                {t('pages.report.intent.lost')}
+              </Button>
+              <Button
+                type="button"
+                variant={eventType === 'found' ? 'default' : 'outline'}
+                onClick={() => setEventType('found')}>
+                {t('pages.report.intent.found')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {isCreate ? (
         <ReportAiAssistant
           breeds={breeds}
           eventType={eventType}
@@ -2042,19 +2094,21 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       ) : null}
 
       <form className="space-y-6" onSubmit={isEdit ? onEditSubmit : onCreateEditSubmit}>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="eventType">{t('form.report.eventType')}</Label>
-            <select
-              id="eventType"
-              value={eventType}
-              onChange={(e) => setEventType(e.target.value as EventType)}
-              disabled={isEdit}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-              <option value="lost">{t('animal.events.lost')}</option>
-              <option value="found">{t('animal.events.found')}</option>
-            </select>
-          </div>
+        <div className={cn('grid gap-4', isEdit ? 'md:grid-cols-2' : 'md:grid-cols-1')}>
+          {isEdit ? (
+            <div className="space-y-2">
+              <Label htmlFor="eventType">{t('form.report.eventType')}</Label>
+              <select
+                id="eventType"
+                value={eventType}
+                onChange={(e) => setEventType(e.target.value as EventType)}
+                disabled={isEdit}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="lost">{t('animal.events.lost')}</option>
+                <option value="found">{t('animal.events.found')}</option>
+              </select>
+            </div>
+          ) : null}
 
           <div className="space-y-2">
             <Label htmlFor="eventDate">
@@ -2279,6 +2333,19 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                 ref={photoInputRef}
                 onChange={(e) => onPhotosSelected(e.target.files)}
               />
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="additionalComment">{t('form.report.additionalComment')}</Label>
+              <Textarea
+                id="additionalComment"
+                value={additionalComment}
+                onChange={(e) => setAdditionalComment(e.target.value)}
+                maxLength={600}
+                rows={4}
+                placeholder={t('form.report.additionalCommentPlaceholder')}
+              />
+              <p className="text-xs text-muted-foreground">{t('form.report.additionalCommentHint')}</p>
             </div>
           </CardContent>
         </Card>

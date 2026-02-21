@@ -192,11 +192,23 @@
       "loadFailed": "Failed to load found animals. Please try again later.",
       "empty": "No found animals reported."
     },
+    "listAiSearch": {
+      "title": "Quick AI photo search",
+      "description": "Upload one photo and instantly see likely matching listings before using manual filters.",
+      "analyzeCta": "Find matching listings",
+      "nearExactWarning": "We found a near-exact listing. Open it first before creating a new report."
+    },
     "report": {
       "titleLost": "Report a Lost Pet",
       "titleFound": "Report a Found Pet",
       "editTitleLost": "Edit Lost Pet Report",
       "editTitleFound": "Edit Found Pet Report",
+      "intent": {
+        "title": "First: what are you reporting?",
+        "description": "Choose your situation first. We'll run AI search against the opposite listing type to help avoid duplicates.",
+        "lost": "I lost an animal",
+        "found": "I found an animal"
+      },
       "reviewCta": "Review",
       "tryAgain": "Try again",
       "backToEdit": "Back to edit",
@@ -374,6 +386,9 @@
       "addPhotos": "Add photos",
       "coverHint": "First photo is used as cover",
       "coverBadge": "Cover",
+      "additionalComment": "Additional info (optional)",
+      "additionalCommentPlaceholder": "Anything specific about the animal (behavior, collar, health details, context)...",
+      "additionalCommentHint": "Optional notes can help with recognition and contacting.",
       "nameOptional": "Name (Optional)",
       "namePlaceholder": "Enter animal's name",
       "gender": "Gender",
@@ -428,6 +443,7 @@
       "full_name": "Full Name",
       "email": "Email",
       "phone": "Phone",
+      "additional_comment": "Additional info",
       "photo_file": "Photo"
     },
     "review": {

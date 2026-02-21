@@ -192,11 +192,23 @@
       "loadFailed": "Nalezená zvířata se nepodařilo načíst. Zkuste to prosím později.",
       "empty": "Zatím nebylo nahlášeno žádné nalezené zvíře."
     },
+    "listAiSearch": {
+      "title": "Rychlé AI hledání podle fotky",
+      "description": "Nahrajte jednu fotku a hned uvidíte nejpravděpodobnější shody bez ručního filtrování.",
+      "analyzeCta": "Najít odpovídající hlášení",
+      "nearExactWarning": "Našli jsme téměř přesnou shodu. Nejdřív otevřete detail, než vytvoříte nové hlášení."
+    },
     "report": {
       "titleLost": "Nahlásit ztracené zvíře",
       "titleFound": "Nahlásit nalezené zvíře",
       "editTitleLost": "Upravit hlášení ztraceného zvířete",
       "editTitleFound": "Upravit hlášení nalezeného zvířete",
+      "intent": {
+        "title": "Nejdřív: co chcete nahlásit?",
+        "description": "Nejprve zvolte situaci. AI pak hledá v opačném typu hlášení, aby se předešlo duplicitám.",
+        "lost": "Ztratil/a jsem zvíře",
+        "found": "Našel/la jsem zvíře"
+      },
       "reviewCta": "Zkontrolovat",
       "tryAgain": "Zkusit znovu",
       "backToEdit": "Zpět k úpravám",
@@ -374,6 +386,9 @@
       "addPhotos": "Přidat fotografie",
       "coverHint": "První fotka se použije jako hlavní",
       "coverBadge": "Hlavní",
+      "additionalComment": "Doplňující informace (volitelné)",
+      "additionalCommentPlaceholder": "Cokoliv důležitého o zvířeti (chování, obojek, zdravotní stav, kontext)...",
+      "additionalCommentHint": "Volitelná poznámka může pomoct s rozpoznáním i kontaktem.",
       "nameOptional": "Jméno (volitelné)",
       "namePlaceholder": "Zadejte jméno zvířete",
       "gender": "Pohlaví",
@@ -425,6 +440,7 @@
       "full_name": "Jméno a příjmení",
       "email": "E-mail",
       "phone": "Telefon",
+      "additional_comment": "Doplňující informace",
       "photo_file": "Fotografie",
       "reward_offered": "Nabizena odmena",
       "reward_amount": "Vyse odmeny",

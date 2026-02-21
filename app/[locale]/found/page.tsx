@@ -9,6 +9,7 @@ import type { AnimalListItem } from '@/components/animal-card';
 import { AnimalFilters as AnimalFiltersComponent } from '@/components/animal-filters';
 import { ActiveFilters } from '@/components/animal-filters/active-filters';
 import { useAnimalLookups } from '@/components/animal-filters/use-lookups';
+import { ListingAiSearch } from '@/components/listing-ai-search';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import type { AnimalFilters } from '@/components/animal-filters/types';
 import { buildFilteredQuery } from '@/components/animal-filters/supabase-query';
@@ -157,6 +158,13 @@ export default function FoundPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">{t('pages.found.title')}</h1>
+
+      <ListingAiSearch
+        breeds={lookups.breeds}
+        reportEventType="lost"
+        districtId={filters.districtId}
+        regionId={filters.regionId}
+      />
 
       <AnimalFiltersComponent
         filters={filters}

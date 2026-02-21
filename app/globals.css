@@ -38,7 +38,7 @@
   --sidebar-accent-foreground: oklch(0.25 0.044 49);
   --sidebar-border: oklch(0.925 0.007 49);
   --sidebar-ring: oklch(0.925 0.007 49);
-  
+
   --font-sans:
     var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
@@ -48,7 +48,7 @@
     var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
     monospace;
   --font-heading: var(--font-geist-pixel-square), var(--font-sans);
-  
+
   --shadow-color: oklch(0 0 0);
   --shadow-opacity: 0.1;
   --shadow-blur: 3px;
@@ -67,8 +67,6 @@
   --shadow-2xl: 0 25px 50px -12px oklch(0.55 0.022 49 / 0.15);
   --tracking-normal: 0em;
 }
-
-
 
 @theme inline {
   --color-background: var(--background);
@@ -102,7 +100,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  
+
   --color-header: var(--header-bg);
 
   --font-sans: var(--font-sans);
@@ -177,7 +175,7 @@
   --sidebar-accent-foreground: oklch(0.98 0 0);
   --sidebar-border: oklch(0.28 0.01 49);
   --sidebar-ring: oklch(0.635 0.146 49);
-  
+
   --shadow-2xs: 0 1px 3px 0 hsl(0 0% 0% / 0.05);
   --shadow-xs: 0 1px 3px 0 hsl(0 0% 0% / 0.05);
   --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / 0.1), 0 1px 2px -1px hsl(0 0% 0% / 0.1);
