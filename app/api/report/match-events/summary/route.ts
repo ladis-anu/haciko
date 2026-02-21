@@ -4,7 +4,7 @@ import { isReportAdminUser } from '@/lib/report-admin-access';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-type EventName = 'analysis_completed' | 'near_exact_shown' | 'match_opened';
+type EventName = 'analysis_completed' | 'near_exact_shown' | 'match_opened' | 'report_continued' | 'report_submitted';
 type ReportEventType = 'lost' | 'found';
 
 interface ReportMatchEventRow {
@@ -78,6 +78,14 @@ function toStringOrNull(value: unknown): string | null {
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function getMetadataSource(metadata: Record<string, unknown> | null): string | null {
+  if (!metadata) {
+    return null;
+  }
+
+  return toStringOrNull(metadata.source);
 }
 
 function insertStatDescending(stats: RankedStat[], item: RankedStat): void {
@@ -212,8 +220,11 @@ export async function GET(request: Request) {
     const feedbackRows = isMissingTableError(feedbackError) ? [] : ((feedbackData ?? []) as ReportMatchFeedbackRow[]);
 
     let analysisCompleted = 0;
+    let reportFormAnalysisCompleted = 0;
     let matchOpened = 0;
     let nearExactShown = 0;
+    let reportContinued = 0;
+    let reportSubmitted = 0;
 
     const sessions = new Map<string, SessionAggregate>();
     const topOpenedAnimalCounts = new Map<string, number>();
@@ -232,6 +243,9 @@ export async function GET(request: Request) {
 
       if (row.event_name === 'analysis_completed') {
         analysisCompleted += 1;
+        if (getMetadataSource(row.metadata) === 'report_form') {
+          reportFormAnalysisCompleted += 1;
+        }
         if (!session.analysis) {
           session.analysis = row;
         }
@@ -251,6 +265,14 @@ export async function GET(request: Request) {
           const next = (topOpenedAnimalCounts.get(key) ?? 0) + 1;
           topOpenedAnimalCounts.set(key, next);
         }
+      }
+
+      if (row.event_name === 'report_continued') {
+        reportContinued += 1;
+      }
+
+      if (row.event_name === 'report_submitted') {
+        reportSubmitted += 1;
       }
 
       sessions.set(row.session_id, session);
@@ -364,6 +386,8 @@ export async function GET(request: Request) {
         feedbackCount,
         matchOpened,
         nearExactShown,
+        reportContinued,
+        reportSubmitted,
         sessionsWithNearExact,
         sessionsWithOpens,
       },
@@ -372,6 +396,8 @@ export async function GET(request: Request) {
         nearExactRate: safeRate(sessionsWithNearExact, analysisSessions),
         openThroughRate: safeRate(sessionsWithOpens, analysisSessions),
         precisionProxy,
+        reportContinueRate: safeRate(reportContinued, reportFormAnalysisCompleted),
+        reportSubmitRate: safeRate(reportSubmitted, reportFormAnalysisCompleted),
       },
       views: {
         byReportType: {

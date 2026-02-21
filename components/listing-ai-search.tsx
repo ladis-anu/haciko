@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, Sparkles } from 'lucide-react';
 
@@ -38,6 +38,13 @@ interface MatchItem {
   isNearExact: boolean;
   name: string | null;
   photoUrl: string | null;
+  reasonSignals: {
+    sameDistrict: boolean;
+    sameRegion: boolean;
+    sameBreed: boolean;
+    visualStrong: boolean;
+    recent: boolean;
+  };
   summary: {
     city: string | null;
   };
@@ -92,6 +99,41 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [nearExact, setNearExact] = useState(false);
+  const [sessionId] = useState<string>(() => {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+      return crypto.randomUUID();
+    }
+    return '00000000-0000-4000-8000-000000000000';
+  });
+
+  const postMatchEvent = useCallback(
+    async (payload: {
+      eventName: 'analysis_completed' | 'near_exact_shown' | 'match_opened';
+      matchedAnimalId?: number;
+      matchedAnimalIds?: number[];
+      nearExact?: boolean;
+      metadata?: Record<string, unknown>;
+    }) => {
+      try {
+        await fetch('/api/report/match-events', {
+          body: JSON.stringify({
+            ...payload,
+            districtId,
+            regionId,
+            reportEventType: reportEventType,
+            sessionId,
+          }),
+          headers: {
+            'content-type': 'application/json',
+          },
+          method: 'POST',
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    },
+    [districtId, regionId, reportEventType, sessionId],
+  );
 
   useEffect(() => {
     if (!selectedFile) {
@@ -162,6 +204,28 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
       const matchJson = (await matchResponse.json()) as MatchesResponse;
       setMatches(matchJson.matches);
       setNearExact(matchJson.hasNearExactMatch);
+
+      const topMatchIds = matchJson.matches.slice(0, 6).map((match) => match.id);
+      void postMatchEvent({
+        eventName: 'analysis_completed',
+        matchedAnimalIds: topMatchIds,
+        metadata: {
+          source: 'listing_quick_search',
+          topMatchCount: topMatchIds.length,
+        },
+        nearExact: matchJson.hasNearExactMatch,
+      });
+
+      if (matchJson.hasNearExactMatch) {
+        void postMatchEvent({
+          eventName: 'near_exact_shown',
+          matchedAnimalIds: topMatchIds,
+          metadata: {
+            source: 'listing_quick_search',
+          },
+          nearExact: true,
+        });
+      }
     } catch (error) {
       console.error(error);
       setErrorMessage(error instanceof Error ? error.message : t('pages.report.ai.unexpectedError'));
@@ -239,8 +303,50 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
+                    <div className="flex flex-wrap gap-1">
+                      {match.reasonSignals.sameDistrict ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.sameDistrict')}
+                        </span>
+                      ) : null}
+                      {!match.reasonSignals.sameDistrict && match.reasonSignals.sameRegion ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.sameRegion')}
+                        </span>
+                      ) : null}
+                      {match.reasonSignals.sameBreed ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.sameBreed')}
+                        </span>
+                      ) : null}
+                      {match.reasonSignals.visualStrong ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.strongVisual')}
+                        </span>
+                      ) : null}
+                      {match.reasonSignals.recent ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.recent')}
+                        </span>
+                      ) : null}
+                    </div>
                     <Button asChild size="sm" variant="outline" className="w-full">
-                      <Link href={`/${locale}/animal/${match.id}`}>{t('pages.report.ai.openListing')}</Link>
+                      <Link
+                        href={`/${locale}/animal/${match.id}`}
+                        onClick={() => {
+                          void postMatchEvent({
+                            eventName: 'match_opened',
+                            matchedAnimalId: match.id,
+                            metadata: {
+                              source: 'listing_quick_search',
+                              score: match.score,
+                              tier: match.tier,
+                            },
+                            nearExact: match.isNearExact,
+                          });
+                        }}>
+                        {t('pages.report.ai.openListing')}
+                      </Link>
                     </Button>
                   </div>
                 </article>

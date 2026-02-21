@@ -253,6 +253,13 @@
         "matchMeta": "Confidence {confidence}% · score {score}",
         "finderStrongMatchHint": "Strong match detected. Open detail first before posting a new found listing.",
         "openListing": "Open listing detail",
+        "reasons": {
+          "sameDistrict": "Same district",
+          "sameRegion": "Same region",
+          "sameBreed": "Same breed",
+          "strongVisual": "Strong visual match",
+          "recent": "Recently reported"
+        },
         "photoRequired": "Please select a photo first.",
         "analyzeFailed": "Photo analysis failed.",
         "matchFailed": "Could not fetch candidate matches.",

@@ -253,6 +253,13 @@
         "matchMeta": "Jistota {confidence}% · skóre {score}",
         "finderStrongMatchHint": "Silná shoda. Před novým hlášením nálezu nejdřív otevřete detail.",
         "openListing": "Otevřít detail hlášení",
+        "reasons": {
+          "sameDistrict": "Stejný okres",
+          "sameRegion": "Stejný kraj",
+          "sameBreed": "Stejné plemeno",
+          "strongVisual": "Silná vizuální shoda",
+          "recent": "Nedávno nahlášeno"
+        },
         "photoRequired": "Nejprve prosím vyberte fotku.",
         "analyzeFailed": "Analýza fotky se nezdařila.",
         "matchFailed": "Nepodařilo se načíst kandidátní shody.",

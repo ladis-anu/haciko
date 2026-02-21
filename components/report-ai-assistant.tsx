@@ -45,6 +45,13 @@ interface MatchItem {
   isNearExact: boolean;
   name: string | null;
   photoUrl: string | null;
+  reasonSignals: {
+    sameDistrict: boolean;
+    sameRegion: boolean;
+    sameBreed: boolean;
+    visualStrong: boolean;
+    recent: boolean;
+  };
   summary: {
     city: string | null;
     districtId: number | null;
@@ -65,6 +72,12 @@ interface ReportAiAssistantProps {
   eventType: EventType;
   regionId: number | null;
   onApplyPrefill: (values: AiPrefillValues) => void;
+  onAnalysisStateChange?: (payload: {
+    hasMatches: boolean;
+    hasNearExactMatch: boolean;
+    matchIds: number[];
+    sessionId: string;
+  }) => void;
 }
 
 function normalize(value: string): string {
@@ -94,7 +107,14 @@ function resolveBreedId(candidates: string[], animalType: AnimalType | null, bre
   return null;
 }
 
-export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefill, regionId }: ReportAiAssistantProps) {
+export function ReportAiAssistant({
+  breeds,
+  districtId,
+  eventType,
+  onApplyPrefill,
+  onAnalysisStateChange,
+  regionId,
+}: ReportAiAssistantProps) {
   const t = useTranslations();
   const locale = useLocale();
 
@@ -227,6 +247,12 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
       setNearExact(matchJson.hasNearExactMatch);
 
       const topMatchIds = matchJson.matches.slice(0, 6).map((match) => match.id);
+      onAnalysisStateChange?.({
+        hasMatches: matchJson.matches.length > 0,
+        hasNearExactMatch: matchJson.hasNearExactMatch,
+        matchIds: topMatchIds,
+        sessionId,
+      });
       void postMatchEvent({
         eventName: 'analysis_completed',
         matchedAnimalIds: topMatchIds,
@@ -235,6 +261,7 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
           inferredBreedCandidate: inferred.breedCandidates[0] ?? null,
           inferredBreedId: resolvedBreedId,
           inferredConfidence: inferred.confidence,
+          source: 'report_form',
           topMatchCount: topMatchIds.length,
         },
         nearExact: matchJson.hasNearExactMatch,
@@ -244,6 +271,9 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
         void postMatchEvent({
           eventName: 'near_exact_shown',
           matchedAnimalIds: topMatchIds,
+          metadata: {
+            source: 'report_form',
+          },
           nearExact: true,
         });
       }
@@ -332,6 +362,33 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
                       })}
                     </p>
                     <p className="text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
+                    <div className="flex flex-wrap gap-1">
+                      {match.reasonSignals.sameDistrict ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.sameDistrict')}
+                        </span>
+                      ) : null}
+                      {!match.reasonSignals.sameDistrict && match.reasonSignals.sameRegion ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.sameRegion')}
+                        </span>
+                      ) : null}
+                      {match.reasonSignals.sameBreed ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.sameBreed')}
+                        </span>
+                      ) : null}
+                      {match.reasonSignals.visualStrong ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.strongVisual')}
+                        </span>
+                      ) : null}
+                      {match.reasonSignals.recent ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                          {t('pages.report.ai.reasons.recent')}
+                        </span>
+                      ) : null}
+                    </div>
                     {eventType === 'found' && (match.tier === 'strong' || match.tier === 'near_exact') ? (
                       <p className="text-xs text-amber-700">{t('pages.report.ai.finderStrongMatchHint')}</p>
                     ) : null}
@@ -348,6 +405,7 @@ export function ReportAiAssistant({ breeds, districtId, eventType, onApplyPrefil
                               matchedDistrictId: match.summary.districtId,
                               matchedRegionId: match.summary.regionId,
                               score: match.score,
+                              source: 'report_form',
                               tier: match.tier,
                             },
                           });

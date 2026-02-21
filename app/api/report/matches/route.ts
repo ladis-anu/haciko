@@ -70,6 +70,13 @@ type RankedMatch = {
   score: number;
   tier: MatchTier;
   visualSimilarity: number | null;
+  reasonSignals: {
+    sameDistrict: boolean;
+    sameRegion: boolean;
+    sameBreed: boolean;
+    visualStrong: boolean;
+    recent: boolean;
+  };
   summary: {
     animalType: MatchableAnimalType | null;
     breedId: number | null;
@@ -413,17 +420,22 @@ export async function POST(request: Request) {
             : null;
 
         const blendedScore =
-          visualSimilarity == null ? metadataScore : Math.round(metadataScore * 0.8 + visualSimilarity * 0.2);
+          visualSimilarity == null ? metadataScore : Math.round(metadataScore * 0.78 + visualSimilarity * 0.22);
 
+        const sameDistrict = Boolean(probe.districtId && candidate.districtId === probe.districtId);
+        const sameRegion = Boolean(probe.regionId && candidate.regionId === probe.regionId);
+        const sameBreed = Boolean(probe.breedId && candidate.breedId === probe.breedId);
+        const visualStrong = (visualSimilarity ?? 0) >= 80;
+        const recent = Boolean(
+          candidate.lastSeen && Date.now() - new Date(candidate.lastSeen).getTime() <= 14 * 24 * 60 * 60 * 1000,
+        );
+
+        const districtBoost = sameDistrict ? 3 : 0;
+        const regionBoost = !sameDistrict && sameRegion ? 1 : 0;
         const regionFallbackBoost =
-          locationTuning.districtPriorityRelaxed &&
-          probe.regionId != null &&
-          candidate.regionId === probe.regionId &&
-          candidate.districtId !== probe.districtId
-            ? 6
-            : 0;
+          locationTuning.districtPriorityRelaxed && sameRegion && !sameDistrict && probe.districtId != null ? 2 : 0;
 
-        const adjustedScore = Math.min(100, blendedScore + regionFallbackBoost);
+        const adjustedScore = Math.min(100, blendedScore + districtBoost + regionBoost + regionFallbackBoost);
 
         return {
           confidence: adjustedScore,
@@ -435,6 +447,13 @@ export async function POST(request: Request) {
           score: blendedScore,
           tier: resolveMatchTier(blendedScore),
           visualSimilarity,
+          reasonSignals: {
+            sameDistrict,
+            sameRegion,
+            sameBreed,
+            visualStrong,
+            recent,
+          },
           summary: {
             animalType: row.animal_type,
             breedId: row.breed_id,

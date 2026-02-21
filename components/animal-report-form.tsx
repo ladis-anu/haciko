@@ -279,6 +279,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [email, setEmail] = useState<string>(initialValues?.email ?? '');
   const [phone, setPhone] = useState<string>(initialValues?.phone ?? '');
   const [additionalComment, setAdditionalComment] = useState<string>(initialValues?.additional_comment ?? '');
+  const [aiAnalysisState, setAiAnalysisState] = useState<{
+    hasMatches: boolean;
+    hasNearExactMatch: boolean;
+    matchIds: number[];
+    sessionId: string;
+  } | null>(null);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const photoUploadsRef = useRef<Record<string, Promise<string | null>>>({});
@@ -365,6 +371,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       setListingTier('free');
     }
   }, [eventType, listingTier]);
+
+  useEffect(() => {
+    setAiAnalysisState(null);
+  }, [eventType]);
 
   useEffect(() => {
     if (!isCreate) {
@@ -610,6 +620,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     setEmail('');
     setPhone('');
     setAdditionalComment('');
+    setAiAnalysisState(null);
     setPhotoLimitMessage(null);
     photoUploadsRef.current = {};
     photosToDeleteRef.current = new Set();
@@ -643,6 +654,35 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       );
     },
     [t],
+  );
+
+  const postMatchEvent = useCallback(
+    async (payload: {
+      eventName: 'analysis_completed' | 'near_exact_shown' | 'match_opened' | 'report_continued' | 'report_submitted';
+      sessionId: string;
+      nearExact?: boolean;
+      matchedAnimalId?: number;
+      matchedAnimalIds?: number[];
+      metadata?: Record<string, unknown>;
+    }) => {
+      try {
+        await fetch('/api/report/match-events', {
+          body: JSON.stringify({
+            ...payload,
+            districtId: districtId ?? undefined,
+            regionId: regionId ?? undefined,
+            reportEventType: eventType,
+          }),
+          headers: {
+            'content-type': 'application/json',
+          },
+          method: 'POST',
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    },
+    [districtId, eventType, regionId],
   );
 
   const validateFormValues = useCallback((): { parsedAge: number | null; parsedRewardAmount: number | null } | null => {
@@ -1404,6 +1444,21 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
 
     setSubmissionState('idle');
     setSubmissionMessage(null);
+
+    if (aiAnalysisState) {
+      void postMatchEvent({
+        eventName: 'report_continued',
+        sessionId: aiAnalysisState.sessionId,
+        matchedAnimalIds: aiAnalysisState.matchIds,
+        metadata: {
+          hasMatches: aiAnalysisState.hasMatches,
+          source: 'report_form',
+          step: 'review',
+        },
+        nearExact: aiAnalysisState.hasNearExactMatch,
+      });
+    }
+
     await persistCreateDraft('review', listingTier);
     setCreateStep('review');
   };
@@ -1434,6 +1489,21 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
 
     setListingTier(finalTier);
     setCreateStep('result');
+
+    if (aiAnalysisState) {
+      void postMatchEvent({
+        eventName: 'report_submitted',
+        sessionId: aiAnalysisState.sessionId,
+        matchedAnimalIds: aiAnalysisState.matchIds,
+        metadata: {
+          hasMatches: aiAnalysisState.hasMatches,
+          source: 'report_form',
+          step: 'submit',
+        },
+        nearExact: aiAnalysisState.hasNearExactMatch,
+      });
+    }
+
     await submitToSupabase('create', finalTier);
   };
 
@@ -2090,6 +2160,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
           regionId={regionId}
           districtId={districtId}
           onApplyPrefill={applyAiPrefill}
+          onAnalysisStateChange={setAiAnalysisState}
         />
       ) : null}
 

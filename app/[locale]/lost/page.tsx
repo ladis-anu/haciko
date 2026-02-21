@@ -161,7 +161,7 @@ export default function LostPage() {
 
       <ListingAiSearch
         breeds={lookups.breeds}
-        reportEventType="found"
+        reportEventType="lost"
         districtId={filters.districtId}
         regionId={filters.regionId}
       />

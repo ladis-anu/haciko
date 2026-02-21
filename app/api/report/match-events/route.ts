@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
 const requestSchema = z.object({
-  eventName: z.enum(['analysis_completed', 'near_exact_shown', 'match_opened']),
+  eventName: z.enum(['analysis_completed', 'near_exact_shown', 'match_opened', 'report_continued', 'report_submitted']),
   reportEventType: z.enum(['lost', 'found']),
   sessionId: z.string().uuid(),
   districtId: z.number().int().positive().nullable().optional(),
