@@ -9,7 +9,9 @@
     "lint": "ultracite check",
     "check": "ultracite check",
     "fix": "ultracite fix",
-    "clean": "rm -rf node_modules/.cache .next && pnpm install && pnpm dev"
+    "clean": "rm -rf node_modules/.cache .next && pnpm install && pnpm dev",
+    "doctor:react": "npx -y react-doctor@latest . --verbose",
+    "doctor:react:deadcode": "npx -y react-doctor@latest . --no-lint --verbose"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
