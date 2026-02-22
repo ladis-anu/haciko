@@ -231,3 +231,11 @@ Implemented lost-submit watchdog offer in codebase:
 - Added localized labels/help text in `messages/cs.json` and `messages/en.json` (`form.report.watchdogOffer.*`).
 - On successful **lost** listing create, if opt-in stays enabled, app now creates watchdog via `POST /api/watchdogs` using listing-derived criteria (animal type, region, district, optional breed/color/size/gender) in fire-and-forget mode.
 - Listing creation remains non-blocking even if watchdog creation fails.
+
+## PR C2 Status Note (2026-02-22)
+
+Implemented `/found` filter CTA watchdog entry:
+- Added empty-results CTA when at least one filter is active: “Can’t see your lost animal yet? Save this filter and get notified.”
+- CTA creates watchdog via `POST /api/watchdogs` from active filter scope (animal type, region, district, optional breed/color/size/gender).
+- Added auth-aware path: when unauthorized, CTA shows sign-in button preserving current `/found` query as `next`.
+- Added localized CTA/status texts in `messages/cs.json` and `messages/en.json` (`filters.watchdogCta.*`).

@@ -1,15 +1,18 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { AnimalCard } from '@/components/animal-card';
 import type { AnimalListItem } from '@/components/animal-card';
+import { Button } from '@/components/ui/button';
 import { AnimalFilters as AnimalFiltersComponent } from '@/components/animal-filters';
 import { ActiveFilters } from '@/components/animal-filters/active-filters';
 import { useAnimalLookups } from '@/components/animal-filters/use-lookups';
 import { ListingAiSearch } from '@/components/listing-ai-search';
+import { extractAnimalColorKeys } from '@/lib/animal-colors';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import type { AnimalFilters } from '@/components/animal-filters/types';
 import { buildFilteredQuery } from '@/components/animal-filters/supabase-query';
@@ -56,6 +59,7 @@ export default function FoundPage() {
   const [animals, setAnimals] = useState<AnimalListItem[]>([]);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [watchdogSaveState, setWatchdogSaveState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'auth'>('idle');
   const hasCheckedPersistedStateRef = useRef(false);
   const lookups = useAnimalLookups();
 
@@ -128,6 +132,7 @@ export default function FoundPage() {
   };
 
   const handleFiltersChange = (newFilters: AnimalFilters) => {
+    setWatchdogSaveState('idle');
     setFilters(newFilters);
     pushStateToUrl(newFilters, sort);
   };
@@ -153,7 +158,57 @@ export default function FoundPage() {
     handleFiltersChange(EMPTY_FILTERS);
   };
 
+  const handleSaveWatchdogFromFilters = async () => {
+    if (watchdogSaveState === 'saving') {
+      return;
+    }
+
+    setWatchdogSaveState('saving');
+
+    const colorCodes = extractAnimalColorKeys(filters.color ?? '').slice(0, 5);
+
+    const payload = {
+      criteria: {
+        animalType: filters.animalType ?? undefined,
+        breedId: filters.breedId ?? undefined,
+        colorCodes: colorCodes.length > 0 ? colorCodes : undefined,
+        districtId: filters.districtId ?? undefined,
+        gender: filters.gender ?? undefined,
+        regionId: filters.regionId ?? undefined,
+        size: filters.size ?? undefined,
+      },
+      isActive: true,
+      minMatchScore: 75,
+      name: t('filters.watchdogCta.defaultName'),
+    };
+
+    try {
+      const response = await fetch('/api/watchdogs', {
+        body: JSON.stringify(payload),
+        headers: { 'content-type': 'application/json' },
+        method: 'POST',
+      });
+
+      if (response.status === 401) {
+        setWatchdogSaveState('auth');
+        return;
+      }
+
+      if (!response.ok) {
+        setWatchdogSaveState('error');
+        return;
+      }
+
+      setWatchdogSaveState('saved');
+    } catch (caughtError) {
+      console.error('Failed to save watchdog from /found filters:', caughtError);
+      setWatchdogSaveState('error');
+    }
+  };
+
   const activeFilterCount = getActiveFilterCount(filters);
+  const showWatchdogCta = loadingState === 'success' && animals.length === 0 && activeFilterCount > 0;
+  const nextAfterLogin = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
   return (
     <div className="space-y-6">
@@ -199,6 +254,38 @@ export default function FoundPage() {
             <div className="rounded-md border border-muted bg-muted/50 p-12 text-center">
               <p className="mb-2 text-sm font-medium">{t('filters.noResults')}</p>
               <p className="text-sm text-muted-foreground">{t('filters.tryDifferent')}</p>
+
+              {showWatchdogCta ? (
+                <div className="mx-auto mt-5 max-w-xl rounded-md border bg-background p-4 text-left">
+                  <p className="text-sm font-medium">{t('filters.watchdogCta.title')}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{t('filters.watchdogCta.description')}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      onClick={() => void handleSaveWatchdogFromFilters()}
+                      disabled={watchdogSaveState === 'saving' || watchdogSaveState === 'saved'}>
+                      {watchdogSaveState === 'saving'
+                        ? t('filters.watchdogCta.saving')
+                        : watchdogSaveState === 'saved'
+                          ? t('filters.watchdogCta.saved')
+                          : t('filters.watchdogCta.action')}
+                    </Button>
+                    {watchdogSaveState === 'auth' ? (
+                      <Button asChild variant="outline">
+                        <Link href={`/${locale}/login?next=${encodeURIComponent(nextAfterLogin)}`}>
+                          {t('filters.watchdogCta.signIn')}
+                        </Link>
+                      </Button>
+                    ) : null}
+                  </div>
+                  {watchdogSaveState === 'error' ? (
+                    <p className="mt-2 text-xs text-rose-700">{t('filters.watchdogCta.error')}</p>
+                  ) : null}
+                  {watchdogSaveState === 'saved' ? (
+                    <p className="mt-2 text-xs text-emerald-700">{t('filters.watchdogCta.success')}</p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-3">

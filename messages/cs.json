@@ -152,6 +152,17 @@
     "reward": {
       "with": "S odměnou",
       "without": "Bez odměny"
+    },
+    "watchdogCta": {
+      "title": "Nevidíte zatím své ztracené zvíře?",
+      "description": "Uložte tento rozsah filtrů a pošleme vám e-mail, jakmile se objeví odpovídající nalezené hlášení.",
+      "action": "Uložit filtr a dostávat upozornění",
+      "saving": "Ukládám...",
+      "saved": "Watchdog aktivní",
+      "success": "Watchdog byl uložen. Odpovídající nalezená hlášení vám pošleme e-mailem.",
+      "error": "Watchdog se nepodařilo uložit. Zkuste to prosím znovu.",
+      "signIn": "Přihlaste se pro uložení watchdogu",
+      "defaultName": "Watchdog z filtrů nalezených hlášení"
     }
   },
   "pages": {

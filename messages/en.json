@@ -152,6 +152,17 @@
     "reward": {
       "with": "With reward",
       "without": "Without reward"
+    },
+    "watchdogCta": {
+      "title": "Can't see your lost animal yet?",
+      "description": "Save this filter scope and we'll email you when a matching found listing appears.",
+      "action": "Save this filter and get notified",
+      "saving": "Saving...",
+      "saved": "Watchdog active",
+      "success": "Watchdog saved. We'll notify you about matching found listings.",
+      "error": "Could not save watchdog. Please try again.",
+      "signIn": "Sign in to save watchdog",
+      "defaultName": "Found listing filter watchdog"
     }
   },
   "pages": {
