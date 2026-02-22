@@ -1277,6 +1277,17 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               console.error(error);
               setConfirmationEmailState('error');
             });
+
+          // Fire-and-forget watchdog evaluation + email notifications for new found listings.
+          if (eventType === 'found') {
+            void fetch('/api/watchdogs/evaluate-new-listing', {
+              body: JSON.stringify({ animalId: insertedId, locale, sendEmails: true }),
+              headers: { 'content-type': 'application/json' },
+              method: 'POST',
+            }).catch((error: unknown) => {
+              console.error(error);
+            });
+          }
         }
       }
 

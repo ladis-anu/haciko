@@ -211,3 +211,15 @@ Implemented backend foundation in codebase:
   - `POST /api/watchdogs/evaluate-new-listing`
   - Validates payload, loads found listing, evaluates active watchdogs with existing `scoreMatch`, and returns summary counts/IDs.
 - Email delivery and trigger wiring intentionally deferred to PR B.
+
+## PR B Status Note (2026-02-22)
+
+Implemented email trigger wiring in codebase:
+- Added watchdog alert email template with `cs/en` translations (`emails.watchdogAlert.*`).
+- Extended `POST /api/watchdogs/evaluate-new-listing` to:
+  - compute matched watchdogs
+  - dedupe by existing `(watchdog_id, animal_id)` log rows
+  - write notification logs (`queued` -> `sent` / `failed`)
+  - send emails through Resend (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`)
+  - return summary counters (`sentCount`, `failedCount`, `skippedDuplicateCount`)
+- Wired non-blocking trigger from listing creation flow for new `found` listings.

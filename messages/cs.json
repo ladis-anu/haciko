@@ -527,6 +527,25 @@
         "location": "Místo"
       },
       "outro": "Děkujeme, že pomáháte spojovat zvířata s jejich rodinami."
+    },
+    "watchdogAlert": {
+      "subject": "Haciko: Možná shoda watchdogu (#{animalId})",
+      "intro": "Nově nahlášené nalezené zvíře může odpovídat vašemu watchdogu.",
+      "labels": {
+        "listing": "Odkaz",
+        "animal": "Zvíře",
+        "eventType": "Typ hlášení",
+        "location": "Místo",
+        "matchScore": "Skóre shody",
+        "matchTier": "Úroveň shody"
+      },
+      "tiers": {
+        "near_exact": "Téměř přesná",
+        "strong": "Silná",
+        "possible": "Možná",
+        "weak": "Slabá"
+      },
+      "outro": "Otevřete detail hlášení a zkontrolujte informace i kontakt."
     }
   }
 }

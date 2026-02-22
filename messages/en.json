@@ -527,6 +527,25 @@
         "location": "Location"
       },
       "outro": "Thank you for helping reunite pets."
+    },
+    "watchdogAlert": {
+      "subject": "Haciko: Possible watchdog match (#{animalId})",
+      "intro": "A newly reported found listing may match your watchdog.",
+      "labels": {
+        "listing": "Listing",
+        "animal": "Animal",
+        "eventType": "Event type",
+        "location": "Location",
+        "matchScore": "Match score",
+        "matchTier": "Match tier"
+      },
+      "tiers": {
+        "near_exact": "Near exact",
+        "strong": "Strong",
+        "possible": "Possible",
+        "weak": "Weak"
+      },
+      "outro": "Open the listing to review details and contact the reporter."
     }
   }
 }
