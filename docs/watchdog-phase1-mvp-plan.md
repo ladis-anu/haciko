@@ -223,3 +223,11 @@ Implemented email trigger wiring in codebase:
   - send emails through Resend (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`)
   - return summary counters (`sentCount`, `failedCount`, `skippedDuplicateCount`)
 - Wired non-blocking trigger from listing creation flow for new `found` listings.
+
+## PR C1 Status Note (2026-02-22)
+
+Implemented lost-submit watchdog offer in codebase:
+- Added prechecked lost-flow review checkbox “Notify me about matching found animals”.
+- Added localized labels/help text in `messages/cs.json` and `messages/en.json` (`form.report.watchdogOffer.*`).
+- On successful **lost** listing create, if opt-in stays enabled, app now creates watchdog via `POST /api/watchdogs` using listing-derived criteria (animal type, region, district, optional breed/color/size/gender) in fire-and-forget mode.
+- Listing creation remains non-blocking even if watchdog creation fails.

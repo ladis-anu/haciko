@@ -409,6 +409,11 @@
         "paidLabel": "Paid listing boost (1000 CZK / 3 days / 20 km)",
         "paidHelp": "After payment, we automatically launch geo-targeted Facebook and Instagram ads near where your pet was lost."
       },
+      "watchdogOffer": {
+        "title": "Watchdog alerts",
+        "label": "Notify me about matching found animals",
+        "help": "We will watch new found listings and email you when a similar report appears."
+      },
       "animalInfo": "Animal Information",
       "animalType": "Animal Type",
       "breed": "Breed",

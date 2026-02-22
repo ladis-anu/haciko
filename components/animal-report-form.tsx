@@ -249,6 +249,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [createStep, setCreateStep] = useState<CreateStep>('edit');
   const [createdAnimalId, setCreatedAnimalId] = useState<number | null>(null);
   const [confirmationEmailState, setConfirmationEmailState] = useState<ConfirmationEmailState>('idle');
+  const [watchdogOptIn, setWatchdogOptIn] = useState<boolean>(true);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [paymentRetryAnimalId, setPaymentRetryAnimalId] = useState<number | null>(null);
@@ -603,6 +604,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     setCreatedAnimalId(null);
     setPaymentRetryAnimalId(null);
     setConfirmationEmailState('idle');
+    setWatchdogOptIn(true);
     setListingTier('free');
     setBreedId(null);
     setName('');
@@ -1288,6 +1290,30 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               console.error(error);
             });
           }
+
+          // Lost-flow watchdog offer (default ON): create a watchdog from submitted listing scope.
+          if (eventType === 'lost' && watchdogOptIn) {
+            const colorCodes = extractAnimalColorKeys(color).slice(0, 5);
+            void fetch('/api/watchdogs', {
+              body: JSON.stringify({
+                criteria: {
+                  animalType,
+                  breedId: breedId ?? undefined,
+                  colorCodes: colorCodes.length > 0 ? colorCodes : undefined,
+                  districtId: districtId ?? undefined,
+                  gender: gender ?? undefined,
+                  regionId: regionId ?? undefined,
+                  size: size ?? undefined,
+                },
+                isActive: true,
+                minMatchScore: 75,
+              }),
+              headers: { 'content-type': 'application/json' },
+              method: 'POST',
+            }).catch((error: unknown) => {
+              console.error(error);
+            });
+          }
         }
       }
 
@@ -1888,48 +1914,70 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             </Card>
 
             {eventType === 'lost' ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('form.report.listingTier.label')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <label
-                    aria-label={t('form.report.listingTier.freeLabel')}
-                    className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
-                    <input
-                      type="radio"
-                      name="listingTierReview"
-                      value="free"
-                      checked={listingTier === 'free'}
-                      onChange={() => setListingTier('free')}
-                      className="mt-1 h-4 w-4"
-                    />
-                    <div className="space-y-1">
-                      <p className="font-medium">{t('form.report.listingTier.freeLabel')}</p>
-                      <p className="text-sm text-muted-foreground">{t('form.report.listingTier.freeHelp')}</p>
-                    </div>
-                  </label>
-
-                  {IS_PAID_LISTING_UI_ENABLED ? (
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('form.report.listingTier.label')}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
                     <label
-                      aria-label={t('form.report.listingTier.paidLabel')}
+                      aria-label={t('form.report.listingTier.freeLabel')}
                       className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
                       <input
                         type="radio"
                         name="listingTierReview"
-                        value={PAID_LISTING_PLAN_CODE}
-                        checked={listingTier === PAID_LISTING_PLAN_CODE}
-                        onChange={() => setListingTier(PAID_LISTING_PLAN_CODE)}
+                        value="free"
+                        checked={listingTier === 'free'}
+                        onChange={() => setListingTier('free')}
                         className="mt-1 h-4 w-4"
                       />
                       <div className="space-y-1">
-                        <p className="font-medium">{t('form.report.listingTier.paidLabel')}</p>
-                        <p className="text-sm text-muted-foreground">{t('form.report.listingTier.paidHelp')}</p>
+                        <p className="font-medium">{t('form.report.listingTier.freeLabel')}</p>
+                        <p className="text-sm text-muted-foreground">{t('form.report.listingTier.freeHelp')}</p>
                       </div>
                     </label>
-                  ) : null}
-                </CardContent>
-              </Card>
+
+                    {IS_PAID_LISTING_UI_ENABLED ? (
+                      <label
+                        aria-label={t('form.report.listingTier.paidLabel')}
+                        className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                        <input
+                          type="radio"
+                          name="listingTierReview"
+                          value={PAID_LISTING_PLAN_CODE}
+                          checked={listingTier === PAID_LISTING_PLAN_CODE}
+                          onChange={() => setListingTier(PAID_LISTING_PLAN_CODE)}
+                          className="mt-1 h-4 w-4"
+                        />
+                        <div className="space-y-1">
+                          <p className="font-medium">{t('form.report.listingTier.paidLabel')}</p>
+                          <p className="text-sm text-muted-foreground">{t('form.report.listingTier.paidHelp')}</p>
+                        </div>
+                      </label>
+                    ) : null}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('form.report.watchdogOffer.title')}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <label className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                      <input
+                        type="checkbox"
+                        checked={watchdogOptIn}
+                        onChange={(e) => setWatchdogOptIn(e.target.checked)}
+                        className="mt-1 h-4 w-4"
+                      />
+                      <div className="space-y-1">
+                        <p className="font-medium">{t('form.report.watchdogOffer.label')}</p>
+                        <p className="text-sm text-muted-foreground">{t('form.report.watchdogOffer.help')}</p>
+                      </div>
+                    </label>
+                  </CardContent>
+                </Card>
+              </>
             ) : null}
 
             <div className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-lg border bg-background/95 p-3 shadow-sm backdrop-blur sm:flex-row sm:justify-end">

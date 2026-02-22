@@ -409,6 +409,11 @@
         "paidLabel": "Placené zvýraznění (1000 Kč / 3 dny / 20 km)",
         "paidHelp": "Po zaplacení automaticky spustíme geotargetované reklamy na Facebooku a Instagramu v okolí místa ztráty."
       },
+      "watchdogOffer": {
+        "title": "Watchdog upozornění",
+        "label": "Upozorňovat mě na podobná nalezená zvířata",
+        "help": "Budeme hlídat nová nalezená hlášení a pošleme vám e-mail, když se objeví podobná shoda."
+      },
       "animalInfo": "Informace o zvířeti",
       "animalType": "Druh zvířete",
       "breed": "Plemeno",
