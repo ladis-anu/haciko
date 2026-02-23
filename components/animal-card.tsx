@@ -132,7 +132,7 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
           {animal.city ? ` · ${animal.city}` : null}
         </CardDescription>
       </CardHeader>
-      <CardContent className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+      <CardContent className="flex flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground">
           <div>
             {eventDateLabel}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
@@ -172,11 +172,11 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
           )}
         </div>
         {interactive ? (
-          <Button asChild size="sm" variant="outline" className="self-end">
+          <Button asChild size="sm" variant="outline" className="w-full">
             <Link href={href}>{t('animal.viewDetails')}</Link>
           </Button>
         ) : (
-          <Button size="sm" variant="outline" className="self-end" disabled>
+          <Button size="sm" variant="outline" className="w-full" disabled>
             {t('animal.viewDetails')}
           </Button>
         )}

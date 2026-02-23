@@ -269,22 +269,26 @@ export function AnimalFilters({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-nowrap items-center gap-2 pb-1 sm:flex-wrap">
-        <div className="flex-none w-[11rem]">{sortSelect}</div>
-        <div className="flex-none w-[11rem]">{animalTypeSelect}</div>
-        <div className="flex-none w-[11rem]">{breedSelect}</div>
-        <div className="flex-none w-[11rem]">{genderSelect}</div>
-        <div className="flex-none w-[11rem]">{sizeSelect}</div>
-        <div className="flex-none w-[11rem]">{rewardSelect}</div>
-        <div className="flex-none w-[11rem]">{regionSelect}</div>
-        <div className="flex-none w-[11rem]">{districtSelect}</div>
+      <div className="flex flex-wrap items-center gap-2 pb-1">
+        <div className="hidden sm:block w-[11rem]">{sortSelect}</div>
+        <div className="hidden sm:block w-[11rem]">{animalTypeSelect}</div>
+        <div className="hidden lg:block w-[11rem]">{breedSelect}</div>
+        <div className="hidden lg:block w-[11rem]">{genderSelect}</div>
+        <div className="hidden sm:block w-[11rem]">{regionSelect}</div>
+        <div className="hidden lg:block w-[11rem]">{districtSelect}</div>
+        <div className="hidden lg:block w-[11rem]">{sizeSelect}</div>
+        <div className="hidden lg:block w-[11rem]">{rewardSelect}</div>
 
         <Sheet>
           <SheetTrigger asChild>
             <button type="button" className={allFiltersButtonClassName} aria-label={t('filters.allFilters')}>
               <span className="flex items-center gap-2">
                 <Filter className="h-4 w-4 opacity-70" />
-                <span className="font-medium">{t('filters.allFilters')}</span>
+                <span className="font-medium">
+                  <span className="sm:hidden">{t('filters.allFilters')}</span>
+                  <span className="hidden sm:inline lg:hidden">{t('filters.moreFilters')}</span>
+                  <span className="hidden lg:inline">{t('filters.allFilters')}</span>
+                </span>
               </span>
               {activeFilterCount > 0 ? (
                 <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-foreground px-2 text-xs text-background">

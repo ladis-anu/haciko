@@ -292,14 +292,31 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
         <p className="text-sm text-muted-foreground">{t('pages.listAiSearch.description')}</p>
 
         <div className="space-y-2">
-          <Input
-            type="file"
-            accept="image/*"
-            onChange={(event) => {
-              const file = event.target.files?.[0] ?? null;
-              setSelectedFile(file);
-            }}
-          />
+          <div className="flex gap-2">
+            <Input
+              type="file"
+              accept="image/*"
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null;
+                setSelectedFile(file);
+              }}
+              className="flex-1"
+            />
+            <Button
+              type="button"
+              onClick={() => void analyzePhoto()}
+              disabled={isProcessing || !selectedFile}
+              className="shrink-0">
+              {isProcessing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t('pages.report.ai.processing')}
+                </>
+              ) : (
+                t('pages.listAiSearch.analyzeCta')
+              )}
+            </Button>
+          </div>
           {previewUrl ? (
             <img
               src={previewUrl}
@@ -307,16 +324,6 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
               className="h-44 w-full rounded-md object-cover"
             />
           ) : null}
-          <Button type="button" onClick={() => void analyzePhoto()} disabled={isProcessing || !selectedFile}>
-            {isProcessing ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('pages.report.ai.processing')}
-              </>
-            ) : (
-              t('pages.listAiSearch.analyzeCta')
-            )}
-          </Button>
         </div>
 
         {nearExact ? (
@@ -340,17 +347,17 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
         {topMatches.length ? (
           <div className="space-y-3">
             <h3 className="text-sm font-medium">{t('pages.report.ai.closestMatches')}</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {topMatches.map((match) => (
                 <article key={match.id} className="overflow-hidden rounded-md border border-border">
                   {match.photoUrl ? (
                     <img
                       src={match.photoUrl}
                       alt={match.name ?? t('pages.animal.photoAltFallback')}
-                      className="h-28 w-full object-cover"
+                      className="h-24 w-full object-cover"
                     />
                   ) : null}
-                  <div className="space-y-2 p-3">
+                  <div className="space-y-1.5 p-2.5">
                     <p className="text-sm font-semibold">{match.name ?? t('common.notProvided')}</p>
                     <p className="text-xs text-muted-foreground">
                       {t('pages.report.ai.matchMeta', {
