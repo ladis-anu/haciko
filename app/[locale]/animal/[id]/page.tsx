@@ -269,37 +269,36 @@ export default async function AnimalDetailPage({ params }: PageProps) {
 
   const canRevealReporterContact = isOwner || listingStatus !== 'saved';
 
-  // Fetch related animals: same breed, same event type, prioritized by location proximity
+  // Fetch related animals: same animal type, same event type, prioritized by breed then location
   let relatedAnimals: AnimalListItem[] = [];
-  if (animal.breed_id) {
-    const { data: relatedData, error: relatedError } = await supabase
-      .from('animal')
-      .select(
-        'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,size,color,breed_id,region_id,district_id,reward',
-      )
-      .eq('breed_id', animal.breed_id)
-      .eq('event_type', animal.event_type)
-      .neq('id', numericId)
-      .neq('status', 'saved')
-      .limit(20);
+  const { data: relatedData, error: relatedError } = await supabase
+    .from('animal')
+    .select(
+      'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,size,color,breed_id,region_id,district_id,reward',
+    )
+    .eq('animal_type', animal.animal_type)
+    .eq('event_type', animal.event_type)
+    .neq('id', numericId)
+    .neq('status', 'saved')
+    .limit(30);
 
-    if (relatedError) {
-      console.error(relatedError);
-    } else if (relatedData) {
-      const typed = relatedData as AnimalListItem[];
-      // Sort by location priority: district > region > neither
-      const withPriority = typed.map((item) => {
-        let priority = 3;
-        if (animal.district_id && item.district_id === animal.district_id) {
-          priority = 1;
-        } else if (animal.region_id && item.region_id === animal.region_id) {
-          priority = 2;
-        }
-        return { ...item, _priority: priority };
-      });
-      withPriority.sort((a, b) => a._priority - b._priority);
-      relatedAnimals = withPriority.slice(0, 6);
-    }
+  if (relatedError) {
+    console.error(relatedError);
+  } else if (relatedData) {
+    const typed = relatedData as AnimalListItem[];
+    const withPriority = typed.map((item) => {
+      let priority = 4;
+      if (animal.breed_id && item.breed_id === animal.breed_id) {
+        priority = 1;
+      } else if (animal.district_id && item.district_id === animal.district_id) {
+        priority = 2;
+      } else if (animal.region_id && item.region_id === animal.region_id) {
+        priority = 3;
+      }
+      return { ...item, _priority: priority };
+    });
+    withPriority.sort((a, b) => a._priority - b._priority);
+    relatedAnimals = withPriority.slice(0, 6);
   }
 
   return (
