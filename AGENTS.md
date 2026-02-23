@@ -179,6 +179,12 @@ tests/e2e/                   # Playwright E2E specs
 - Do not revert unrelated user changes.
 - Avoid destructive git operations unless explicitly requested.
 
+### Psí detektiv import scripts (repo convention)
+
+- Scrape script: `scripts/psidetektiv-scraper-v2.mjs` writes `psidetektiv-phase1-listings-v2.json`.
+- Import script: `scripts/psidetektiv-import-to-db.mjs` prefers v2 JSON and can repair existing rows with `REPAIR_EXISTING=1`.
+- When parser/import behavior changes, update `README.md` workflow section in the same PR.
+
 ## Pre-PR / pre-commit checklist
 
 - Changed files pass `pnpm run check` (or targeted equivalent).
