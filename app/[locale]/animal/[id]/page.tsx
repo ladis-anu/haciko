@@ -269,9 +269,17 @@ export default async function AnimalDetailPage({ params }: PageProps) {
 
   const canRevealReporterContact = isOwner || listingStatus !== 'saved';
 
-  // Fetch related animals: same animal type, same event type, prioritized by breed then location
+  // Fetch related animals: same animal type, same event type, prioritized by location then breed
   let relatedAnimals: AnimalListItem[] = [];
-  const { data: relatedData, error: relatedError } = await supabase
+
+  // Build an OR condition for relevance. If the current animal has no location or breed,
+  // we just fetch latest of the same type.
+  const orConditions: string[] = [];
+  if (animal.district_id) orConditions.push(`district_id.eq.${animal.district_id}`);
+  if (animal.region_id) orConditions.push(`region_id.eq.${animal.region_id}`);
+  if (animal.breed_id) orConditions.push(`breed_id.eq.${animal.breed_id}`);
+
+  let query = supabase
     .from('animal')
     .select(
       'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,size,color,breed_id,region_id,district_id,reward',
@@ -280,22 +288,36 @@ export default async function AnimalDetailPage({ params }: PageProps) {
     .eq('event_type', animal.event_type)
     .neq('id', numericId)
     .neq('status', 'saved')
-    .limit(30);
+    .order('created', { ascending: false });
+
+  if (orConditions.length > 0) {
+    query = query.or(orConditions.join(','));
+  }
+
+  const { data: relatedData, error: relatedError } = await query.limit(50);
 
   if (relatedError) {
     console.error(relatedError);
   } else if (relatedData) {
     const typed = relatedData as AnimalListItem[];
     const withPriority = typed.map((item) => {
-      let priority = 4;
-      if (animal.breed_id && item.breed_id === animal.breed_id) {
-        priority = 1;
-      } else if (animal.district_id && item.district_id === animal.district_id) {
-        priority = 2;
-      } else if (animal.region_id && item.region_id === animal.region_id) {
-        priority = 3;
+      let score = 0; // Higher score = better match
+
+      if (animal.district_id && item.district_id === animal.district_id) {
+        score += 100;
       }
-      return { ...item, _priority: priority };
+      if (animal.city && item.city && animal.city.trim().toLowerCase() === item.city.trim().toLowerCase()) {
+        score += 80;
+      }
+      if (animal.region_id && item.region_id === animal.region_id) {
+        score += 40;
+      }
+      if (animal.breed_id && item.breed_id === animal.breed_id) {
+        score += 30;
+      }
+
+      // Store negative score as _priority so Array.sort(a - b) puts higher scores first
+      return { ...item, _priority: -score };
     });
     withPriority.sort((a, b) => a._priority - b._priority);
     relatedAnimals = withPriority.slice(0, 6);
