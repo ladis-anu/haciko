@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { AnimalCard } from '@/components/animal-card';
-import type { AnimalListItem } from '@/components/animal-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ANIMAL_CARD_SELECT, mapAnimalCardRows } from '@/components/animal-filters/supabase-query';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface PageProps {
@@ -38,24 +38,20 @@ export default async function HomePage({ params }: PageProps) {
   const [{ data: lostData }, { data: foundData }] = await Promise.all([
     supabase
       .from('animal')
-      .select(
-        'id,name,animal_type,event_type,status,last_seen,photo_url,city,breed_id,gender,color,size,region_id,district_id,reward',
-      )
+      .select(ANIMAL_CARD_SELECT)
       .eq('event_type', 'lost')
       .order('created', { ascending: false })
       .limit(3),
     supabase
       .from('animal')
-      .select(
-        'id,name,animal_type,event_type,status,last_seen,photo_url,city,breed_id,gender,color,size,region_id,district_id,reward',
-      )
+      .select(ANIMAL_CARD_SELECT)
       .eq('event_type', 'found')
       .order('created', { ascending: false })
       .limit(3),
   ]);
 
-  const recentLost = (lostData ?? []) as unknown as AnimalListItem[];
-  const recentFound = (foundData ?? []) as unknown as AnimalListItem[];
+  const recentLost = mapAnimalCardRows(lostData);
+  const recentFound = mapAnimalCardRows(foundData);
 
   return (
     <div className="space-y-12">

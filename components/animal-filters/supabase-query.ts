@@ -1,25 +1,83 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import type { AnimalListItem } from '@/components/animal-card';
 import type { AnimalFilters } from './types';
 import type { AnimalSort } from './list-params';
 import { buildAnimalColorSearchTerms, extractAnimalColorKeys } from '@/lib/animal-colors';
 
-export interface AnimalListItem {
-  id: number;
-  name: string | null;
-  animal_type: string;
-  event_type: 'lost' | 'found';
-  status: string | null;
-  last_seen: string | null;
-  photo_url: string | null;
-  city: string | null;
-  breed_id: number | null;
-  gender: string | null;
-  color: string | null;
-  size: string | null;
-  region_id: number | null;
-  district_id: number | null;
-  reward?: number | string | null;
+export const ANIMAL_CARD_SELECT =
+  'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,color,size,reward,breed:breed_id(name)';
+
+export const ANIMAL_CARD_SELECT_WITH_LOCATION_IDS = `${ANIMAL_CARD_SELECT},breed_id,region_id,district_id`;
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function asNullableNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function readBreedName(breed: unknown): string | null {
+  if (Array.isArray(breed)) {
+    return readBreedName(breed[0]);
+  }
+  const record = asRecord(breed);
+  if (!record) {
+    return null;
+  }
+  const name = asNullableString(record.name);
+  if (!name) {
+    return null;
+  }
+  const trimmed = name.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function mapAnimalCardRow(row: unknown): AnimalListItem | null {
+  const record = asRecord(row);
+  if (!record) {
+    return null;
+  }
+
+  const idValue = record.id;
+  const id = typeof idValue === 'number' ? idValue : Number(idValue);
+  if (!Number.isFinite(id)) {
+    return null;
+  }
+
+  return {
+    animal_type: asNullableString(record.animal_type) ?? 'other',
+    breed_id: asNullableNumber(record.breed_id),
+    breed_name: readBreedName(record.breed),
+    city: asNullableString(record.city),
+    color: asNullableString(record.color),
+    district_id: asNullableNumber(record.district_id),
+    event_type: record.event_type === 'found' ? 'found' : 'lost',
+    gender: asNullableString(record.gender),
+    id,
+    last_seen: asNullableString(record.last_seen),
+    name: asNullableString(record.name),
+    photo_url: asNullableString(record.photo_url),
+    region_id: asNullableNumber(record.region_id),
+    reward: typeof record.reward === 'number' || typeof record.reward === 'string' ? record.reward : null,
+    size: asNullableString(record.size),
+    status: asNullableString(record.status),
+  };
+}
+
+export function mapAnimalCardRows(rows: unknown): AnimalListItem[] {
+  if (!Array.isArray(rows)) {
+    return [];
+  }
+  return rows.map((row) => mapAnimalCardRow(row)).filter((item): item is AnimalListItem => item !== null);
 }
 
 interface OrderableQuery<Q> {
@@ -52,12 +110,7 @@ export function buildFilteredQuery(
   options?: { includeColorCodes?: boolean },
 ) {
   const includeColorCodes = options?.includeColorCodes ?? true;
-  let query = supabase
-    .from('animal')
-    .select(
-      'id,name,animal_type,event_type,status,last_seen,photo_url,city,breed_id,gender,color,size,region_id,district_id,reward',
-    )
-    .eq('event_type', eventType);
+  let query = supabase.from('animal').select(ANIMAL_CARD_SELECT).eq('event_type', eventType);
 
   // Keep active listings first, regardless of the user-selected sort.
   query = query.order('status', { ascending: true, nullsFirst: true });

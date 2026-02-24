@@ -1746,6 +1746,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     const previewReward = rewardOffered ? Number.parseFloat(rewardAmount) : null;
     const previewAnimal: AnimalListItem = {
       animal_type: animalType,
+      breed_name: selectedBreedName,
       city,
       color,
       district_id: districtId,
@@ -1963,7 +1964,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                     <CardTitle>{t('form.report.watchdogOffer.title')}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <label className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
+                    <label
+                      aria-label={t('form.report.watchdogOffer.label')}
+                      className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3">
                       <input
                         type="checkbox"
                         checked={watchdogOptIn}
@@ -2024,7 +2027,9 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               <h2 className="text-lg font-semibold">{t('form.review.previewTitle')}</h2>
               <p className="text-sm text-muted-foreground">{t('form.review.previewDescription')}</p>
             </div>
-            <AnimalCard animal={previewAnimal} interactive={false} />
+            <div data-testid="report-preview-card">
+              <AnimalCard animal={previewAnimal} interactive={false} />
+            </div>
           </aside>
         </div>
 

@@ -115,6 +115,11 @@ test('report breed autocomplete can search and persists to review', async ({ pag
   await page.getByRole('button', { name: 'Review' }).click();
 
   await expect(page.getByText('German Shepherd')).toBeVisible();
+  const previewCard = page.getByTestId('report-preview-card');
+  await expect(previewCard.getByText('Dog · German Shepherd · Prague')).toBeVisible();
+  await expect(previewCard.getByText('Male')).toBeVisible();
+  await expect(previewCard.getByText('Medium')).toBeVisible();
+  await expect(previewCard.getByText('Black')).toBeVisible();
 });
 
 test('found report hides reward fields and allows empty optional found fields', async ({ page }) => {
@@ -145,4 +150,7 @@ test('found report hides reward fields and allows empty optional found fields', 
   await page.getByRole('button', { name: 'Review' }).click();
 
   await expect(page.getByRole('heading', { name: 'Review Your Report' })).toBeVisible();
+  const previewCard = page.getByTestId('report-preview-card');
+  await expect(previewCard.getByText('Dog · Labrador Retriever · Prague')).toBeVisible();
+  await expect(previewCard.getByText('Unknown')).toHaveCount(0);
 });

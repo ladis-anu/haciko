@@ -12,7 +12,7 @@ import { useAnimalLookups } from '@/components/animal-filters/use-lookups';
 import { ListingAiSearch } from '@/components/listing-ai-search';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import type { AnimalFilters } from '@/components/animal-filters/types';
-import { buildFilteredQuery } from '@/components/animal-filters/supabase-query';
+import { buildFilteredQuery, mapAnimalCardRows } from '@/components/animal-filters/supabase-query';
 import type { AnimalSort } from '@/components/animal-filters/list-params';
 import {
   getActiveFilterCount,
@@ -82,7 +82,7 @@ export default function LostPage() {
           throw queryError;
         }
 
-        const animalsData = (data ?? []) as unknown as AnimalListItem[];
+        const animalsData = mapAnimalCardRows(data);
         setAnimals(animalsData);
         setLoadingState('success');
       } catch (caughtError) {

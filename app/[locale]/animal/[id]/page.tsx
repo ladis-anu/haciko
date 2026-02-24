@@ -8,6 +8,7 @@ import { AnimalCard } from '@/components/animal-card';
 import type { AnimalListItem } from '@/components/animal-card';
 import { AnimalContactDialog } from '@/components/animal-contact-dialog';
 import { AnimalPhotoGallery } from '@/components/animal-photo-gallery';
+import { ANIMAL_CARD_SELECT_WITH_LOCATION_IDS, mapAnimalCardRows } from '@/components/animal-filters/supabase-query';
 import { MaskedContactField } from '@/components/masked-contact-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -281,9 +282,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
 
   let query = supabase
     .from('animal')
-    .select(
-      'id,name,animal_type,event_type,status,last_seen,photo_url,city,gender,size,color,breed_id,region_id,district_id,reward',
-    )
+    .select(ANIMAL_CARD_SELECT_WITH_LOCATION_IDS)
     .eq('animal_type', animal.animal_type)
     .eq('event_type', animal.event_type)
     .neq('id', numericId)
@@ -299,7 +298,7 @@ export default async function AnimalDetailPage({ params }: PageProps) {
   if (relatedError) {
     console.error(relatedError);
   } else if (relatedData) {
-    const typed = relatedData as AnimalListItem[];
+    const typed = mapAnimalCardRows(relatedData);
     const withPriority = typed.map((item) => {
       let score = 0; // Higher score = better match
 

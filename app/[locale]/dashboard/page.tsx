@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { isReportAdminUser } from '@/lib/report-admin-access';
 
 import type { AnimalListItem } from '@/components/animal-card';
+import { ANIMAL_CARD_SELECT, mapAnimalCardRows } from '@/components/animal-filters/supabase-query';
 import { DashboardAnimalCard } from '@/components/dashboard-animal-card';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -45,7 +46,7 @@ export default async function DashboardPage({ params }: PageProps) {
 
   const { data, error } = await supabase
     .from('animal')
-    .select('id,name,animal_type,event_type,status,last_seen,photo_url,city,reward')
+    .select(ANIMAL_CARD_SELECT)
     .eq('user_id', user.id)
     .order('created', { ascending: false });
 
@@ -54,7 +55,7 @@ export default async function DashboardPage({ params }: PageProps) {
     return <p className="text-sm text-rose-600">{t('pages.dashboard.loadFailed')}</p>;
   }
 
-  const animals = (data ?? []) as unknown as AnimalListItem[];
+  const animals = mapAnimalCardRows(data);
   const animalIds = animals.map((animal) => animal.id);
   let promotionsByAnimalId = new Map<
     number,

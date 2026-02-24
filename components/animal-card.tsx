@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
+import { Check, Mars, Palette, Ruler, Venus } from 'lucide-react';
 
 import type { PaymentStatus, PromotionStatus } from '#shared/types';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ export interface AnimalListItem {
   size?: string | null;
   color?: string | null;
   breed_id?: number | null;
+  breed_name?: string | null;
   region_id?: number | null;
   district_id?: number | null;
   reward?: number | string | null;
@@ -69,7 +70,14 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
       : null;
   const translatedColor = formatAnimalColorLabel(animal.color, (key) => t(key as never));
   const displayColor = translatedColor ?? (animal.color?.trim() ? animal.color.trim() : null);
-  const hasGenderChip = Boolean(animal.gender && animal.gender !== 'unknown');
+  const hasGenderChip = animal.gender === 'male' || animal.gender === 'female';
+  const subtitleParts = [translatedType];
+  if (animal.breed_name?.trim()) {
+    subtitleParts.push(animal.breed_name.trim());
+  }
+  if (animal.city?.trim()) {
+    subtitleParts.push(animal.city.trim());
+  }
 
   const media = (
     <div className="relative aspect-[4/3] w-full bg-muted">
@@ -127,10 +135,7 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
             title
           )}
         </CardTitle>
-        <CardDescription>
-          {translatedType}
-          {animal.city ? ` · ${animal.city}` : null}
-        </CardDescription>
+        <CardDescription>{subtitleParts.join(' · ')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground">
@@ -156,17 +161,26 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
           {(hasGenderChip || animal.size || displayColor) && (
             <div className="flex flex-wrap gap-1">
               {hasGenderChip && (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                  {animal.gender === 'male' ? (
+                    <Mars className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <Venus className="h-3 w-3" aria-hidden="true" />
+                  )}
                   {t(`animal.genders.${animal.gender}`)}
                 </span>
               )}
               {animal.size && (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                  <Ruler className="h-3 w-3" aria-hidden="true" />
                   {t(`animal.sizes.${animal.size}`)}
                 </span>
               )}
               {displayColor && (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{displayColor}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                  <Palette className="h-3 w-3" aria-hidden="true" />
+                  {displayColor}
+                </span>
               )}
             </div>
           )}
