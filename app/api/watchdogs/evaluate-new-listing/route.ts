@@ -172,7 +172,11 @@ export async function POST(request: Request) {
       .maybeSingle());
 
     if (listingError && isMissingColorCodesColumnError(listingError)) {
-      ({ data: listing, error: listingError } = await admin.from('animal').select(selectBase).eq('id', animalId).maybeSingle());
+      ({ data: listing, error: listingError } = await admin
+        .from('animal')
+        .select(selectBase)
+        .eq('id', animalId)
+        .maybeSingle());
     }
 
     if (listingError) {
@@ -265,7 +269,9 @@ export async function POST(request: Request) {
     const fromEmail = process.env.RESEND_FROM_EMAIL;
     const resend = sendEmails && resendApiKey ? new Resend(resendApiKey) : null;
     const origin = (await headers()).get('origin') ?? '';
-    const listingUrl = origin ? `${origin}/${emailLocale}/animal/${listing.id}` : `/${emailLocale}/animal/${listing.id}`;
+    const listingUrl = origin
+      ? `${origin}/${emailLocale}/animal/${listing.id}`
+      : `/${emailLocale}/animal/${listing.id}`;
 
     const emailByUserId = new Map<string, string | null>();
 
@@ -311,7 +317,7 @@ export async function POST(request: Request) {
       const recipientEmail =
         typeof cachedEmail !== 'undefined'
           ? cachedEmail
-          : (await admin.auth.admin.getUserById(matched.userId)).data.user?.email ?? null;
+          : ((await admin.auth.admin.getUserById(matched.userId)).data.user?.email ?? null);
 
       if (typeof cachedEmail === 'undefined') {
         emailByUserId.set(matched.userId, recipientEmail);
@@ -388,7 +394,10 @@ export async function POST(request: Request) {
         })
         .eq('id', notificationLogId);
 
-      await admin.from('watchdog_subscription').update({ last_notified_at: new Date().toISOString() }).eq('id', matched.id);
+      await admin
+        .from('watchdog_subscription')
+        .update({ last_notified_at: new Date().toISOString() })
+        .eq('id', matched.id);
     }
 
     return NextResponse.json({

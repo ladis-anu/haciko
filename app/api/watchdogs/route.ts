@@ -21,7 +21,9 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from('watchdog_subscription')
-      .select('id,user_id,target_event_type,is_active,min_match_score,criteria_json,name,last_notified_at,created_at,updated_at')
+      .select(
+        'id,user_id,target_event_type,is_active,min_match_score,criteria_json,name,last_notified_at,created_at,updated_at',
+      )
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -77,7 +79,9 @@ export async function POST(request: Request) {
     const { data, error } = await supabase
       .from('watchdog_subscription')
       .insert([payload])
-      .select('id,user_id,target_event_type,is_active,min_match_score,criteria_json,name,last_notified_at,created_at,updated_at')
+      .select(
+        'id,user_id,target_event_type,is_active,min_match_score,criteria_json,name,last_notified_at,created_at,updated_at',
+      )
       .single();
 
     if (error) {

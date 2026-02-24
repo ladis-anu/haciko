@@ -40,12 +40,13 @@ If only minimum sample is met, tune conservatively and re-check after 1 week.
 Use this as the only gate unless explicitly changed.
 
 - `analysis_completed` >= **500** (14 days)
-- >= **200** sessions per flow
-- >= **100** near-exact sessions
-- >= **100** `match_opened` sessions
+- > = **200** sessions per flow
+- > = **100** near-exact sessions
+- > = **100** `match_opened` sessions
 - missing `session_id` < **2%**
 
 Policy:
+
 - Start with **Profile 0 vs Profile 1** comparison
 - 10% rollout for 48h, then 50% if stable
 

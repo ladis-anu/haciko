@@ -11,6 +11,7 @@ Allow users who lost an animal to save a watchdog and receive an email when a ne
 ## MVP Scope (Phase 1)
 
 ### In-scope
+
 - Watchdog for **lost -> found** only
 - Instant email notifications only (no digest yet)
 - Manual watchdog creation (from report success screen and/or profile page)
@@ -18,6 +19,7 @@ Allow users who lost an animal to save a watchdog and receive an email when a ne
 - Pause/activate watchdog
 
 ### Out of scope (Phase 2+)
+
 - Daily digest
 - Telegram/in-app push
 - Auto-threshold learning
@@ -52,6 +54,7 @@ Allow users who lost an animal to save a watchdog and receive an email when a ne
 - `created_at`, `updated_at`
 
 Indexes:
+
 - `(is_active, target_event_type)`
 - `((criteria_json->>'regionId'))`
 - `((criteria_json->>'districtId'))`
@@ -71,6 +74,7 @@ Indexes:
 - `sent_at` timestamptz nullable
 
 Indexes:
+
 - unique `(watchdog_id, animal_id)` for dedupe
 - `(created_at desc)`
 - `(delivery_status)`
@@ -80,18 +84,22 @@ Indexes:
 ## API Surface (Phase 1)
 
 ## `GET /api/watchdogs`
+
 - Return current user watchdogs
 
 ## `POST /api/watchdogs`
+
 - Create watchdog for logged-in user
 - Validate criteria with zod
 - Default `min_match_score=75`
 
 ## `PATCH /api/watchdogs/:id`
+
 - Update `is_active`, `min_match_score`, or criteria
 - Ownership check by `user_id`
 
 ## `POST /api/watchdogs/evaluate-new-listing`
+
 - Internal-only endpoint
 - Input: `animalId`
 - Loads listing, evaluates matching watchdogs, sends emails, logs results
@@ -104,6 +112,7 @@ Indexes:
 Use existing `lib/report-matching/score.ts` to avoid parallel scoring logic.
 
 Recommended behavior:
+
 - probe.eventType = 'lost' (watchdog perspective)
 - candidate.eventType = found listing
 - require score >= watchdog.min_match_score
@@ -122,10 +131,12 @@ Default threshold: **75** (strong+)
 New template: `watchdog-alert-email-template.ts`
 
 Subject examples:
+
 - CS: `Možná shoda nalezence: {animalType} v oblasti {district}`
 - EN: `Possible found-pet match: {animalType} in {district}`
 
 Body:
+
 - Listing photo + quick facts
 - Why this matched
 - CTA: open listing
@@ -137,11 +148,13 @@ Body:
 ## UI Plan (Phase 1)
 
 ## Report completion (lost flow)
+
 - Checkbox/toggle: “Watch for found pets matching this report” (default ON)
 - Uses submitted report fields to prefill criteria
 - Creates watchdog after listing submit success
 
 ## Watchdog management (simple)
+
 - Show list in user area: active/paused, threshold, created_at
 - Actions: pause/resume, delete
 
@@ -150,16 +163,19 @@ Body:
 ## Delivery Plan (PRs)
 
 ## PR A — Data + backend foundation
+
 - Migration for both watchdog tables
 - Zod schemas + API CRUD (`/api/watchdogs`)
 - Internal evaluation endpoint (without UI)
 
 ## PR B — Trigger + email
+
 - Trigger call from listing submit success path
 - Resend email template + localization strings
 - Notification log + dedupe + retry-safe behavior
 
 ## PR C — UX
+
 - Lost-flow toggle/prefill
 - Watchdog management page (list + pause/resume)
 - Minimal success/error feedback
@@ -202,6 +218,7 @@ Body:
 ## PR A Status Note (2026-02-22)
 
 Implemented backend foundation in codebase:
+
 - Added Supabase migration for `watchdog_subscription` and `watchdog_notification_log` with indexes, dedupe (`unique watchdog_id + animal_id`), constraints, RLS, and ownership-based policies.
 - Added API endpoints:
   - `GET /api/watchdogs`
@@ -215,6 +232,7 @@ Implemented backend foundation in codebase:
 ## PR B Status Note (2026-02-22)
 
 Implemented email trigger wiring in codebase:
+
 - Added watchdog alert email template with `cs/en` translations (`emails.watchdogAlert.*`).
 - Extended `POST /api/watchdogs/evaluate-new-listing` to:
   - compute matched watchdogs
@@ -227,6 +245,7 @@ Implemented email trigger wiring in codebase:
 ## PR C1 Status Note (2026-02-22)
 
 Implemented lost-submit watchdog offer in codebase:
+
 - Added prechecked lost-flow review checkbox “Notify me about matching found animals”.
 - Added localized labels/help text in `messages/cs.json` and `messages/en.json` (`form.report.watchdogOffer.*`).
 - On successful **lost** listing create, if opt-in stays enabled, app now creates watchdog via `POST /api/watchdogs` using listing-derived criteria (animal type, region, district, optional breed/color/size/gender) in fire-and-forget mode.
@@ -235,6 +254,7 @@ Implemented lost-submit watchdog offer in codebase:
 ## PR C2 Status Note (2026-02-22)
 
 Implemented `/found` filter CTA watchdog entry:
+
 - Added empty-results CTA when at least one filter is active: “Can’t see your lost animal yet? Save this filter and get notified.”
 - CTA creates watchdog via `POST /api/watchdogs` from active filter scope (animal type, region, district, optional breed/color/size/gender).
 - Added auth-aware path: when unauthorized, CTA shows sign-in button preserving current `/found` query as `next`.

@@ -64,8 +64,10 @@ export async function buildWatchdogAlertEmail(input: BuildWatchdogAlertEmailInpu
     return vars ? formatTemplate(raw, vars) : raw;
   };
 
-  const translatedAnimalType = getNested(messages, `animal.types.${input.animal.animal_type}`) ?? input.animal.animal_type;
-  const translatedEventType = getNested(messages, `animal.events.${input.animal.event_type}`) ?? input.animal.event_type;
+  const translatedAnimalType =
+    getNested(messages, `animal.types.${input.animal.animal_type}`) ?? input.animal.animal_type;
+  const translatedEventType =
+    getNested(messages, `animal.events.${input.animal.event_type}`) ?? input.animal.event_type;
 
   const animalName = input.animal.name?.trim() ? input.animal.name.trim() : '';
   const animalLine = animalName ? `${animalName} (${translatedAnimalType})` : translatedAnimalType;

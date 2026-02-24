@@ -1,26 +1,26 @@
 // Phase 2+3: Map psidetektiv raw values to Haciko IDs and insert into animal table
 // Usage: node scripts/psidetektiv-import-to-db.mjs
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { URL, fileURLToPath } from "node:url";
-import { createClient } from "@supabase/supabase-js";
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { URL, fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
 
-const __dirname = fileURLToPath(new URL(".", import.meta.url));
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 // Load environment variables
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const IMPORT_USER_ID = process.env.IMPORT_USER_ID; // Set this to your user ID
-const REPAIR_EXISTING = process.env.REPAIR_EXISTING === "1"; // Update previously imported rows by source URL
+const REPAIR_EXISTING = process.env.REPAIR_EXISTING === '1'; // Update previously imported rows by source URL
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-  console.error("Error: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set");
+  console.error('Error: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
   process.exit(1);
 }
 
 if (!IMPORT_USER_ID) {
-  console.error("Error: IMPORT_USER_ID must be set (your user UUID)");
-  console.error("You can get your user ID from Supabase Auth > Users");
+  console.error('Error: IMPORT_USER_ID must be set (your user UUID)');
+  console.error('You can get your user ID from Supabase Auth > Users');
   process.exit(1);
 }
 
@@ -33,13 +33,13 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 
 // Normalization helpers
 function normalizeText(text) {
-  if (!text) return "";
+  if (!text) return '';
   return text
     .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // Remove diacritics
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -48,8 +48,8 @@ function normalizeDate(dateRaw) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) return dateRaw;
   const m = dateRaw.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
   if (!m) return dateRaw;
-  const day = m[1].padStart(2, "0");
-  const mon = m[2].padStart(2, "0");
+  const day = m[1].padStart(2, '0');
+  const mon = m[2].padStart(2, '0');
   return `${m[3]}-${mon}-${day}`;
 }
 
@@ -60,9 +60,9 @@ function buildBreedMap(breeds) {
     map.set(normalized, breed.id);
 
     // Add some common aliases
-    if (normalized.includes("krizenec") || normalized.includes("kříženec")) {
-      map.set("krizenec", breed.id);
-      map.set("kříženec", breed.id);
+    if (normalized.includes('krizenec') || normalized.includes('kříženec')) {
+      map.set('krizenec', breed.id);
+      map.set('kříženec', breed.id);
     }
   }
 
@@ -78,9 +78,9 @@ function buildRegionMap(regions) {
     map.set(normalized, region.id);
 
     // Add common aliases
-    if (normalized.includes("praha")) {
-      map.set("hlavni mesto praha", region.id);
-      map.set("praha", region.id);
+    if (normalized.includes('praha')) {
+      map.set('hlavni mesto praha', region.id);
+      map.set('praha', region.id);
     }
   }
   return map;
@@ -97,9 +97,9 @@ function buildDistrictMap(districts) {
 
 async function loadReferenceData() {
   const [breedsRes, regionsRes, districtsRes] = await Promise.all([
-    supabase.from("breed").select("id, name, animal_type"),
-    supabase.from("region").select("id, name"),
-    supabase.from("district").select("id, name, region_id"),
+    supabase.from('breed').select('id, name, animal_type'),
+    supabase.from('region').select('id, name'),
+    supabase.from('district').select('id, name, region_id'),
   ]);
 
   if (breedsRes.error) throw new Error(`Failed to load breeds: ${breedsRes.error.message}`);
@@ -132,21 +132,21 @@ function mapBreed(breedRaw, breedMap) {
 
   // Common breed name mappings
   const aliases = {
-    "border terier": "border terier",
-    "border teriér": "border terier",
-    "labradorsky retriever": "labradorsky retriever",
-    "labrador": "labradorsky retriever",
-    "nemecky ovac": "nemecky ovac",
-    "nemecky ovčák": "nemecky ovac",
-    "bostonsky terier": "bostonsky terier",
-    "bostonský teriér": "bostonsky terier",
-    "jack russell": "jack russell terier",
-    "beagle": "beagle",
-    "briard": "briard",
-    "jezevcik": "jezevcik",
-    "jezevčík": "jezevcik",
-    "doberman": "doberman",
-    "dobrman": "doberman",
+    'border terier': 'border terier',
+    'border teriér': 'border terier',
+    'labradorsky retriever': 'labradorsky retriever',
+    labrador: 'labradorsky retriever',
+    'nemecky ovac': 'nemecky ovac',
+    'nemecky ovčák': 'nemecky ovac',
+    'bostonsky terier': 'bostonsky terier',
+    'bostonský teriér': 'bostonsky terier',
+    'jack russell': 'jack russell terier',
+    beagle: 'beagle',
+    briard: 'briard',
+    jezevcik: 'jezevcik',
+    jezevčík: 'jezevcik',
+    doberman: 'doberman',
+    dobrman: 'doberman',
   };
 
   for (const [alias, target] of Object.entries(aliases)) {
@@ -211,7 +211,7 @@ function mapDistrict(districtRaw, cityRaw, districtMap, regionId) {
 }
 
 async function main() {
-  console.error("Loading reference data from Supabase...");
+  console.error('Loading reference data from Supabase...');
   const { breeds, regions, districts } = await loadReferenceData();
   console.error(`Loaded ${breeds.length} breeds, ${regions.length} regions, ${districts.length} districts`);
 
@@ -223,7 +223,7 @@ async function main() {
   let fallbackBreedId = breeds[0]?.id;
   for (const breed of breeds) {
     const name = normalizeText(breed.name);
-    if (name.includes("neznám") || name.includes("krizenec") || name.includes("mixed")) {
+    if (name.includes('neznám') || name.includes('krizenec') || name.includes('mixed')) {
       fallbackBreedId = breed.id;
       console.error(`Using fallback breed: ${breed.name} (ID: ${fallbackBreedId})`);
       break;
@@ -238,22 +238,22 @@ async function main() {
   const fallbackRegionId = regions[0]?.id;
   console.error(`Using fallback region ID: ${fallbackRegionId}`);
 
-  console.error("\nLoading extracted listings...");
-  const listingsV2Path = new URL("../psidetektiv-phase1-listings-v2.json", import.meta.url);
-  const listingsV1Path = new URL("../psidetektiv-phase1-listings.json", import.meta.url);
+  console.error('\nLoading extracted listings...');
+  const listingsV2Path = new URL('../psidetektiv-phase1-listings-v2.json', import.meta.url);
+  const listingsV1Path = new URL('../psidetektiv-phase1-listings.json', import.meta.url);
   const chosenPath = existsSync(listingsV2Path) ? listingsV2Path : listingsV1Path;
-  const listings = JSON.parse(readFileSync(chosenPath, "utf8"));
+  const listings = JSON.parse(readFileSync(chosenPath, 'utf8'));
   console.error(`Loaded ${listings.length} listings from ${chosenPath}`);
 
-  console.error("\nUsing user ID:", IMPORT_USER_ID);
-  console.error("\nChecking for existing imports to avoid duplicates...");
+  console.error('\nUsing user ID:', IMPORT_USER_ID);
+  console.error('\nChecking for existing imports to avoid duplicates...');
   const { data: existingAnimals, error: existingError } = await supabase
-    .from("animal")
-    .select("id, additional_comment")
-    .not("additional_comment", "is", null);
+    .from('animal')
+    .select('id, additional_comment')
+    .not('additional_comment', 'is', null);
 
   if (existingError) {
-    console.error("Warning: Could not check existing animals:", existingError.message);
+    console.error('Warning: Could not check existing animals:', existingError.message);
   }
 
   const existingUrls = new Set();
@@ -261,7 +261,7 @@ async function main() {
   if (existingAnimals) {
     for (const animal of existingAnimals) {
       // Extract URL from additional_comment if it contains psidetektiv
-      if (animal.additional_comment && animal.additional_comment.includes("psidetektiv.cz")) {
+      if (animal.additional_comment && animal.additional_comment.includes('psidetektiv.cz')) {
         const urlMatch = animal.additional_comment.match(/https:\/\/www\.psidetektiv\.cz\/zvire\/[^\s]+/);
         if (urlMatch) {
           const url = urlMatch[0];
@@ -274,10 +274,10 @@ async function main() {
   }
   console.error(`Found ${existingUrls.size} existing psidetektiv imports`);
   if (REPAIR_EXISTING) {
-    console.error("REPAIR_EXISTING=1: will update existing rows instead of skipping duplicates");
+    console.error('REPAIR_EXISTING=1: will update existing rows instead of skipping duplicates');
   }
 
-  console.error("\nMapping listings to Haciko IDs...");
+  console.error('\nMapping listings to Haciko IDs...');
   const mapped = [];
   const stats = {
     breedMatched: 0,
@@ -315,7 +315,7 @@ async function main() {
 
     const normalizedEventDate = normalizeDate(listing.event_date);
     const normalizedLastSeen = normalizeDate(listing.last_seen) || normalizedEventDate;
-    const cleanedInfo = (listing.additional_info || "").trim();
+    const cleanedInfo = (listing.additional_info || '').trim();
 
     // Check if already imported
     if (existingUrls.has(listing.source_url)) {
@@ -342,7 +342,7 @@ async function main() {
       user_id: IMPORT_USER_ID,
       event_type: listing.event_type,
       animal_type: listing.animal_type,
-      status: "active",
+      status: 'active',
 
       // Optional fields
       breed_id: finalBreedId,
@@ -362,27 +362,27 @@ async function main() {
 
       // Source tracking
       source_url: listing.source_url,
-      source: "psidetektiv_import",
+      source: 'psidetektiv_import',
     });
   }
 
-  console.error("\nMapping statistics:");
+  console.error('\nMapping statistics:');
   console.error(`  Breeds: ${stats.breedMatched}/${listings.length} matched`);
   console.error(`  Regions: ${stats.regionMatched}/${listings.length} matched`);
   console.error(`  Districts: ${stats.districtMatched}/${listings.length} matched`);
 
   if (stats.breedUnmatched.size > 0) {
     console.error(`\n  Unmatched breeds (${stats.breedUnmatched.size}):`);
-    console.error("    ", Array.from(stats.breedUnmatched).slice(0, 10).join(", "));
+    console.error('    ', Array.from(stats.breedUnmatched).slice(0, 10).join(', '));
   }
 
   if (stats.regionUnmatched.size > 0) {
     console.error(`\n  Unmatched regions (${stats.regionUnmatched.size}):`);
-    console.error("    ", Array.from(stats.regionUnmatched).join(", "));
+    console.error('    ', Array.from(stats.regionUnmatched).join(', '));
   }
 
   // Save mapped data
-  const mappedPath = new URL("../psidetektiv-phase2-mapped.json", import.meta.url);
+  const mappedPath = new URL('../psidetektiv-phase2-mapped.json', import.meta.url);
   writeFileSync(mappedPath, JSON.stringify(mapped, null, 2));
   console.error(`\nSaved mapped data to ${mappedPath}`);
 
@@ -392,7 +392,7 @@ async function main() {
     console.error(`\nRepairing existing rows: ${repairUpdates.length} updates...`);
     for (const row of repairUpdates) {
       const { id, ...payload } = row;
-      const { error } = await supabase.from("animal").update(payload).eq("id", id);
+      const { error } = await supabase.from('animal').update(payload).eq('id', id);
       if (error) {
         repairErrors += 1;
         console.error(`  Repair error for id ${id}:`, error.message);
@@ -403,14 +403,14 @@ async function main() {
     console.error(`  Repaired: ${repaired}, Repair errors: ${repairErrors}`);
   }
 
-  console.error("\nInserting into Supabase animal table...");
+  console.error('\nInserting into Supabase animal table...');
   const BATCH_SIZE = 20;
   let inserted = 0;
   let errors = 0;
 
   for (let i = 0; i < mapped.length; i += BATCH_SIZE) {
     const batch = mapped.slice(i, i + BATCH_SIZE);
-    const { data, error } = await supabase.from("animal").insert(batch).select("id");
+    const { data, error } = await supabase.from('animal').insert(batch).select('id');
 
     if (error) {
       console.error(`  Error inserting batch ${i}-${i + batch.length}:`, error.message);
@@ -429,6 +429,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Fatal error:", err);
+  console.error('Fatal error:', err);
   process.exit(1);
 });

@@ -95,7 +95,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       .update(updatePayload)
       .eq('id', watchdogId)
       .eq('user_id', user.id)
-      .select('id,user_id,target_event_type,is_active,min_match_score,criteria_json,name,last_notified_at,created_at,updated_at')
+      .select(
+        'id,user_id,target_event_type,is_active,min_match_score,criteria_json,name,last_notified_at,created_at,updated_at',
+      )
       .single();
 
     if (error) {
