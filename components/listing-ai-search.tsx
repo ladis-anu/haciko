@@ -281,18 +281,21 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="relative overflow-hidden border-indigo-200/40 bg-gradient-to-br from-indigo-50/50 via-background to-purple-50/50 dark:border-indigo-800/20 dark:from-indigo-950/20 dark:via-background dark:to-purple-950/20">
+      <div className="absolute inset-0 bg-grid-black/[0.02] dark:bg-grid-white/[0.02]" />
+      <CardHeader className="relative pb-3">
         <CardTitle className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5" />
-          {t('pages.listAiSearch.title')}
+          <Sparkles className="h-5 w-5 text-indigo-500" />
+          <span className="bg-gradient-to-r from-indigo-600 to-purple-500 bg-clip-text text-transparent dark:from-indigo-400 dark:to-purple-400">
+            {t('pages.listAiSearch.title')}
+          </span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="relative space-y-5">
         <p className="text-sm text-muted-foreground">{t('pages.listAiSearch.description')}</p>
 
-        <div className="space-y-2">
-          <div className="flex gap-2">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               type="file"
               accept="image/*"
@@ -300,13 +303,13 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
                 const file = event.target.files?.[0] ?? null;
                 setSelectedFile(file);
               }}
-              className="flex-1"
+              className="flex-1 bg-background/50 backdrop-blur-sm"
             />
             <Button
               type="button"
               onClick={() => void analyzePhoto()}
               disabled={isProcessing || !selectedFile}
-              className="shrink-0">
+              className="shrink-0 bg-indigo-600 text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-700">
               {isProcessing ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -318,25 +321,28 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
             </Button>
           </div>
           {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt={t('pages.report.ai.previewAlt')}
-              className="h-44 w-full rounded-md object-cover"
-            />
+            <div className="relative overflow-hidden rounded-md border border-indigo-100 dark:border-indigo-900">
+              <img
+                src={previewUrl}
+                alt={t('pages.report.ai.previewAlt')}
+                className="h-44 w-full object-cover transition-opacity duration-300"
+              />
+              {isProcessing && <div className="absolute inset-0 animate-pulse bg-indigo-500/10" />}
+            </div>
           ) : null}
         </div>
 
         {nearExact ? (
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <div className="animate-in fade-in slide-in-from-bottom-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 duration-500">
             {t('pages.listAiSearch.nearExactWarning')}
           </div>
         ) : null}
 
         {hasStrongOrNearMatch && topMatches[0] ? (
-          <div className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-3">
+          <div className="animate-in fade-in slide-in-from-bottom-2 space-y-2 rounded-md border border-indigo-200 bg-indigo-50/50 px-3 py-3 duration-500 dark:border-indigo-800/50 dark:bg-indigo-950/20">
             <p className="text-sm font-medium text-foreground">{t('pages.listAiSearch.decisionTitle')}</p>
             <p className="text-xs text-muted-foreground">{t('pages.listAiSearch.decisionDescription')}</p>
-            <Button asChild size="sm">
+            <Button asChild size="sm" variant="secondary" className="bg-white hover:bg-white/80 dark:bg-secondary">
               <Link href={`/${locale}/animal/${topMatches[0].id}`}>{t('pages.listAiSearch.openLikelyMatch')}</Link>
             </Button>
           </div>
@@ -345,11 +351,13 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
         {!hasLocation ? <p className="text-xs text-muted-foreground">{t('pages.report.ai.locationTip')}</p> : null}
 
         {topMatches.length ? (
-          <div className="space-y-3">
+          <div className="animate-in fade-in slide-in-from-bottom-2 space-y-3 duration-500">
             <h3 className="text-sm font-medium">{t('pages.report.ai.closestMatches')}</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {topMatches.map((match) => (
-                <article key={match.id} className="overflow-hidden rounded-md border border-border">
+                <article
+                  key={match.id}
+                  className="overflow-hidden rounded-md border border-border bg-background/50 backdrop-blur-sm">
                   {match.photoUrl ? (
                     <img
                       src={match.photoUrl}
@@ -369,32 +377,36 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
                     <p className="text-xs text-muted-foreground">{buildReasonSummary(match, t)}</p>
                     <div className="flex flex-wrap gap-1">
                       {match.reasonSignals.sameDistrict ? (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                        <span className="rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300 px-2 py-0.5 text-[11px]">
                           {t('pages.report.ai.reasons.sameDistrict')}
                         </span>
                       ) : null}
                       {!match.reasonSignals.sameDistrict && match.reasonSignals.sameRegion ? (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                        <span className="rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 px-2 py-0.5 text-[11px]">
                           {t('pages.report.ai.reasons.sameRegion')}
                         </span>
                       ) : null}
                       {match.reasonSignals.sameBreed ? (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                        <span className="rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300 px-2 py-0.5 text-[11px]">
                           {t('pages.report.ai.reasons.sameBreed')}
                         </span>
                       ) : null}
                       {match.reasonSignals.visualStrong ? (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                        <span className="rounded-full bg-pink-100 text-pink-800 dark:bg-pink-900/50 dark:text-pink-300 px-2 py-0.5 text-[11px]">
                           {t('pages.report.ai.reasons.strongVisual')}
                         </span>
                       ) : null}
                       {match.reasonSignals.recent ? (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                        <span className="rounded-full bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300 px-2 py-0.5 text-[11px]">
                           {t('pages.report.ai.reasons.recent')}
                         </span>
                       ) : null}
                     </div>
-                    <Button asChild size="sm" variant="outline" className="w-full">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="mt-1 w-full border-indigo-200 hover:bg-indigo-50 hover:text-indigo-900 dark:border-indigo-800 dark:hover:bg-indigo-900/50 dark:hover:text-indigo-100">
                       <Link
                         href={`/${locale}/animal/${match.id}`}
                         onClick={() => {
@@ -419,7 +431,9 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
           </div>
         ) : null}
 
-        {errorMessage ? <p className="text-sm text-rose-700">{errorMessage}</p> : null}
+        {errorMessage ? (
+          <p className="animate-in fade-in slide-in-from-bottom-2 text-sm text-rose-700 duration-300">{errorMessage}</p>
+        ) : null}
       </CardContent>
     </Card>
   );
