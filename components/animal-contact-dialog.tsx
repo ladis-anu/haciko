@@ -148,161 +148,159 @@ export function AnimalContactDialog({
       <DialogTrigger asChild>
         <Button className="w-full sm:w-auto">{triggerLabel ?? title}</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
-          <DialogHeader className="shrink-0">
-            <DialogTitle>{t('pages.animal.contactDialog.title')}</DialogTitle>
-            <DialogDescription>{dialogDescription}</DialogDescription>
-          </DialogHeader>
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 p-0 sm:max-w-xl">
+        <DialogHeader className="shrink-0 border-b px-6 pb-4 pt-6">
+          <DialogTitle>{t('pages.animal.contactDialog.title')}</DialogTitle>
+          <DialogDescription>{dialogDescription}</DialogDescription>
+        </DialogHeader>
 
-          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={onSubmit}>
-            <div className="min-h-0 flex-1 space-y-4 pr-1">
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={onSubmit}>
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="senderEmail">{t('pages.animal.contactDialog.senderEmail')}</Label>
+              <Input
+                id="senderEmail"
+                type="email"
+                required
+                value={senderEmail}
+                onChange={(e) => setSenderEmail(e.target.value)}
+                autoComplete="email"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="senderEmail">{t('pages.animal.contactDialog.senderEmail')}</Label>
+                <Label htmlFor="senderName">{t('pages.animal.contactDialog.senderName')}</Label>
                 <Input
-                  id="senderEmail"
-                  type="email"
-                  required
-                  value={senderEmail}
-                  onChange={(e) => setSenderEmail(e.target.value)}
-                  autoComplete="email"
+                  id="senderName"
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  autoComplete="name"
                 />
               </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="senderName">{t('pages.animal.contactDialog.senderName')}</Label>
-                  <Input
-                    id="senderName"
-                    value={senderName}
-                    onChange={(e) => setSenderName(e.target.value)}
-                    autoComplete="name"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="senderPhone">{t('pages.animal.contactDialog.senderPhone')}</Label>
-                  <Input
-                    id="senderPhone"
-                    value={senderPhone}
-                    onChange={(e) => setSenderPhone(e.target.value)}
-                    inputMode="tel"
-                    autoComplete="tel"
-                  />
-                </div>
-              </div>
-
               <div className="space-y-2">
-                <Label htmlFor="contactMessage">{t('pages.animal.contactDialog.messageLabel')}</Label>
-                <Textarea
-                  id="contactMessage"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder={t('pages.animal.contactDialog.messagePlaceholder')}
+                <Label htmlFor="senderPhone">{t('pages.animal.contactDialog.senderPhone')}</Label>
+                <Input
+                  id="senderPhone"
+                  value={senderPhone}
+                  onChange={(e) => setSenderPhone(e.target.value)}
+                  inputMode="tel"
+                  autoComplete="tel"
                 />
               </div>
+            </div>
 
-              <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <div className="text-xs font-medium text-muted-foreground">{t('form.fields.full_name')}</div>
-                    <div className="mt-1 break-words">
-                      {reporterFullName?.trim() ? reporterFullName.trim() : t('common.notProvided')}
-                    </div>
-                  </div>
+            <div className="space-y-2">
+              <Label htmlFor="contactMessage">{t('pages.animal.contactDialog.messageLabel')}</Label>
+              <Textarea
+                id="contactMessage"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={t('pages.animal.contactDialog.messagePlaceholder')}
+              />
+            </div>
 
-                  <div>
-                    <div className="text-xs font-medium text-muted-foreground">{t('form.fields.email')}</div>
-                    <div className="mt-1 flex items-start justify-between gap-2">
-                      <div className="min-w-0 break-words">
-                        {reporterEmail?.trim() ? maskEmail(reporterEmail.trim()) : t('common.notProvided')}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 shrink-0"
-                        onClick={() => copyToClipboard('reporterEmail', reporterEmail)}
-                        disabled={!reporterEmail}
-                        aria-label={t('pages.animal.contactDialog.copyEmail')}
-                        title={t('pages.animal.contactDialog.copyEmail')}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs font-medium text-muted-foreground">{t('form.fields.phone')}</div>
-                    <div className="mt-1 flex items-start justify-between gap-2">
-                      <div className="min-w-0 break-words">
-                        {reporterPhone?.trim() ? maskPhone(reporterPhone.trim()) : t('common.notProvided')}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 shrink-0"
-                        onClick={() => copyToClipboard('reporterPhone', reporterPhone)}
-                        disabled={!reporterPhone}
-                        aria-label={t('pages.animal.contactDialog.copyPhone')}
-                        title={t('pages.animal.contactDialog.copyPhone')}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs font-medium text-muted-foreground">{t('form.fields.street')}</div>
-                    <div className="mt-1 break-words">{street?.trim() ? street.trim() : t('common.notProvided')}</div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs font-medium text-muted-foreground">{t('form.fields.zip')}</div>
-                    <div className="mt-1 break-words">{zip?.trim() ? zip.trim() : t('common.notProvided')}</div>
+            <div className="rounded-lg border bg-muted/30 p-4 text-sm">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground">{t('form.fields.full_name')}</div>
+                  <div className="mt-1 break-words">
+                    {reporterFullName?.trim() ? reporterFullName.trim() : t('common.notProvided')}
                   </div>
                 </div>
 
-                {copiedField ? (
-                  <div className="mt-3 text-xs text-muted-foreground">{t('pages.animal.contactDialog.copied')}</div>
-                ) : null}
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground">{t('form.fields.email')}</div>
+                  <div className="mt-1 flex items-start justify-between gap-2">
+                    <div className="min-w-0 break-words">
+                      {reporterEmail?.trim() ? maskEmail(reporterEmail.trim()) : t('common.notProvided')}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0"
+                      onClick={() => copyToClipboard('reporterEmail', reporterEmail)}
+                      disabled={!reporterEmail}
+                      aria-label={t('pages.animal.contactDialog.copyEmail')}
+                      title={t('pages.animal.contactDialog.copyEmail')}>
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground">{t('form.fields.phone')}</div>
+                  <div className="mt-1 flex items-start justify-between gap-2">
+                    <div className="min-w-0 break-words">
+                      {reporterPhone?.trim() ? maskPhone(reporterPhone.trim()) : t('common.notProvided')}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0"
+                      onClick={() => copyToClipboard('reporterPhone', reporterPhone)}
+                      disabled={!reporterPhone}
+                      aria-label={t('pages.animal.contactDialog.copyPhone')}
+                      title={t('pages.animal.contactDialog.copyPhone')}>
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground">{t('form.fields.street')}</div>
+                  <div className="mt-1 break-words">{street?.trim() ? street.trim() : t('common.notProvided')}</div>
+                </div>
+
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground">{t('form.fields.zip')}</div>
+                  <div className="mt-1 break-words">{zip?.trim() ? zip.trim() : t('common.notProvided')}</div>
+                </div>
               </div>
 
-              {submissionMessage ? (
-                <div
-                  className={[
-                    'rounded-md border px-4 py-3 text-sm',
-                    submissionState === 'success'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                      : submissionState === 'error'
-                        ? 'border-rose-200 bg-rose-50 text-rose-900'
-                        : 'border-amber-200 bg-amber-50 text-amber-900',
-                  ].join(' ')}>
-                  {submissionMessage}
-                </div>
+              {copiedField ? (
+                <div className="mt-3 text-xs text-muted-foreground">{t('pages.animal.contactDialog.copied')}</div>
               ) : null}
             </div>
 
-            <DialogFooter className="shrink-0 pt-2">
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                <DialogClose asChild>
-                  <Button type="button" variant="outline" className="w-full sm:w-auto">
-                    {t('common.cancel')}
-                  </Button>
-                </DialogClose>
-                <Button
-                  type="submit"
-                  disabled={submissionState === 'submitting' || submissionState === 'success'}
-                  className="w-full sm:w-auto">
-                  {submissionState === 'submitting' ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Mail className="h-4 w-4" />
-                  )}
-                  {t('pages.animal.contactDialog.sendAction')}
-                </Button>
+            {submissionMessage ? (
+              <div
+                className={[
+                  'rounded-md border px-4 py-3 text-sm',
+                  submissionState === 'success'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : submissionState === 'error'
+                      ? 'border-rose-200 bg-rose-50 text-rose-900'
+                      : 'border-amber-200 bg-amber-50 text-amber-900',
+                ].join(' ')}>
+                {submissionMessage}
               </div>
-            </DialogFooter>
-          </form>
-        </div>
+            ) : null}
+          </div>
+
+          <DialogFooter className="shrink-0 border-t bg-muted/20 px-6 py-4">
+            <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+              <DialogClose asChild>
+                <Button type="button" variant="outline" className="w-full sm:w-auto">
+                  {t('common.cancel')}
+                </Button>
+              </DialogClose>
+              <Button
+                type="submit"
+                disabled={submissionState === 'submitting' || submissionState === 'success'}
+                className="w-full sm:w-auto">
+                {submissionState === 'submitting' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Mail className="h-4 w-4" />
+                )}
+                {t('pages.animal.contactDialog.sendAction')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
