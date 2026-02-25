@@ -82,31 +82,26 @@ npm run start
 
 ## AI matching operations
 
-### Backfill deterministic embeddings (recommended after deploy)
+### When backfill is needed
 
-This precomputes embeddings into `animal_image_feature` so ANN prefiltering can run with warm data.
+Listings created through the normal report form **automatically** generate embeddings and photo fingerprints during the upload flow — no manual steps required.
 
-```bash
-curl -X POST "$APP_URL/api/report/embeddings/backfill" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"afterId":0,"limit":200}'
-```
+Backfill is only needed for listings imported **outside** the normal flow (e.g. the Psí Detektiv bulk import), because those rows bypass photo analysis and have no precomputed AI data.
 
-Repeat with returned `nextAfterId` until `processed` returns `0`.
+### Running the backfill
 
-### Backfill photo fingerprints (recommended after deploy)
-
-This computes perceptual photo hashes for listing images used by AI Matching V2.
+A single script handles both embeddings and photo fingerprints, looping through all pages automatically:
 
 ```bash
-curl -X POST "$APP_URL/api/report/photo-fingerprints/backfill" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"afterId":0,"limit":100}'
+APP_URL=https://your-app.vercel.app \
+ADMIN_TOKEN=your-token \
+bash scripts/backfill-ai-data.sh
 ```
 
-Repeat with returned `nextAfterId` until `processed` returns `0`.
+This precomputes:
+
+- **Deterministic embeddings** (`animal_image_feature`) — used for ANN prefiltering of match candidates
+- **Perceptual photo hashes** (`animal_photo_fingerprint`) — used for near-duplicate photo detection
 
 ## Psí detektiv listings workflow
 
