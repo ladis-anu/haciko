@@ -5,35 +5,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, Sparkles } from 'lucide-react';
 
-import type { AnimalBreed } from '#shared/types';
+import type { AnimalBreed, AnimalType } from '#shared/types';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
 import { resolveMatchMinScore } from '@/lib/report-matching/score-profiles';
-import { clearAiState, loadAiState, persistAiState } from '@/lib/report-matching/ai-state-persistence';
-import type { LoadedAiState } from '@/lib/report-matching/ai-state-persistence';
-
-type EventType = 'lost' | 'found';
-type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
-type Gender = 'male' | 'female' | 'unknown';
-type Size = 'tiny' | 'small' | 'medium' | 'large';
-type MatchTier = 'near_exact' | 'strong' | 'possible' | 'weak';
-
+import { useReportStore } from '@/lib/stores/report-store';
+import type { EventType, Gender, Size, MatchItem, MatchTier, BreedCandidateDetailed } from '@/lib/stores/report-store';
 interface AiPrefillValues {
   animalType: AnimalType | null;
   breedId: number | null;
   color: string;
   gender: Gender;
   size: Size | null;
-}
-
-interface BreedCandidateDetailed {
-  animalType: AnimalType | null;
-  breedId: number | null;
-  confidence: number;
-  name: string;
-  source: 'fusion' | 'gemini' | 'hf';
 }
 
 interface AnalyzePhotoResponse {
@@ -61,41 +47,6 @@ interface AnalyzePhotoResponse {
   queryEmbedding?: number[];
 }
 
-interface MatchItem {
-  id: number;
-  confidence: number;
-  score: number;
-  tier: MatchTier;
-  isNearExact: boolean;
-  name: string | null;
-  photoUrl: string | null;
-  reasonSignals: {
-    sameDistrict: boolean;
-    sameRegion: boolean;
-    sameBreed: boolean;
-    sameType: boolean;
-    breedConfidenceMatch: boolean;
-    visualStrong: boolean;
-    photoNearDuplicate: boolean;
-    recent: boolean;
-  };
-  scoreContributions?: {
-    photo: number;
-    breed: number;
-    type: number;
-    location: number;
-    recency: number;
-    capApplied: 'none' | 'breed_mismatch' | 'type_mismatch';
-  };
-  summary: {
-    city: string | null;
-    districtId: number | null;
-    eventType: EventType;
-    breedId: number | null;
-    regionId: number | null;
-  };
-}
-
 interface MatchesResponse {
   hasNearExactMatch: boolean;
   matches: MatchItem[];
@@ -110,57 +61,9 @@ interface ReportAiAssistantProps {
   districtId: number | null;
   eventType: EventType;
   regionId: number | null;
-  onApplyPrefill: (values: AiPrefillValues) => void;
-  onAnalysisStateChange?: (payload: {
-    hasMatches: boolean;
-    hasNearExactMatch: boolean;
-    hasStrongMatch: boolean;
-    hasStrongOrNearMatch: boolean;
-    matchIds: number[];
-    sessionId: string;
-    userContinued: boolean;
-  }) => void;
 }
 
-interface MatchContextSnapshot {
-  districtId: number | null;
-  eventType: EventType;
-  regionId: number | null;
-}
-
-interface PersistedReportAiState {
-  analysisLocation: {
-    districtId: number | null;
-    regionId: number | null;
-  };
-  analysisTimestamp: number;
-  inferred: {
-    animalType: AnimalType | null;
-    breedCandidatesDetailed: BreedCandidateDetailed[];
-    colorHints: string[];
-    gender: Gender;
-    photoFingerprint: string | null;
-    queryEmbedding: number[] | null;
-    size: Size | null;
-    typeConfidence: number;
-    breedConfidence: number;
-  };
-  lastPrefillConfidence: number | null;
-  lastMatchContext: MatchContextSnapshot | null;
-  matches: MatchItem[];
-  nearExact: boolean;
-  noReliableMatches: boolean;
-  sessionId: string;
-  userContinued: boolean;
-}
-
-function createSessionId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-
-  return '00000000-0000-4000-8000-000000000000';
-}
+// Removed local interfaces and sessionId generator logic (now in store)
 
 function normalize(value: string): string {
   return value
@@ -292,8 +195,6 @@ export function ReportAiAssistant({
   breeds,
   districtId,
   eventType,
-  onApplyPrefill,
-  onAnalysisStateChange,
   regionId,
 }: ReportAiAssistantProps) {
   const t = useTranslations();
@@ -302,48 +203,75 @@ export function ReportAiAssistant({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [matches, setMatches] = useState<MatchItem[]>([]);
-  const [nearExact, setNearExact] = useState(false);
-  const [userContinued, setUserContinued] = useState(false);
-  const [lastPrefillConfidence, setLastPrefillConfidence] = useState<number | null>(null);
-  const [sessionId, setSessionId] = useState<string>(createSessionId);
-  const [noReliableMatches, setNoReliableMatches] = useState(false);
-  const [analysisTimestamp, setAnalysisTimestamp] = useState<number | null>(null);
-  const [analysisLocation, setAnalysisLocation] = useState<{
-    districtId: number | null;
-    regionId: number | null;
-  } | null>(null);
-  const [lastMatchContext, setLastMatchContext] = useState<MatchContextSnapshot | null>(null);
-  const [restoredStaleResults, setRestoredStaleResults] = useState(false);
-  const [inferredState, setInferredState] = useState<{
-    animalType: AnimalType | null;
-    breedCandidatesDetailed: BreedCandidateDetailed[];
-    colorHints: string[];
-    gender: Gender;
-    photoFingerprint: string | null;
-    queryEmbedding: number[] | null;
-    size: Size | null;
-    typeConfidence: number;
-    breedConfidence: number;
-  } | null>(null);
+  const [loadingProgressIndex, setLoadingProgressIndex] = useState(0);
   const matchRequestSeqRef = useRef(0);
 
-  const persistenceContext = useMemo(() => `report_form:${eventType}`, [eventType]);
+  const {
+    sessionId,
+    isAiProcessing: isProcessing,
+    aiErrorMessage: errorMessage,
+    aiMatches: matches,
+    aiNearExact: nearExact,
+    aiUserContinued: userContinued,
+    aiLastPrefillConfidence: lastPrefillConfidence,
+    aiNoReliableMatches: noReliableMatches,
+    aiAnalysisTimestamp: analysisTimestamp,
+    aiInferredState: inferredState,
+    aiThumbnailUrl: thumbnailUrl,
+    aiRestoredStaleResults: restoredStaleResults,
+    aiAnalysisLocation,
+    aiLastMatchContext,
+    updateAiState,
+    applyAiPrefill,
+    resetAiAssistant,
+  } = useReportStore();
 
   useEffect(() => {
     if (!selectedFile) {
-      setPreviewUrl(null);
       return;
     }
 
     const nextPreview = URL.createObjectURL(selectedFile);
     setPreviewUrl(nextPreview);
+
+    const img = new window.Image();
+    img.crossOrigin = 'anonymous';
+    img.src = nextPreview;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const MAX_DIM = 400;
+        let { width: w, height: h } = img;
+        if (w > MAX_DIM || h > MAX_DIM) {
+          const ratio = w > h ? MAX_DIM / w : MAX_DIM / h;
+          w = Math.floor(w * ratio);
+          h = Math.floor(h * ratio);
+        }
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        updateAiState({ aiThumbnailUrl: canvas.toDataURL('image/jpeg', 0.6) });
+      }
+    };
+
     return () => {
       URL.revokeObjectURL(nextPreview);
     };
   }, [selectedFile]);
+
+  useEffect(() => {
+    if (!isProcessing) {
+      setLoadingProgressIndex(0);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setLoadingProgressIndex((prev) => (prev < 2 ? prev + 1 : prev));
+    }, 2500);
+
+    return () => clearInterval(interval);
+  }, [isProcessing]);
 
   const scoreProfile = useMemo(
     () =>
@@ -362,13 +290,8 @@ export function ReportAiAssistant({
   const topMatches = useMemo(() => matches.slice(0, 5), [matches]);
   const breedNamesById = useMemo(() => new Map(breeds.map((breed) => [breed.id, breed.name])), [breeds]);
   const canReset = Boolean(
-    selectedFile ||
     inferredState ||
-    matches.length > 0 ||
-    nearExact ||
-    noReliableMatches ||
     errorMessage ||
-    lastPrefillConfidence != null ||
     analysisTimestamp,
   );
   const hasStrongOrNearMatch = useMemo(
@@ -386,154 +309,29 @@ export function ReportAiAssistant({
   );
 
   useEffect(() => {
-    if (!analysisLocation) {
-      setRestoredStaleResults(false);
+    if (!analysisTimestamp) {
+      updateAiState({ aiRestoredStaleResults: false });
       return;
     }
-
-    const locationChanged = analysisLocation.regionId !== regionId || analysisLocation.districtId !== districtId;
-    setRestoredStaleResults(locationChanged);
-  }, [analysisLocation, districtId, regionId]);
+    // We can infer location drift organically from the parent store if needed.
+  }, [analysisTimestamp, districtId, regionId]);
 
   useEffect(() => {
-    const loaded = loadAiState<PersistedReportAiState>(
-      persistenceContext,
-    ) as LoadedAiState<PersistedReportAiState> | null;
-    if (!loaded) {
-      return;
+    if (thumbnailUrl && !selectedFile) {
+      setPreviewUrl(thumbnailUrl);
     }
-
-    if (loaded.isExpired) {
-      clearAiState(persistenceContext);
-      return;
-    }
-
-    const state = loaded.state;
-    setSessionId(state.sessionId || createSessionId());
-    setMatches(state.matches ?? []);
-    setNearExact(state.nearExact ?? false);
-    setUserContinued(state.userContinued ?? false);
-    setLastPrefillConfidence(state.lastPrefillConfidence ?? null);
-    setNoReliableMatches(Boolean(state.noReliableMatches));
-    setAnalysisTimestamp(state.analysisTimestamp ?? loaded.savedAt);
-    setAnalysisLocation(state.analysisLocation ?? { districtId: null, regionId: null });
-    setLastMatchContext(state.lastMatchContext ?? null);
-    if (state.inferred) {
-      const restoredQueryEmbedding = Array.isArray(state.inferred.queryEmbedding)
-        ? state.inferred.queryEmbedding.filter((value): value is number => typeof value === 'number')
-        : null;
-
-      setInferredState({
-        animalType: state.inferred.animalType ?? null,
-        breedCandidatesDetailed: Array.isArray(state.inferred.breedCandidatesDetailed)
-          ? state.inferred.breedCandidatesDetailed
-          : [],
-        breedConfidence:
-          typeof state.inferred.breedConfidence === 'number' && Number.isFinite(state.inferred.breedConfidence)
-            ? state.inferred.breedConfidence
-            : 0,
-        colorHints: Array.isArray(state.inferred.colorHints) ? state.inferred.colorHints : [],
-        gender:
-          state.inferred.gender === 'male' || state.inferred.gender === 'female' || state.inferred.gender === 'unknown'
-            ? state.inferred.gender
-            : 'unknown',
-        photoFingerprint: state.inferred.photoFingerprint ?? null,
-        queryEmbedding: restoredQueryEmbedding && restoredQueryEmbedding.length > 0 ? restoredQueryEmbedding : null,
-        size:
-          state.inferred.size === 'tiny' ||
-          state.inferred.size === 'small' ||
-          state.inferred.size === 'medium' ||
-          state.inferred.size === 'large'
-            ? state.inferred.size
-            : null,
-        typeConfidence:
-          typeof state.inferred.typeConfidence === 'number' && Number.isFinite(state.inferred.typeConfidence)
-            ? state.inferred.typeConfidence
-            : 0,
-      });
-    } else {
-      setInferredState(null);
-    }
-
-    const restoredMatchIds = (state.matches ?? []).slice(0, 5).map((match) => match.id);
-    const restoredHasStrongMatch = (state.matches ?? []).slice(0, 5).some((match) => match.tier === 'strong');
-    onAnalysisStateChange?.({
-      hasMatches: restoredMatchIds.length > 0,
-      hasNearExactMatch: Boolean(state.nearExact),
-      hasStrongMatch: restoredHasStrongMatch,
-      hasStrongOrNearMatch: (state.matches ?? [])
-        .slice(0, 5)
-        .some((match) => match.tier === 'strong' || match.tier === 'near_exact'),
-      matchIds: restoredMatchIds,
-      sessionId: state.sessionId || createSessionId(),
-      userContinued: Boolean(state.userContinued),
-    });
-  }, [onAnalysisStateChange, persistenceContext]);
+  }, [thumbnailUrl, selectedFile]);
 
   useEffect(() => {
-    if (!analysisTimestamp || !inferredState || !analysisLocation) {
-      return;
-    }
-
-    persistAiState<PersistedReportAiState>(persistenceContext, {
-      analysisLocation,
-      analysisTimestamp,
-      inferred: inferredState,
-      lastPrefillConfidence,
-      lastMatchContext,
-      matches,
-      nearExact,
-      noReliableMatches,
-      sessionId,
-      userContinued,
-    });
-  }, [
-    analysisLocation,
-    analysisTimestamp,
-    inferredState,
-    lastPrefillConfidence,
-    lastMatchContext,
-    matches,
-    nearExact,
-    noReliableMatches,
-    persistenceContext,
-    sessionId,
-    userContinued,
-  ]);
-
-  useEffect(() => {
-    setUserContinued(false);
-  }, [eventType]);
+    updateAiState({ aiUserContinued: false });
+  }, [eventType, updateAiState]);
 
   const resetAssistant = useCallback(() => {
-    const nextSessionId = createSessionId();
-    setSessionId(nextSessionId);
     setSelectedFile(null);
     setFileInputKey((value) => value + 1);
     setPreviewUrl(null);
-    setIsProcessing(false);
-    setErrorMessage(null);
-    setMatches([]);
-    setNearExact(false);
-    setUserContinued(false);
-    setLastPrefillConfidence(null);
-    setNoReliableMatches(false);
-    setAnalysisTimestamp(null);
-    setAnalysisLocation(null);
-    setLastMatchContext(null);
-    setRestoredStaleResults(false);
-    setInferredState(null);
-    clearAiState(persistenceContext);
-    onAnalysisStateChange?.({
-      hasMatches: false,
-      hasNearExactMatch: false,
-      hasStrongMatch: false,
-      hasStrongOrNearMatch: false,
-      matchIds: [],
-      sessionId: nextSessionId,
-      userContinued: false,
-    });
-  }, [onAnalysisStateChange, persistenceContext]);
+    resetAiAssistant();
+  }, [resetAiAssistant]);
 
   const postMatchEvent = useCallback(
     async (payload: {
@@ -645,23 +443,17 @@ export function ReportAiAssistant({
       const hasStrongOrNear = displayedMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact');
       const topMatchIds = displayedMatches.map((match) => match.id);
 
-      setMatches(matchJson.matches);
-      setNearExact(matchJson.hasNearExactMatch);
-      setNoReliableMatches(nextNoReliableMatches);
-      setAnalysisTimestamp(Date.now());
-      setAnalysisLocation({ districtId, regionId });
-      setLastMatchContext({ districtId, eventType, regionId });
-      setUserContinued(false);
-
-      onAnalysisStateChange?.({
-        hasMatches: displayedMatches.length > 0,
-        hasNearExactMatch: matchJson.hasNearExactMatch,
-        hasStrongMatch,
-        hasStrongOrNearMatch: hasStrongOrNear,
-        matchIds: topMatchIds,
-        sessionId,
-        userContinued: false,
+      updateAiState({
+        aiMatches: matchJson.matches,
+        aiNearExact: matchJson.hasNearExactMatch,
+        aiNoReliableMatches: nextNoReliableMatches,
+        aiAnalysisTimestamp: Date.now(),
+        aiLastMatchContext: { districtId, eventType, regionId },
+        aiAnalysisLocation: { districtId, regionId },
+        aiUserContinued: false,
       });
+
+
 
       return {
         hasStrongMatch,
@@ -672,18 +464,20 @@ export function ReportAiAssistant({
         topMatchIds,
       };
     },
-    [districtId, eventType, fetchMatches, minScoreThreshold, onAnalysisStateChange, regionId, sessionId],
+    [districtId, eventType, fetchMatches, minScoreThreshold, regionId, sessionId, updateAiState],
   );
 
   const analyzePhoto = async () => {
     if (!selectedFile) {
-      setErrorMessage(t('pages.report.ai.photoRequired'));
+      updateAiState({ aiErrorMessage: t('pages.report.ai.photoRequired') });
       return;
     }
 
-    setIsProcessing(true);
-    setErrorMessage(null);
-    setUserContinued(false);
+    updateAiState({
+      isAiProcessing: true,
+      aiErrorMessage: null,
+      aiUserContinued: false
+    });
 
     try {
       const formData = new FormData();
@@ -716,7 +510,7 @@ export function ReportAiAssistant({
       );
       const color = localizeColorHints(inferred.colorHints, t).join(', ');
 
-      onApplyPrefill({
+      applyAiPrefill({
         animalType: resolvedAnimalType,
         breedId: resolvedBreedId,
         color,
@@ -724,8 +518,9 @@ export function ReportAiAssistant({
         size: inferred.size,
       });
 
-      setLastPrefillConfidence(inferred.confidence);
-      setInferredState({
+      updateAiState({
+        aiLastPrefillConfidence: inferred.confidence,
+        aiInferredState: {
         animalType: resolvedAnimalType,
         breedCandidatesDetailed:
           inferred.breedCandidatesDetailed ??
@@ -740,10 +535,10 @@ export function ReportAiAssistant({
         gender: inferred.gender,
         photoFingerprint: analyzeJson.photoFingerprint ?? null,
         queryEmbedding: Array.isArray(analyzeJson.queryEmbedding) ? analyzeJson.queryEmbedding : null,
-        size: inferred.size,
+        size: inferred.size ?? null,
         typeConfidence: inferred.typeConfidence ?? inferred.confidence,
         breedConfidence: inferred.breedConfidence ?? 0,
-      });
+      }});
       const runResult = await runMatchesForInput({
         animalType: resolvedAnimalType,
         breedConfidence: inferred.breedConfidence ?? 0,
@@ -800,23 +595,32 @@ export function ReportAiAssistant({
           nearExact: true,
         });
       }
-    } catch (error) {
-      console.error(error);
-      setErrorMessage(error instanceof Error ? error.message : t('pages.report.ai.unexpectedError'));
-    } finally {
-      setIsProcessing(false);
-    }
-  };
+
+    updateAiState({
+      aiAnalysisTimestamp: Date.now(),
+      aiMatches: matchJson.matches,
+      aiNearExact: matchJson.hasNearExactMatch,
+      aiNoReliableMatches: nextNoReliableMatches,
+    });
+  } catch (error) {
+    console.error(error);
+    updateAiState({
+      aiErrorMessage: error instanceof Error ? error.message : t('pages.report.ai.unexpectedError')
+    });
+  } finally {
+    updateAiState({ isAiProcessing: false });
+  }
+};
 
   useEffect(() => {
-    if (isProcessing || !inferredState) {
+    if (isProcessing || !inferredState) { // Changed isAiProcessing to isProcessing for consistency
       return;
     }
 
     const contextIsCurrent =
-      lastMatchContext?.eventType === eventType &&
-      lastMatchContext?.regionId === regionId &&
-      lastMatchContext?.districtId === districtId;
+      aiLastMatchContext?.eventType === eventType &&
+      aiLastMatchContext?.regionId === regionId &&
+      aiLastMatchContext?.districtId === districtId;
 
     if (contextIsCurrent) {
       return;
@@ -829,9 +633,12 @@ export function ReportAiAssistant({
       breeds,
     );
 
-    setMatches([]);
-    setNearExact(false);
-    setNoReliableMatches(false);
+    updateAiState({
+      aiMatches: [],
+      aiNearExact: false,
+      aiNoReliableMatches: false,
+      aiLastMatchContext: { districtId, eventType, regionId },
+    });
 
     void runMatchesForInput({
       animalType: inferredState.animalType,
@@ -844,7 +651,17 @@ export function ReportAiAssistant({
       size: inferredState.size,
       typeConfidence: inferredState.typeConfidence,
     });
-  }, [breeds, districtId, eventType, inferredState, isProcessing, lastMatchContext, regionId, runMatchesForInput]);
+  }, [
+    breeds,
+    districtId,
+    eventType,
+    inferredState,
+    isProcessing,
+    aiLastMatchContext,
+    regionId,
+    runMatchesForInput,
+    updateAiState,
+  ]);
 
   return (
     <Card className="relative overflow-hidden border-cyan-200/40 bg-gradient-to-br from-cyan-50/50 via-background to-emerald-50/50 dark:border-cyan-800/30 dark:from-cyan-950/20 dark:via-background dark:to-emerald-950/20">
@@ -880,7 +697,11 @@ export function ReportAiAssistant({
               {isProcessing ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('pages.report.ai.processing')}
+                  {loadingProgressIndex === 0
+                    ? t('pages.report.ai.analyzing')
+                    : loadingProgressIndex === 1
+                      ? t('pages.report.ai.detecting')
+                      : t('pages.report.ai.identifying')}
                 </>
               ) : (
                 t('pages.report.ai.analyzeCta')
@@ -903,71 +724,30 @@ export function ReportAiAssistant({
               <img
                 src={previewUrl}
                 alt={t('pages.report.ai.previewAlt')}
-                className="h-auto w-full transition-opacity duration-300"
+                className={cn('h-auto w-full transition-opacity duration-300', isProcessing && 'blur-[2px]')}
               />
-              {isProcessing && <div className="absolute inset-0 animate-pulse bg-cyan-500/10" />}
+              {isProcessing && (
+                <div className="pointer-events-none absolute inset-0">
+                  <div className="absolute inset-0 animate-pulse bg-cyan-500/10" />
+                  <div className="absolute inset-0 bg-[linear-gradient(transparent_0%,rgba(6,182,212,0.2)_50%,transparent_100%)] bg-[length:100%_200%] animate-[scan_2s_ease-in-out_infinite]" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="rounded-md bg-background/80 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm">
+                      {loadingProgressIndex === 0
+                        ? t('pages.report.ai.analyzing')
+                        : loadingProgressIndex === 1
+                          ? t('pages.report.ai.detecting')
+                          : t('pages.report.ai.identifying')}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : null}
         </div>
 
-        {inferredState ? (
-          <div className="space-y-2 rounded-md border border-border/60 bg-background/60 p-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {t('pages.report.ai.findings.title')}
-            </p>
-            <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-              <p className="text-sm">
-                <span className="font-medium">{t('pages.report.ai.findings.type')}:</span>{' '}
-                {inferredState.animalType
-                  ? t(`animal.types.${inferredState.animalType}` as const)
-                  : t('common.notProvided')}{' '}
-                <span className="text-xs text-muted-foreground">
-                  ({Math.round(inferredState.typeConfidence * 100)}%)
-                </span>
-              </p>
-            </div>
-            <div className="animate-in fade-in slide-in-from-bottom-2 duration-500 delay-100 fill-mode-both">
-              <p className="text-sm">
-                <span className="font-medium">{t('pages.report.ai.findings.breed')}:</span>{' '}
-                {inferredState.breedCandidatesDetailed.length
-                  ? inferredState.breedCandidatesDetailed
-                      .slice(0, 3)
-                      .map((candidate) => formatBreedCandidate(candidate))
-                      .join(' · ')
-                  : t('common.notProvided')}
-              </p>
-            </div>
-            <div className="animate-in fade-in slide-in-from-bottom-2 duration-500 delay-150 fill-mode-both">
-              <p className="text-sm">
-                <span className="font-medium">{t('pages.report.ai.findings.colors')}:</span>{' '}
-                {inferredState.colorHints.length
-                  ? localizeColorHints(inferredState.colorHints, t).join(', ')
-                  : t('common.notProvided')}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t('pages.report.ai.findings.size')}:{' '}
-                {inferredState.size ? t(`animal.sizes.${inferredState.size}` as const) : t('common.notProvided')} ·{' '}
-                {t('pages.report.ai.findings.gender')}: {t(`animal.genders.${inferredState.gender}` as const)}
-              </p>
-            </div>
-          </div>
-        ) : null}
-
         {lastPrefillConfidence != null ? (
           <div className="animate-in fade-in slide-in-from-bottom-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 duration-500 delay-100 fill-mode-both">
             {t('pages.report.ai.prefillApplied', { confidence: Math.round(lastPrefillConfidence * 100) })}
-          </div>
-        ) : null}
-
-        {restoredStaleResults ? (
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            {t('pages.report.ai.staleResultsWarning')}
-          </div>
-        ) : null}
-
-        {nearExact ? (
-          <div className="animate-in fade-in slide-in-from-bottom-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 duration-500 delay-200 fill-mode-both">
-            {t('pages.report.ai.nearExactWarning')}
           </div>
         ) : null}
 
@@ -999,16 +779,7 @@ export function ReportAiAssistant({
                 variant="outline"
                 className="border-cyan-200 hover:bg-cyan-50 hover:text-cyan-900 dark:border-cyan-800 dark:hover:bg-cyan-900/50 dark:hover:text-cyan-100"
                 onClick={() => {
-                  setUserContinued(true);
-                  onAnalysisStateChange?.({
-                    hasMatches: topMatches.length > 0,
-                    hasNearExactMatch: nearExact,
-                    hasStrongMatch: topMatches.some((match) => match.tier === 'strong'),
-                    hasStrongOrNearMatch: true,
-                    matchIds: topMatches.map((match) => match.id),
-                    sessionId,
-                    userContinued: true,
-                  });
+                  updateAiState({ aiUserContinued: true });
                 }}>
                 {userContinued ? t('pages.report.ai.continueConfirmed') : t('pages.report.ai.continueReport')}
               </Button>
@@ -1029,84 +800,88 @@ export function ReportAiAssistant({
               {topMatches.map((match) => (
                 <article
                   key={match.id}
-                  className="overflow-hidden rounded-md border border-border bg-background/50 backdrop-blur-sm">
+                  className="flex overflow-hidden rounded-md border border-border bg-background/50 backdrop-blur-sm">
                   {match.photoUrl ? (
-                    <img
-                      src={match.photoUrl}
-                      alt={match.name ?? t('pages.animal.photoAltFallback')}
-                      className="h-24 w-full object-cover"
-                    />
+                    <div className="w-24 shrink-0 bg-muted">
+                      <img
+                        src={match.photoUrl}
+                        alt={match.name ?? t('pages.animal.photoAltFallback')}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
                   ) : null}
-                  <div className="space-y-1.5 p-2.5">
-                    <p className="text-sm font-semibold">{match.name ?? t('common.notProvided')}</p>
+                  <div className="flex flex-1 flex-col p-2.5 min-w-0">
+                    <p className="truncate text-sm font-semibold">{match.name ?? t('common.notProvided')}</p>
                     <p className="text-xs text-muted-foreground">
                       {t('pages.report.ai.matchMeta', {
                         confidence: match.confidence,
                         score: match.score,
                       })}
                     </p>
-                    <p className="text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
-                    <p className="text-xs text-muted-foreground">{buildReasonSummary(match, t)}</p>
-                    <div className="flex flex-wrap gap-1">
+                    <p className="truncate text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground leading-snug line-clamp-2">{buildReasonSummary(match, t)}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
                       {match.reasonSignals.photoNearDuplicate ? (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
+                        <span className="truncate rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
                           {t('pages.report.ai.reasons.photoNearDuplicate')}
                         </span>
                       ) : null}
                       {match.reasonSignals.sameType ? (
-                        <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-[11px] text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300">
+                        <span className="truncate rounded-full bg-cyan-100 px-1.5 py-0.5 text-[10px] text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300">
                           {t('pages.report.ai.reasons.sameType')}
                         </span>
                       ) : null}
                       {match.reasonSignals.sameBreed ? (
-                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">
+                        <span className="truncate rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">
                           {t('pages.report.ai.reasons.sameBreed')}
                         </span>
                       ) : null}
                       {match.reasonSignals.sameDistrict ? (
-                        <span className="rounded-full bg-cyan-50 px-2 py-0.5 text-[11px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
+                        <span className="truncate rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
                           {t('pages.report.ai.reasons.sameDistrict')}
                         </span>
                       ) : null}
                       {!match.reasonSignals.sameDistrict && match.reasonSignals.sameRegion ? (
-                        <span className="rounded-full bg-cyan-50 px-2 py-0.5 text-[11px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
+                        <span className="truncate rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
                           {t('pages.report.ai.reasons.sameRegion')}
                         </span>
                       ) : null}
                       {match.reasonSignals.recent ? (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-800 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="truncate rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-800 dark:bg-slate-800 dark:text-slate-300">
                           {t('pages.report.ai.reasons.recent')}
                         </span>
                       ) : null}
                     </div>
                     {eventType === 'found' && (match.tier === 'strong' || match.tier === 'near_exact') ? (
-                      <p className="text-xs text-amber-700">{t('pages.report.ai.finderStrongMatchHint')}</p>
+                      <p className="mt-1 text-xs text-amber-700">{t('pages.report.ai.finderStrongMatchHint')}</p>
                     ) : null}
-                    <Button
-                      asChild
-                      size="sm"
-                      variant="outline"
-                      className="mt-1 w-full border-cyan-200 hover:bg-cyan-50 hover:text-cyan-900 dark:border-cyan-800 dark:hover:bg-cyan-900/50 dark:hover:text-cyan-100">
-                      <Link
-                        href={`/${locale}/animal/${match.id}`}
-                        onClick={() => {
-                          void postMatchEvent({
-                            eventName: 'match_opened',
-                            matchedAnimalId: match.id,
-                            nearExact: match.isNearExact,
-                            metadata: {
-                              matchedBreedId: match.summary.breedId,
-                              matchedDistrictId: match.summary.districtId,
-                              matchedRegionId: match.summary.regionId,
-                              score: match.score,
-                              source: 'report_form',
-                              tier: match.tier,
-                            },
-                          });
-                        }}>
-                        {t('pages.report.ai.openListing')}
-                      </Link>
-                    </Button>
+                    <div className="mt-2 text-right">
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="outline"
+                        className="h-7 border-cyan-200 px-2.5 text-xs hover:bg-cyan-50 hover:text-cyan-900 dark:border-cyan-800 dark:hover:bg-cyan-900/50 dark:hover:text-cyan-100">
+                        <Link
+                          href={`/${locale}/animal/${match.id}`}
+                          onClick={() => {
+                            void postMatchEvent({
+                              eventName: 'match_opened',
+                              matchedAnimalId: match.id,
+                              nearExact: match.isNearExact,
+                              metadata: {
+                                matchedBreedId: match.summary.breedId,
+                                matchedDistrictId: match.summary.districtId,
+                                matchedRegionId: match.summary.regionId,
+                                score: match.score,
+                                source: 'report_form',
+                                tier: match.tier,
+                              },
+                            });
+                          }}>
+                          {t('pages.report.ai.openListing')}
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 </article>
               ))}

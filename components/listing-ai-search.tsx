@@ -9,6 +9,7 @@ import type { AnimalBreed } from '#shared/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
 import { resolveMatchMinScore } from '@/lib/report-matching/score-profiles';
 import { clearAiState, loadAiState, persistAiState } from '@/lib/report-matching/ai-state-persistence';
@@ -257,6 +258,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
   const [fileInputKey, setFileInputKey] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [loadingProgressIndex, setLoadingProgressIndex] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [nearExact, setNearExact] = useState(false);
@@ -320,6 +322,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
   useEffect(() => {
     if (!selectedFile) {
       setPreviewUrl(null);
+      setLoadingProgressIndex(0);
       return;
     }
 
@@ -329,6 +332,19 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
       URL.revokeObjectURL(nextPreview);
     };
   }, [selectedFile]);
+
+  useEffect(() => {
+    if (!isProcessing) {
+      setLoadingProgressIndex(0);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setLoadingProgressIndex((prev) => (prev < 2 ? prev + 1 : prev));
+    }, 2500);
+
+    return () => clearInterval(interval);
+  }, [isProcessing]);
 
   useEffect(() => {
     if (!analysisLocation) {
@@ -793,9 +809,23 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
               <img
                 src={previewUrl}
                 alt={t('pages.report.ai.previewAlt')}
-                className="h-auto w-full transition-opacity duration-300"
+                className={cn('w-full max-h-64 object-contain transition-opacity duration-300', isProcessing && 'blur-[2px]')}
               />
-              {isProcessing && <div className="absolute inset-0 animate-pulse bg-cyan-500/10" />}
+              {isProcessing && (
+                <div className="pointer-events-none absolute inset-0">
+                  <div className="absolute inset-0 animate-pulse bg-cyan-500/10" />
+                  <div className="absolute inset-0 bg-[linear-gradient(transparent_0%,rgba(6,182,212,0.2)_50%,transparent_100%)] bg-[length:100%_200%] animate-[scan_2s_ease-in-out_infinite]" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="rounded-md bg-background/80 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm">
+                      {loadingProgressIndex === 0
+                        ? t('pages.report.ai.analyzing')
+                        : loadingProgressIndex === 1
+                          ? t('pages.report.ai.detecting')
+                          : t('pages.report.ai.identifying')}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : null}
         </div>
@@ -878,78 +908,82 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
               {topMatches.map((match) => (
                 <article
                   key={match.id}
-                  className="overflow-hidden rounded-md border border-border bg-background/50 backdrop-blur-sm">
+                  className="flex overflow-hidden rounded-md border border-border bg-background/50 backdrop-blur-sm">
                   {match.photoUrl ? (
-                    <img
-                      src={match.photoUrl}
-                      alt={match.name ?? t('pages.animal.photoAltFallback')}
-                      className="h-24 w-full object-cover"
-                    />
+                    <div className="w-24 shrink-0 bg-muted">
+                      <img
+                        src={match.photoUrl}
+                        alt={match.name ?? t('pages.animal.photoAltFallback')}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
                   ) : null}
-                  <div className="space-y-1.5 p-2.5">
-                    <p className="text-sm font-semibold">{match.name ?? t('common.notProvided')}</p>
+                  <div className="flex flex-1 flex-col p-2.5 min-w-0">
+                    <p className="truncate text-sm font-semibold">{match.name ?? t('common.notProvided')}</p>
                     <p className="text-xs text-muted-foreground">
                       {t('pages.report.ai.matchMeta', {
                         confidence: match.confidence,
                         score: match.score,
                       })}
                     </p>
-                    <p className="text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
-                    <p className="text-xs text-muted-foreground">{buildReasonSummary(match, t)}</p>
-                    <div className="flex flex-wrap gap-1">
+                    <p className="truncate text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground leading-snug line-clamp-2">{buildReasonSummary(match, t)}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
                       {match.reasonSignals.photoNearDuplicate ? (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
+                        <span className="truncate rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
                           {t('pages.report.ai.reasons.photoNearDuplicate')}
                         </span>
                       ) : null}
                       {match.reasonSignals.sameType ? (
-                        <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-[11px] text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300">
+                        <span className="truncate rounded-full bg-cyan-100 px-1.5 py-0.5 text-[10px] text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300">
                           {t('pages.report.ai.reasons.sameType')}
                         </span>
                       ) : null}
                       {match.reasonSignals.sameBreed ? (
-                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">
+                        <span className="truncate rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">
                           {t('pages.report.ai.reasons.sameBreed')}
                         </span>
                       ) : null}
                       {match.reasonSignals.sameDistrict ? (
-                        <span className="rounded-full bg-cyan-50 px-2 py-0.5 text-[11px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
+                        <span className="truncate rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
                           {t('pages.report.ai.reasons.sameDistrict')}
                         </span>
                       ) : null}
                       {!match.reasonSignals.sameDistrict && match.reasonSignals.sameRegion ? (
-                        <span className="rounded-full bg-cyan-50 px-2 py-0.5 text-[11px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
+                        <span className="truncate rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
                           {t('pages.report.ai.reasons.sameRegion')}
                         </span>
                       ) : null}
                       {match.reasonSignals.recent ? (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-800 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="truncate rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-800 dark:bg-slate-800 dark:text-slate-300">
                           {t('pages.report.ai.reasons.recent')}
                         </span>
                       ) : null}
                     </div>
-                    <Button
-                      asChild
-                      size="sm"
-                      variant="outline"
-                      className="mt-1 w-full border-cyan-200 hover:bg-cyan-50 hover:text-cyan-900 dark:border-cyan-800 dark:hover:bg-cyan-900/50 dark:hover:text-cyan-100">
-                      <Link
-                        href={`/${locale}/animal/${match.id}`}
-                        onClick={() => {
-                          void postMatchEvent({
-                            eventName: 'match_opened',
-                            matchedAnimalId: match.id,
-                            metadata: {
-                              source: 'listing_quick_search',
-                              score: match.score,
-                              tier: match.tier,
-                            },
-                            nearExact: match.isNearExact,
-                          });
-                        }}>
-                        {t('pages.report.ai.openListing')}
-                      </Link>
-                    </Button>
+                    <div className="mt-2 text-right">
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="outline"
+                        className="h-7 border-cyan-200 px-2.5 text-xs hover:bg-cyan-50 hover:text-cyan-900 dark:border-cyan-800 dark:hover:bg-cyan-900/50 dark:hover:text-cyan-100">
+                        <Link
+                          href={`/${locale}/animal/${match.id}`}
+                          onClick={() => {
+                            void postMatchEvent({
+                              eventName: 'match_opened',
+                              matchedAnimalId: match.id,
+                              metadata: {
+                                source: 'listing_quick_search',
+                                score: match.score,
+                                tier: match.tier,
+                              },
+                              nearExact: match.isNearExact,
+                            });
+                          }}>
+                          {t('pages.report.ai.openListing')}
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 </article>
               ))}

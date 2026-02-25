@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { GripVertical, Loader2, Trash2, X } from 'lucide-react';
+import { GripVertical, Loader2, Sparkles, Trash2, X } from 'lucide-react';
 
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -27,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { AnimalCard } from '@/components/animal-card';
 import type { AnimalListItem } from '@/components/animal-card';
 import { ReportAiAssistant } from '@/components/report-ai-assistant';
+import { useReportStore } from '@/lib/stores/report-store';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { extractAnimalColorKeys, formatAnimalColorLabel, getAnimalColorSuggestions } from '@/lib/animal-colors';
 import { toDateInputValue } from '@/lib/date';
@@ -253,16 +254,39 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [draftId, setDraftId] = useState<string | null>(null);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [paymentRetryAnimalId, setPaymentRetryAnimalId] = useState<number | null>(null);
-
-  const [eventType, setEventType] = useState<EventType>(initialType);
   const [listingTier, setListingTier] = useState<ListingTier>('free');
-  const [animalType, setAnimalType] = useState<AnimalType>(initialValues?.animal_type ?? 'dog');
-  const [breedId, setBreedId] = useState<number | null>(initialValues?.breed_id ?? null);
-  const [name, setName] = useState<string>(initialValues?.name ?? '');
-  const [gender, setGender] = useState<Gender>((initialValues?.gender as Gender | null) ?? 'unknown');
-  const [color, setColor] = useState<string>(initialValues?.color ?? '');
-  const [age, setAge] = useState<string>(initialValues?.age != null ? String(initialValues.age) : '');
-  const [size, setSize] = useState<Size>((initialValues?.size as Size | null) ?? 'medium');
+
+  // Zustand form state
+  const {
+    eventType,
+    animalType,
+    breedId,
+    name,
+    gender,
+    color,
+    age,
+    size,
+    eventDate,
+    regionId,
+    districtId,
+    city,
+    street,
+    zip,
+    fullName,
+    email,
+    phone,
+    additionalComment,
+    updateForm,
+    resetForm: resetZustandForm,
+    aiSuggestedFields,
+    clearAiSuggestion,
+    aiAnalysisTimestamp,
+    aiMatches,
+    aiNearExact,
+    aiUserContinued,
+    sessionId,
+  } = useReportStore();
+
   const [rewardOffered, setRewardOffered] = useState<boolean>(initialValues?.reward != null);
   const [rewardAmount, setRewardAmount] = useState<string>(
     initialValues?.reward != null && Number(initialValues.reward) > 0 ? String(initialValues.reward) : '',
@@ -271,25 +295,19 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [listingStatus, setListingStatus] = useState<'lost' | 'saved'>(() =>
     initialValues?.status === 'saved' ? 'saved' : 'lost',
   );
-  const [eventDate, setEventDate] = useState<string>(() => toDateInputValue(initialValues?.event_date ?? null));
-  const [regionId, setRegionId] = useState<number | null>(initialValues?.region_id ?? null);
-  const [districtId, setDistrictId] = useState<number | null>(initialValues?.district_id ?? null);
-  const [city, setCity] = useState<string>(initialValues?.city ?? '');
-  const [street, setStreet] = useState<string>(initialValues?.street ?? '');
-  const [zip, setZip] = useState<string>(initialValues?.zip ?? '');
-  const [fullName, setFullName] = useState<string>(initialValues?.full_name ?? '');
-  const [email, setEmail] = useState<string>(initialValues?.email ?? '');
-  const [phone, setPhone] = useState<string>(initialValues?.phone ?? '');
-  const [additionalComment, setAdditionalComment] = useState<string>(initialValues?.additional_comment ?? '');
-  const [aiAnalysisState, setAiAnalysisState] = useState<{
-    hasMatches: boolean;
-    hasNearExactMatch: boolean;
-    hasStrongMatch: boolean;
-    hasStrongOrNearMatch: boolean;
-    matchIds: number[];
-    sessionId: string;
-    userContinued: boolean;
-  } | null>(null);
+  
+  const aiAnalysisState = useMemo(() => {
+    if (!aiAnalysisTimestamp || aiMatches.length === 0) return null;
+    return {
+      hasMatches: aiMatches.length > 0,
+      hasNearExactMatch: aiNearExact,
+      hasStrongMatch: aiMatches.some((match) => match.tier === 'strong'),
+      hasStrongOrNearMatch: aiMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact'),
+      matchIds: aiMatches.map((match) => match.id),
+      sessionId,
+      userContinued: aiUserContinued,
+    };
+  }, [aiAnalysisTimestamp, aiMatches, aiNearExact, aiUserContinued, sessionId]);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const photoUploadsRef = useRef<Record<string, Promise<string | null>>>({});
@@ -325,22 +343,45 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const previousAnimalTypeRef = useRef<AnimalType | null>(null);
 
   useEffect(() => {
+    // Sync initialValues to Zustand if they exist during initialization.
     if (hasMountedRef.current) {
       return;
     }
+    
+    // We only want to apply these on initial load or edit if explicitly set.
+    if (initialValues && Object.keys(initialValues).length > 0) {
+      updateForm({
+        eventType: initialValues.event_type ?? initialEventType ?? 'lost',
+        animalType: initialValues.animal_type ?? 'dog',
+        breedId: initialValues.breed_id ?? null,
+        name: initialValues.name ?? '',
+        gender: (initialValues.gender as Gender | null) ?? 'unknown',
+        color: initialValues.color ?? '',
+        age: initialValues.age != null ? String(initialValues.age) : '',
+        size: (initialValues.size as Size | null) ?? 'medium',
+        eventDate: toDateInputValue(initialValues.event_date ?? null),
+        regionId: initialValues.region_id ?? null,
+        districtId: initialValues.district_id ?? null,
+        city: initialValues.city ?? '',
+        street: initialValues.street ?? '',
+        zip: initialValues.zip ?? '',
+        fullName: initialValues.full_name ?? '',
+        email: initialValues.email ?? '',
+        phone: initialValues.phone ?? '',
+        additionalComment: initialValues.additional_comment ?? '',
+      });
+    } else if (initialEventType) {
+      updateForm({ eventType: initialEventType });
+    }
+
     hasMountedRef.current = true;
     skipRegionResetRef.current = true;
     skipTypeResetRef.current = true;
-  }, []);
+  }, [initialValues, initialEventType, updateForm]);
 
   useEffect(() => {
-    if (initialValues?.event_type) {
-      return;
-    }
-    if (initialEventType) {
-      setEventType(initialEventType);
-    }
-  }, [initialEventType, initialValues?.event_type]);
+    // Removed old effect that resynced initialEventType
+  }, []);
 
   useEffect(() => {
     skipInitialRewardPersistRef.current = true;
@@ -378,8 +419,36 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   }, [eventType, listingTier]);
 
   useEffect(() => {
-    setAiAnalysisState(null);
+    // Analysis state is now driven directly by selectors from Zustand, so we don't reset it manually on eventType change.
+    // However, if we change the eventType we might want to clear the AI matches so they don't incorrectly apply to the new type context.
+    const { updateAiState, aiMatches } = useReportStore.getState();
+    if (aiMatches.length > 0) {
+        updateAiState({ aiMatches: [], aiNearExact: false, aiNoReliableMatches: false, aiUserContinued: false, aiLastMatchContext: null });
+    }
   }, [eventType]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isCreate) {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    let changed = false;
+
+    if (eventType === 'lost' && params.has('type')) {
+      params.delete('type');
+      changed = true;
+    } else if (eventType === 'found' && params.get('type') !== 'found') {
+      params.set('type', 'found');
+      changed = true;
+    }
+
+    if (changed) {
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
+  }, [eventType, isCreate]);
 
   useEffect(() => {
     if (!isCreate) {
@@ -409,31 +478,33 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         const persistedRewardDraft = readRewardDraftFromSearchParams() ?? readRewardDraftState(rewardDraftStorageKey);
 
         setDraftId(paramDraftId);
-        setEventType(draft.eventType);
+        updateForm({
+          eventType: draft.eventType,
+          animalType: draft.animalType,
+          breedId: draft.breedId,
+          name: draft.name,
+          gender: draft.gender,
+          color: draft.color,
+          age: draft.age,
+          size: draft.size,
+          eventDate: draft.eventDate,
+          regionId: draft.regionId,
+          districtId: draft.districtId,
+          city: draft.city,
+          street: draft.street,
+          zip: draft.zip,
+          fullName: draft.fullName,
+          email: draft.email,
+          phone: draft.phone,
+          additionalComment: draft.additionalComment ?? '',
+        });
         setListingTier(
           (draft as { listingTier?: ListingTier }).listingTier === PAID_LISTING_PLAN_CODE
             ? PAID_LISTING_PLAN_CODE
             : 'free',
         );
-        setAnimalType(draft.animalType);
-        setBreedId(draft.breedId);
-        setName(draft.name);
-        setGender(draft.gender);
-        setColor(draft.color);
-        setAge(draft.age);
-        setSize(draft.size);
         setRewardOffered(persistedRewardDraft?.rewardOffered ?? draft.rewardOffered ?? false);
         setRewardAmount(persistedRewardDraft?.rewardAmount ?? draft.rewardAmount ?? '');
-        setEventDate(draft.eventDate);
-        setRegionId(draft.regionId);
-        setDistrictId(draft.districtId);
-        setCity(draft.city);
-        setStreet(draft.street);
-        setZip(draft.zip);
-        setFullName(draft.fullName);
-        setEmail(draft.email);
-        setPhone(draft.phone);
-        setAdditionalComment(draft.additionalComment ?? '');
 
         const restoredPhotos: PhotoItem[] = draft.photos
           .map((p) => {
@@ -567,7 +638,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     // Only reset the district when it no longer belongs to the selected region.
     // This avoids wiping the selection in edit mode due to incidental re-renders.
     if (!regionId) {
-      setDistrictId(null);
+      updateForm({ districtId: null });
       return;
     }
     if (!districtId) {
@@ -580,8 +651,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     if (selectedDistrict?.region_id === regionId) {
       return;
     }
-    setDistrictId(null);
-  }, [districtId, districts, regionId]);
+    updateForm({ districtId: null });
+  }, [districtId, districts, regionId, updateForm]);
 
   useEffect(() => {
     if (skipTypeResetRef.current) {
@@ -595,8 +666,8 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       return;
     }
     previousAnimalTypeRef.current = animalType;
-    setBreedId(null);
-  }, [animalType]);
+    updateForm({ breedId: null });
+  }, [animalType, updateForm]);
 
   const resetForm = () => {
     setSubmissionState('idle');
@@ -607,26 +678,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     setConfirmationEmailState('idle');
     setWatchdogOptIn(true);
     setListingTier('free');
-    setBreedId(null);
-    setName('');
-    setGender('unknown');
-    setColor('');
-    setAge('');
-    setSize('medium');
-    setRewardOffered(false);
-    setRewardAmount('');
-    setListingStatus('lost');
-    setEventDate('');
-    setRegionId(null);
-    setDistrictId(null);
-    setCity('');
-    setStreet('');
-    setZip('');
-    setFullName('');
-    setEmail('');
-    setPhone('');
-    setAdditionalComment('');
-    setAiAnalysisState(null);
+    resetZustandForm();
     setPhotoLimitMessage(null);
     photoUploadsRef.current = {};
     photosToDeleteRef.current = new Set();
@@ -646,7 +698,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       setDraftId(null);
     }
 
-    removeRewardDraftState(rewardDraftStorageKey);
     removeRewardDraftFromUrl();
   };
 
@@ -1688,36 +1739,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     return eventType === 'lost' ? t('pages.report.titleLost') : t('pages.report.titleFound');
   })();
 
-  const applyAiPrefill = useCallback(
-    (prefill: {
-      animalType: AnimalType | null;
-      breedId: number | null;
-      color: string;
-      gender: Gender;
-      size: Size | null;
-    }) => {
-      if (prefill.animalType) {
-        skipTypeResetRef.current = true;
-        setAnimalType(prefill.animalType);
-      }
-
-      setBreedId(prefill.breedId ?? null);
-
-      if (prefill.color.trim().length > 0) {
-        setColor(prefill.color);
-      }
-
-      if (prefill.gender) {
-        setGender(prefill.gender);
-      }
-
-      if (prefill.size) {
-        setSize(prefill.size);
-      }
-    },
-    [],
-  );
-
   useEffect(() => {
     if (!isCreate || createStep !== 'review') {
       return;
@@ -1744,7 +1765,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       if (trimmedAmount.length > 0) {
         const parsed = Number(trimmedAmount);
         if (Number.isFinite(parsed) && parsed > 0) {
-          return `${t('animal.reward.yes')} (${new Intl.NumberFormat(locale).format(parsed)} CZK)`;
+          return `${new Intl.NumberFormat(locale).format(parsed)} CZK`;
         }
       }
       return t('animal.reward.check');
@@ -2229,8 +2250,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               eventType={eventType}
               regionId={regionId}
               districtId={districtId}
-              onApplyPrefill={applyAiPrefill}
-              onAnalysisStateChange={setAiAnalysisState}
             />
           </aside>
         ) : null}
@@ -2247,13 +2266,13 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   <Button
                     type="button"
                     variant={eventType === 'lost' ? 'default' : 'outline'}
-                    onClick={() => setEventType('lost')}>
+                    onClick={() => updateForm({ eventType: 'lost' })}>
                     {t('pages.report.intent.lost')}
                   </Button>
                   <Button
                     type="button"
                     variant={eventType === 'found' ? 'default' : 'outline'}
-                    onClick={() => setEventType('found')}>
+                    onClick={() => updateForm({ eventType: 'found' })}>
                     {t('pages.report.intent.found')}
                   </Button>
                 </div>
@@ -2269,7 +2288,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   <select
                     id="eventType"
                     value={eventType}
-                    onChange={(e) => setEventType(e.target.value as EventType)}
+                    onChange={(e) => updateForm({ eventType: e.target.value as EventType })}
                     disabled={isEdit}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                     <option value="lost">{t('animal.events.lost')}</option>
@@ -2287,7 +2306,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   type="date"
                   required
                   value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
+                  onChange={(e) => updateForm({ eventDate: e.target.value })}
                 />
               </div>
             </div>
@@ -2323,12 +2342,18 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                 <CardTitle>{t('form.report.animalInfo')}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="animalType">{t('form.report.animalType')}</Label>
+                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('animalType') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                  <Label htmlFor="animalType" className="flex items-center gap-1.5">
+                    {t('form.report.animalType')}
+                    {aiSuggestedFields.includes('animalType') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
+                  </Label>
                   <select
                     id="animalType"
                     value={animalType}
-                    onChange={(e) => setAnimalType(e.target.value as AnimalType)}
+                    onChange={(e) => {
+                      updateForm({ animalType: e.target.value as AnimalType });
+                      clearAiSuggestion('animalType');
+                    }}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                     {ANIMAL_TYPES.map((type) => (
                       <option key={type.value} value={type.value}>
@@ -2338,8 +2363,11 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   </select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="breed">{t('form.report.breed')}</Label>
+                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('breedId') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                  <Label htmlFor="breed" className="flex items-center gap-1.5">
+                    {t('form.report.breed')}
+                    {aiSuggestedFields.includes('breedId') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
+                  </Label>
                   <SearchableSelect
                     id="breed"
                     aria-label={t('form.report.breed')}
@@ -2348,7 +2376,10 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                     placeholder={t('form.report.selectBreed')}
                     searchPlaceholder={t('filters.searchPlaceholder')}
                     emptyText={t('filters.emptyOptions')}
-                    onChange={(v) => setBreedId(v ? Number(v) : null)}
+                    onChange={(v) => {
+                      updateForm({ breedId: v ? Number(v) : null });
+                      clearAiSuggestion('breedId');
+                    }}
                     triggerClassName="h-10 rounded-md"
                   />
                 </div>
@@ -2361,17 +2392,23 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                     id="name"
                     required={eventType === 'lost'}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => updateForm({ name: e.target.value })}
                     placeholder={t('form.report.namePlaceholder')}
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="gender">{t('form.report.gender')}</Label>
+                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('gender') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                  <Label htmlFor="gender" className="flex items-center gap-1.5">
+                    {t('form.report.gender')}
+                    {aiSuggestedFields.includes('gender') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
+                  </Label>
                   <select
                     id="gender"
                     value={gender}
-                    onChange={(e) => setGender(e.target.value as Gender)}
+                    onChange={(e) => {
+                      updateForm({ gender: e.target.value as Gender });
+                      clearAiSuggestion('gender');
+                    }}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                     {GENDERS.map((g) => (
                       <option key={g.value} value={g.value}>
@@ -2381,14 +2418,20 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   </select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="color">{t('form.report.color')}</Label>
+                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('color') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                  <Label htmlFor="color" className="flex items-center gap-1.5">
+                    {t('form.report.color')}
+                    {aiSuggestedFields.includes('color') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
+                  </Label>
                   <Input
                     id="color"
                     required
                     list={COLOR_DATALIST_ID}
                     value={color}
-                    onChange={(e) => setColor(e.target.value)}
+                    onChange={(e) => {
+                      updateForm({ color: e.target.value });
+                      clearAiSuggestion('color');
+                    }}
                     placeholder={t('form.report.colorPlaceholder')}
                   />
                   <p className="text-xs text-muted-foreground">{t('form.report.colorHint')}</p>
@@ -2408,17 +2451,23 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                     inputMode="numeric"
                     required={eventType === 'lost'}
                     value={age}
-                    onChange={(e) => setAge(e.target.value)}
+                    onChange={(e) => updateForm({ age: e.target.value })}
                     placeholder={t('form.report.agePlaceholder')}
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="size">{t('form.report.size')}</Label>
+                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('size') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                  <Label htmlFor="size" className="flex items-center gap-1.5">
+                    {t('form.report.size')}
+                    {aiSuggestedFields.includes('size') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
+                  </Label>
                   <select
                     id="size"
                     value={size}
-                    onChange={(e) => setSize(e.target.value as Size)}
+                    onChange={(e) => {
+                      updateForm({ size: e.target.value as Size });
+                      clearAiSuggestion('size');
+                    }}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                     {SIZES.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -2510,7 +2559,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   <Textarea
                     id="additionalComment"
                     value={additionalComment}
-                    onChange={(e) => setAdditionalComment(e.target.value)}
+                    onChange={(e) => updateForm({ additionalComment: e.target.value })}
                     maxLength={600}
                     rows={4}
                     placeholder={t('form.report.additionalCommentPlaceholder')}
@@ -2533,7 +2582,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                     id="region"
                     required
                     value={regionId ?? ''}
-                    onChange={(e) => setRegionId(e.target.value ? Number(e.target.value) : null)}
+                    onChange={(e) => updateForm({ regionId: e.target.value ? Number(e.target.value) : null })}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                     <option value="">{t('form.report.selectRegion')}</option>
                     {regions.map((r) => (
@@ -2549,7 +2598,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                     id="district"
                     required
                     value={districtId ?? ''}
-                    onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : null)}
+                    onChange={(e) => updateForm({ districtId: e.target.value ? Number(e.target.value) : null })}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                     disabled={!regionId}>
                     <option value="">{t('form.report.selectDistrict')}</option>
@@ -2562,7 +2611,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="city">{t('form.report.city')}</Label>
-                  <Input id="city" required value={city} onChange={(e) => setCity(e.target.value)} />
+                  <Input id="city" required value={city} onChange={(e) => updateForm({ city: e.target.value })} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="street">{t('form.report.street')}</Label>
@@ -2570,12 +2619,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                     id="street"
                     required={eventType === 'lost'}
                     value={street}
-                    onChange={(e) => setStreet(e.target.value)}
+                    onChange={(e) => updateForm({ street: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
                   <Label htmlFor="zip">{t('form.report.zip')}</Label>
-                  <Input id="zip" required value={zip} onChange={(e) => setZip(e.target.value)} />
+                  <Input id="zip" required value={zip} onChange={(e) => updateForm({ zip: e.target.value })} />
                 </div>
               </CardContent>
             </Card>
@@ -2589,15 +2638,15 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               <CardContent className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="fullName">{t('form.fields.full_name')}</Label>
-                  <Input id="fullName" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                  <Input id="fullName" required value={fullName} onChange={(e) => updateForm({ fullName: e.target.value })} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">{t('form.report.email')}</Label>
-                  <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Input id="email" type="email" required value={email} onChange={(e) => updateForm({ email: e.target.value })} />
                 </div>
                 <div className="space-y-2 md:col-span-2">
                   <Label htmlFor="phone">{t('form.report.phone')}</Label>
-                  <Input id="phone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <Input id="phone" required value={phone} onChange={(e) => updateForm({ phone: e.target.value })} />
                 </div>
               </CardContent>
             </Card>
