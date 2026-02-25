@@ -2,12 +2,17 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import {
+  REPORT_EMBEDDING_DIMENSIONS,
   buildCandidateEmbedding,
   buildProbeEmbedding,
   cosineSimilarity,
-  REPORT_EMBEDDING_DIMENSIONS,
 } from '@/lib/report-matching/embedding';
-import { MATCH_THRESHOLDS, resolveMatchTier, scoreMatch } from '@/lib/report-matching/score';
+import {
+  PHOTO_FINGERPRINT_ALGORITHM,
+  isValidPhotoFingerprint,
+  photoFingerprintSimilarity,
+} from '@/lib/report-matching/photo-fingerprint';
+import { MATCH_THRESHOLDS, resolveMatchTier } from '@/lib/report-matching/score';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type {
@@ -28,6 +33,7 @@ const requestSchema = z.object({
   eventType: z.enum(['lost', 'found']),
   animalType: z.enum(['dog', 'cat', 'bird', 'other']).optional(),
   breedId: z.number().int().positive().optional(),
+  breedConfidence: z.number().min(0).max(1).optional(),
   districtId: z.number().int().positive().optional(),
   regionId: z.number().int().positive().optional(),
   gender: z.enum(['male', 'female', 'unknown']).optional(),
@@ -37,6 +43,13 @@ const requestSchema = z.object({
   minScore: z.number().min(0).max(100).optional(),
   includeSameEventType: z.boolean().default(false),
   queryEmbedding: z.array(z.number().finite()).length(REPORT_EMBEDDING_DIMENSIONS).optional(),
+  photoFingerprint: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-fA-F]{16}$/)
+    .optional(),
+  typeConfidence: z.number().min(0).max(1).optional(),
+  analysisVersion: z.enum(['v1', 'v2']).default('v2'),
 });
 
 type AnimalRow = {
@@ -63,6 +76,12 @@ type ImageFeatureRow = {
   embedding: number[] | null;
 };
 
+type PhotoFingerprintRow = {
+  animal_id: number;
+  algorithm: string;
+  fingerprint: string;
+};
+
 type AnnMatchRow = {
   animal_id: number | string;
 };
@@ -81,8 +100,19 @@ type RankedMatch = {
     sameDistrict: boolean;
     sameRegion: boolean;
     sameBreed: boolean;
+    sameType: boolean;
+    breedConfidenceMatch: boolean;
     visualStrong: boolean;
+    photoNearDuplicate: boolean;
     recent: boolean;
+  };
+  scoreContributions: {
+    photo: number;
+    breed: number;
+    type: number;
+    location: number;
+    recency: number;
+    capApplied: 'none' | 'breed_mismatch' | 'type_mismatch';
   };
   summary: {
     animalType: MatchableAnimalType | null;
@@ -98,83 +128,6 @@ type RankedMatch = {
     status: string | null;
   };
 };
-
-interface LocationTuning {
-  districtPriorityRelaxed: boolean;
-  sameDistrictCandidates: number;
-  sameRegionCandidates: number;
-}
-
-function getLocationPriority(match: RankedMatch, probe: MatchProbe, tuning: LocationTuning): number {
-  if (probe.districtId) {
-    if (match.summary.districtId === probe.districtId) {
-      return 0;
-    }
-
-    if (probe.regionId && match.summary.regionId === probe.regionId) {
-      return tuning.districtPriorityRelaxed ? 0 : 1;
-    }
-
-    return 2;
-  }
-
-  if (probe.regionId && match.summary.regionId === probe.regionId) {
-    return 0;
-  }
-
-  return 1;
-}
-
-function sortMatches(items: RankedMatch[], probe: MatchProbe, tuning: LocationTuning): RankedMatch[] {
-  const sorted: RankedMatch[] = [];
-
-  for (const item of items) {
-    let insertionIndex = sorted.length;
-    const itemPriority = getLocationPriority(item, probe, tuning);
-
-    for (let i = 0; i < sorted.length; i += 1) {
-      const current = sorted[i];
-      const currentPriority = getLocationPriority(current, probe, tuning);
-
-      if (itemPriority < currentPriority) {
-        insertionIndex = i;
-        break;
-      }
-
-      if (itemPriority === currentPriority && current.confidence < item.confidence) {
-        insertionIndex = i;
-        break;
-      }
-    }
-
-    sorted.splice(insertionIndex, 0, item);
-  }
-
-  return sorted;
-}
-
-function buildLocationTuning(probe: MatchProbe, candidates: MatchCandidate[]): LocationTuning {
-  const sameDistrictCandidates =
-    probe.districtId == null
-      ? 0
-      : candidates.filter((candidate) => candidate.districtId != null && candidate.districtId === probe.districtId)
-          .length;
-
-  const sameRegionCandidates =
-    probe.regionId == null
-      ? 0
-      : candidates.filter((candidate) => candidate.regionId != null && candidate.regionId === probe.regionId).length;
-
-  const districtPriorityRelaxed = Boolean(
-    probe.districtId && probe.regionId && sameDistrictCandidates < 3 && sameRegionCandidates >= 5,
-  );
-
-  return {
-    districtPriorityRelaxed,
-    sameDistrictCandidates,
-    sameRegionCandidates,
-  };
-}
 
 function isMissingColorCodesColumnError(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
@@ -203,6 +156,18 @@ function isMissingTableError(error: unknown, tableName: string): boolean {
   const message = typeof maybe.message === 'string' ? maybe.message : '';
 
   return code === '42P01' || code === 'PGRST205' || message.includes(tableName);
+}
+
+function isMissingFunctionError(error: unknown, functionName: string): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const maybe = error as { code?: unknown; message?: unknown };
+  const code = typeof maybe.code === 'string' ? maybe.code : '';
+  const message = typeof maybe.message === 'string' ? maybe.message : '';
+
+  return code === '42883' || code === 'PGRST202' || message.includes(functionName);
 }
 
 function extractColorCodesFromColor(color: string | null | undefined): string[] {
@@ -262,20 +227,11 @@ function toVectorLiteral(embedding: number[]): string {
   return `[${normalized.join(',')}]`;
 }
 
-function isMissingFunctionError(error: unknown, functionName: string): boolean {
-  if (!error || typeof error !== 'object') {
-    return false;
-  }
-
-  const maybe = error as { code?: unknown; message?: unknown };
-  const code = typeof maybe.code === 'string' ? maybe.code : '';
-  const message = typeof maybe.message === 'string' ? maybe.message : '';
-
-  return code === '42883' || code === 'PGRST202' || message.includes(functionName);
-}
-
-async function loadAnnCandidateIds(queryEmbedding: number[], count: number): Promise<number[] | null> {
-  const admin = createSupabaseAdminClient();
+async function loadAnnCandidateIds(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  queryEmbedding: number[],
+  count: number,
+): Promise<number[] | null> {
   if (!admin) {
     return null;
   }
@@ -313,18 +269,16 @@ async function loadAnnCandidateIds(queryEmbedding: number[], count: number): Pro
   return [...new Set(ids)];
 }
 
-async function loadOrBuildStoredEmbeddings(candidates: MatchCandidate[]): Promise<Map<number, number[]>> {
+async function loadOrBuildStoredEmbeddings(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  candidates: MatchCandidate[],
+): Promise<Map<number, number[]>> {
   const fallback = new Map<number, number[]>();
   for (const candidate of candidates) {
     fallback.set(candidate.id, buildCandidateEmbedding(candidate));
   }
 
-  if (candidates.length === 0) {
-    return fallback;
-  }
-
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
+  if (candidates.length === 0 || !admin) {
     return fallback;
   }
 
@@ -399,6 +353,134 @@ async function loadOrBuildStoredEmbeddings(candidates: MatchCandidate[]): Promis
   return embeddingByAnimalId;
 }
 
+async function loadStoredFingerprints(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  candidateIds: number[],
+): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+
+  if (!admin || candidateIds.length === 0) {
+    return out;
+  }
+
+  const { data, error } = await admin
+    .from('animal_photo_fingerprint')
+    .select('animal_id,algorithm,fingerprint')
+    .eq('algorithm', PHOTO_FINGERPRINT_ALGORITHM)
+    .in('animal_id', candidateIds);
+
+  if (error) {
+    if (!isMissingTableError(error, 'animal_photo_fingerprint')) {
+      console.error(error);
+    }
+
+    return out;
+  }
+
+  for (const row of (data ?? []) as PhotoFingerprintRow[]) {
+    if (!isValidPhotoFingerprint(row.fingerprint)) {
+      continue;
+    }
+
+    out.set(row.animal_id, row.fingerprint.toLowerCase());
+  }
+
+  return out;
+}
+
+function recencyScore01(referenceDate: string | null): number {
+  if (!referenceDate) {
+    return 0;
+  }
+
+  const parsed = Date.parse(referenceDate);
+  if (Number.isNaN(parsed)) {
+    return 0;
+  }
+
+  const days = Math.max(0, (Date.now() - parsed) / (24 * 60 * 60 * 1000));
+  if (days <= 3) {
+    return 1;
+  }
+  if (days <= 7) {
+    return 0.85;
+  }
+  if (days <= 14) {
+    return 0.65;
+  }
+  if (days <= 30) {
+    return 0.35;
+  }
+  if (days <= 60) {
+    return 0.15;
+  }
+  return 0;
+}
+
+function typeScore01(probe: MatchProbe, candidate: MatchCandidate): number {
+  if (!probe.animalType || !candidate.animalType) {
+    return 0.45;
+  }
+
+  return probe.animalType === candidate.animalType ? 1 : 0;
+}
+
+function breedScore01(probe: MatchProbe, candidate: MatchCandidate): number {
+  if (!probe.breedId || !candidate.breedId) {
+    return 0.35;
+  }
+
+  return probe.breedId === candidate.breedId ? 1 : 0;
+}
+
+function locationScore01(probe: MatchProbe, candidate: MatchCandidate): number {
+  if (probe.districtId && candidate.districtId && probe.districtId === candidate.districtId) {
+    return 1;
+  }
+
+  if (probe.regionId && candidate.regionId && probe.regionId === candidate.regionId) {
+    return 0.7;
+  }
+
+  if (probe.regionId || probe.districtId) {
+    return 0;
+  }
+
+  return 0.3;
+}
+
+function locationPriority(probe: MatchProbe, candidate: MatchCandidate): number {
+  if (probe.districtId && candidate.districtId === probe.districtId) {
+    return 0;
+  }
+
+  if (probe.regionId && candidate.regionId === probe.regionId) {
+    return 1;
+  }
+
+  return 2;
+}
+
+function normalizePhotoScore(photoScore: number | null, visualScore: number | null): number {
+  if (photoScore != null) {
+    return Math.max(0, Math.min(100, photoScore));
+  }
+
+  if (visualScore != null) {
+    return Math.max(0, Math.min(100, visualScore));
+  }
+
+  return 0;
+}
+
+function toEffectiveConfidence(value: number | undefined, fallback: number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.max(0, Math.min(1, value));
+  }
+
+  return fallback;
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -423,6 +505,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Supabase not configured' }, { status: 500 });
     }
 
+    const admin = createSupabaseAdminClient();
+
     const probe: MatchProbe = {
       animalType: input.animalType,
       breedId: input.breedId,
@@ -440,153 +524,249 @@ export async function POST(request: Request) {
       ? probeEmbedding.map((value, index) => (value + (incomingQueryEmbedding[index] ?? 0)) / 2)
       : null;
 
-    const annCandidateIds = queryEmbedding ? await loadAnnCandidateIds(queryEmbedding, ANN_CANDIDATE_LIMIT) : null;
+    const queryFingerprint = input.photoFingerprint?.toLowerCase() ?? null;
+
+    const annCandidateIds = queryEmbedding
+      ? await loadAnnCandidateIds(admin, queryEmbedding, ANN_CANDIDATE_LIMIT)
+      : null;
     const prefilteredCandidateIds = annCandidateIds && annCandidateIds.length > 0 ? annCandidateIds : null;
 
+    const minimumScore = Math.round(input.minScore ?? MATCH_THRESHOLDS.possible);
     const selectBase =
       'id,event_type,status,animal_type,breed_id,gender,size,color,region_id,district_id,event_date,last_seen,city,name,photo_url';
 
-    let data: AnimalRow[] | null = null;
-    let queryError: unknown = null;
+    const loadCandidateRows = async (candidateIds: number[] | null): Promise<AnimalRow[]> => {
+      let data: AnimalRow[] | null = null;
+      let queryError: unknown = null;
 
-    let queryWithColor = supabase
-      .from('animal')
-      .select(`${selectBase},color_codes`)
-      .in('event_type', eventsToInclude)
-      .neq('status', 'saved')
-      .order('last_seen', { ascending: false, nullsFirst: false });
-
-    if (prefilteredCandidateIds) {
-      queryWithColor = queryWithColor.in('id', prefilteredCandidateIds);
-    }
-
-    ({ data, error: queryError } = await queryWithColor.limit(
-      prefilteredCandidateIds
-        ? Math.min(FALLBACK_CANDIDATE_LIMIT, prefilteredCandidateIds.length)
-        : FALLBACK_CANDIDATE_LIMIT,
-    ));
-
-    if (queryError && isMissingColorCodesColumnError(queryError)) {
-      let queryWithoutColor = supabase
+      let queryWithColor = supabase
         .from('animal')
-        .select(selectBase)
+        .select(`${selectBase},color_codes`)
         .in('event_type', eventsToInclude)
         .neq('status', 'saved')
         .order('last_seen', { ascending: false, nullsFirst: false });
 
-      if (prefilteredCandidateIds) {
-        queryWithoutColor = queryWithoutColor.in('id', prefilteredCandidateIds);
+      if (candidateIds && candidateIds.length > 0) {
+        queryWithColor = queryWithColor.in('id', candidateIds);
       }
 
-      ({ data, error: queryError } = await queryWithoutColor.limit(
-        prefilteredCandidateIds
-          ? Math.min(FALLBACK_CANDIDATE_LIMIT, prefilteredCandidateIds.length)
-          : FALLBACK_CANDIDATE_LIMIT,
-      ));
-    }
+      const candidateLimit =
+        candidateIds && candidateIds.length > 0
+          ? Math.min(FALLBACK_CANDIDATE_LIMIT, candidateIds.length)
+          : FALLBACK_CANDIDATE_LIMIT;
 
-    if (queryError) {
-      throw queryError;
-    }
+      ({ data, error: queryError } = await queryWithColor.limit(candidateLimit));
 
-    const candidateRows = (data ?? []).map((row) => ({ candidate: toCandidate(row), row }));
-    const locationTuning = buildLocationTuning(
-      probe,
-      candidateRows.map((entry) => entry.candidate),
-    );
+      if (queryError && isMissingColorCodesColumnError(queryError)) {
+        let queryWithoutColor = supabase
+          .from('animal')
+          .select(selectBase)
+          .in('event_type', eventsToInclude)
+          .neq('status', 'saved')
+          .order('last_seen', { ascending: false, nullsFirst: false });
 
-    const storedEmbeddings = queryEmbedding
-      ? await loadOrBuildStoredEmbeddings(candidateRows.map((entry) => entry.candidate))
-      : new Map<number, number[]>();
+        if (candidateIds && candidateIds.length > 0) {
+          queryWithoutColor = queryWithoutColor.in('id', candidateIds);
+        }
 
-    const ranked = sortMatches(
-      candidateRows.map(({ candidate, row }) => {
-        const scored = scoreMatch(probe, candidate);
+        ({ data, error: queryError } = await queryWithoutColor.limit(candidateLimit));
+      }
 
-        const metadataScore = scored.score;
-        const candidateEmbedding = queryEmbedding
-          ? (storedEmbeddings.get(candidate.id) ?? buildCandidateEmbedding(candidate))
-          : null;
-        const visualSimilarity =
-          queryEmbedding && candidateEmbedding
-            ? Number((Math.max(0, cosineSimilarity(queryEmbedding, candidateEmbedding)) * 100).toFixed(2))
+      if (queryError) {
+        throw queryError;
+      }
+
+      return data ?? [];
+    };
+
+    const effectiveTypeConfidence = toEffectiveConfidence(input.typeConfidence, probe.animalType ? 0.75 : 0);
+    const effectiveBreedConfidence = toEffectiveConfidence(input.breedConfidence, probe.breedId ? 0.75 : 0);
+
+    const evaluateCandidates = async (rows: AnimalRow[]) => {
+      const candidateRows = rows.map((row) => ({ candidate: toCandidate(row), row }));
+      const candidates = candidateRows.map((entry) => entry.candidate);
+      const candidateIds = candidates.map((candidate) => candidate.id);
+
+      const [storedEmbeddings, storedFingerprints] = await Promise.all([
+        queryEmbedding ? loadOrBuildStoredEmbeddings(admin, candidates) : Promise.resolve(new Map<number, number[]>()),
+        queryFingerprint ? loadStoredFingerprints(admin, candidateIds) : Promise.resolve(new Map<number, string>()),
+      ]);
+
+      const candidateById = new Map(candidates.map((candidate) => [candidate.id, candidate] as const));
+
+      const ranked: RankedMatch[] = candidateRows
+        .map(({ candidate, row }) => {
+          const metadataScore = 0;
+
+          const candidateEmbedding = queryEmbedding
+            ? (storedEmbeddings.get(candidate.id) ?? buildCandidateEmbedding(candidate))
             : null;
 
-        const blendedScore =
-          visualSimilarity == null ? metadataScore : Math.round(metadataScore * 0.78 + visualSimilarity * 0.22);
+          const embeddingVisualSimilarity =
+            queryEmbedding && candidateEmbedding
+              ? Number((Math.max(0, cosineSimilarity(queryEmbedding, candidateEmbedding)) * 100).toFixed(2))
+              : null;
 
-        const sameDistrict = Boolean(probe.districtId && candidate.districtId === probe.districtId);
-        const sameRegion = Boolean(probe.regionId && candidate.regionId === probe.regionId);
-        const sameBreed = Boolean(probe.breedId && candidate.breedId === probe.breedId);
-        const visualStrong = (visualSimilarity ?? 0) >= 80;
-        const recent = Boolean(
-          candidate.lastSeen && Date.now() - new Date(candidate.lastSeen).getTime() <= 14 * 24 * 60 * 60 * 1000,
-        );
+          const candidateFingerprint = storedFingerprints.get(candidate.id);
+          const fingerprintSimilarity =
+            queryFingerprint && candidateFingerprint
+              ? photoFingerprintSimilarity(queryFingerprint, candidateFingerprint)
+              : null;
 
-        const districtBoost = sameDistrict ? 3 : 0;
-        const regionBoost = !sameDistrict && sameRegion ? 1 : 0;
-        const regionFallbackBoost =
-          locationTuning.districtPriorityRelaxed && sameRegion && !sameDistrict && probe.districtId != null ? 2 : 0;
+          const photoSimilarity = normalizePhotoScore(fingerprintSimilarity, embeddingVisualSimilarity);
+          const typeSimilarity = Math.round(typeScore01(probe, candidate) * 100);
+          const breedSimilarity = Math.round(breedScore01(probe, candidate) * 100);
+          const locationSimilarity = Math.round(locationScore01(probe, candidate) * 100);
+          const recencySimilarity = Math.round(recencyScore01(candidate.lastSeen ?? candidate.eventDate) * 100);
 
-        const adjustedScore = Math.min(100, blendedScore + districtBoost + regionBoost + regionFallbackBoost);
+          const weightedScoreRaw =
+            photoSimilarity * 0.5 +
+            breedSimilarity * 0.25 +
+            typeSimilarity * 0.15 +
+            locationSimilarity * 0.07 +
+            recencySimilarity * 0.03;
 
-        return {
-          confidence: adjustedScore,
-          id: row.id,
-          isNearExact: blendedScore >= MATCH_THRESHOLDS.nearExact,
-          metadataScore,
-          name: row.name,
-          photoUrl: row.photo_url,
-          score: blendedScore,
-          tier: resolveMatchTier(blendedScore),
-          visualSimilarity,
-          reasonSignals: {
-            sameDistrict,
-            sameRegion,
-            sameBreed,
-            visualStrong,
-            recent,
-          },
-          summary: {
-            animalType: row.animal_type,
-            breedId: row.breed_id,
-            city: row.city,
-            color: row.color,
-            districtId: row.district_id,
-            eventType: row.event_type,
-            gender: row.gender,
-            lastSeen: row.last_seen,
-            regionId: row.region_id,
-            size: row.size,
-            status: row.status,
-          },
-        };
-      }),
-      probe,
-      locationTuning,
-    );
+          let finalScore = Math.round(weightedScoreRaw);
+          let capApplied: 'none' | 'breed_mismatch' | 'type_mismatch' = 'none';
 
-    const minimumScore = Math.round(input.minScore ?? MATCH_THRESHOLDS.possible);
-    const hasNearExactMatch = ranked.some((item) => item.isNearExact);
-    const precisionFilteredMatches = ranked.filter((item) => item.score >= minimumScore);
-    const paginatedMatches = (precisionFilteredMatches.length > 0 ? precisionFilteredMatches : ranked).slice(
-      0,
-      input.limit,
-    );
+          const strongTypeMismatch =
+            probe.animalType &&
+            candidate.animalType &&
+            probe.animalType !== candidate.animalType &&
+            effectiveTypeConfidence >= 0.7;
+
+          if (strongTypeMismatch) {
+            finalScore = Math.min(finalScore, 35);
+            capApplied = 'type_mismatch';
+          }
+
+          const highConfidenceBreedMismatch =
+            probe.breedId &&
+            candidate.breedId &&
+            probe.breedId !== candidate.breedId &&
+            effectiveBreedConfidence >= 0.7;
+
+          if (highConfidenceBreedMismatch && capApplied !== 'type_mismatch') {
+            finalScore = Math.min(finalScore, 45);
+            capApplied = 'breed_mismatch';
+          }
+
+          finalScore = Math.max(0, Math.min(100, finalScore));
+
+          const sameDistrict = Boolean(probe.districtId && candidate.districtId === probe.districtId);
+          const sameRegion = Boolean(probe.regionId && candidate.regionId === probe.regionId);
+          const sameBreed = Boolean(probe.breedId && candidate.breedId === probe.breedId);
+          const sameType = Boolean(probe.animalType && candidate.animalType === probe.animalType);
+          const visualStrong = photoSimilarity >= 80;
+          const photoNearDuplicate = photoSimilarity >= 92;
+          const recent = recencySimilarity >= 65;
+
+          return {
+            confidence: finalScore,
+            id: row.id,
+            isNearExact: finalScore >= MATCH_THRESHOLDS.nearExact,
+            metadataScore,
+            name: row.name,
+            photoUrl: row.photo_url,
+            score: finalScore,
+            tier: resolveMatchTier(finalScore),
+            visualSimilarity: Number(photoSimilarity.toFixed(2)),
+            reasonSignals: {
+              sameDistrict,
+              sameRegion,
+              sameBreed,
+              sameType,
+              breedConfidenceMatch: sameBreed && effectiveBreedConfidence >= 0.7,
+              visualStrong,
+              photoNearDuplicate,
+              recent,
+            },
+            scoreContributions: {
+              photo: Number((photoSimilarity * 0.5).toFixed(2)),
+              breed: Number((breedSimilarity * 0.25).toFixed(2)),
+              type: Number((typeSimilarity * 0.15).toFixed(2)),
+              location: Number((locationSimilarity * 0.07).toFixed(2)),
+              recency: Number((recencySimilarity * 0.03).toFixed(2)),
+              capApplied,
+            },
+            summary: {
+              animalType: row.animal_type,
+              breedId: row.breed_id,
+              city: row.city,
+              color: row.color,
+              districtId: row.district_id,
+              eventType: row.event_type,
+              gender: row.gender,
+              lastSeen: row.last_seen,
+              regionId: row.region_id,
+              size: row.size,
+              status: row.status,
+            },
+          } satisfies RankedMatch;
+        })
+        // oxlint-disable-next-line unicorn/no-array-sort
+        .sort((left, right) => {
+          if (left.score !== right.score) {
+            return right.score - left.score;
+          }
+
+          const leftCandidate = candidateById.get(left.id);
+          const rightCandidate = candidateById.get(right.id);
+
+          if (leftCandidate && rightCandidate) {
+            const leftPriority = locationPriority(probe, leftCandidate);
+            const rightPriority = locationPriority(probe, rightCandidate);
+            if (leftPriority !== rightPriority) {
+              return leftPriority - rightPriority;
+            }
+          }
+
+          return (right.visualSimilarity ?? 0) - (left.visualSimilarity ?? 0);
+        });
+
+      const reliableMatches = ranked.filter((item) => item.score >= minimumScore);
+
+      return {
+        fingerprintCoverage: queryFingerprint
+          ? Number((storedFingerprints.size / Math.max(1, candidates.length)).toFixed(4))
+          : 0,
+        matches: reliableMatches.slice(0, input.limit),
+        noReliableMatches: reliableMatches.length === 0,
+        rankedCount: ranked.length,
+        suppressedCount:
+          reliableMatches.length === 0 ? ranked.length : Math.max(0, ranked.length - reliableMatches.length),
+      };
+    };
+
+    const initialRows = await loadCandidateRows(prefilteredCandidateIds);
+    let evaluation = await evaluateCandidates(initialRows);
+    let candidateSource: 'ann_prefilter' | 'recency_scan' | 'ann_prefilter_with_recency_fallback' =
+      prefilteredCandidateIds ? 'ann_prefilter' : 'recency_scan';
+    let prefilterFallbackUsed = false;
+
+    if (prefilteredCandidateIds && evaluation.noReliableMatches) {
+      const fallbackRows = await loadCandidateRows(null);
+      evaluation = await evaluateCandidates(fallbackRows);
+      candidateSource = 'ann_prefilter_with_recency_fallback';
+      prefilterFallbackUsed = true;
+    }
 
     return NextResponse.json({
-      hasNearExactMatch,
-      matches: paginatedMatches,
+      hasNearExactMatch: evaluation.matches.some((item) => item.isNearExact),
+      matches: evaluation.matches,
       strategy: {
+        analysisVersion: input.analysisVersion,
         annCandidateCount: prefilteredCandidateIds?.length ?? 0,
-        candidateSource: prefilteredCandidateIds ? 'ann_prefilter' : 'recency_scan',
+        candidateSource,
         considersSameEventType: input.includeSameEventType,
-        districtPriorityRelaxed: locationTuning.districtPriorityRelaxed,
         oppositeEventType,
-        precisionMode: 'high',
         minScore: minimumScore,
-        sameDistrictCandidates: locationTuning.sameDistrictCandidates,
-        sameRegionCandidates: locationTuning.sameRegionCandidates,
+        noReliableMatches: evaluation.noReliableMatches,
+        photoFingerprintProvided: Boolean(queryFingerprint),
+        prefilterFallbackUsed,
+        fingerprintCoverage: evaluation.fingerprintCoverage,
+        suppressedCount: evaluation.suppressedCount,
+        evaluatedCandidateCount: evaluation.rankedCount,
       },
     });
   } catch (error) {

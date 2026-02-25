@@ -261,6 +261,7 @@
         "previewAlt": "Selected photo preview",
         "processing": "Analyzing photo...",
         "analyzeCta": "Analyze photo and suggest matches",
+        "resetCta": "Start over",
         "prefillApplied": "AI suggestions applied to the form ({confidence}% confidence). You can edit everything.",
         "nearExactWarning": "We found a near-exact existing listing. You can continue submitting, but check the suggested listings first to avoid duplicates.",
         "locationTip": "Tip: choose district/region for more relevant local matches.",
@@ -274,11 +275,24 @@
         "continueConfirmed": "Confirmed — continue with new report",
         "decisionRequired": "Please review a likely match or confirm that you want to continue with a new report.",
         "openListing": "Open listing detail",
+        "findings": {
+          "title": "Detected findings",
+          "type": "Type",
+          "breed": "Likely breeds",
+          "colors": "Colors",
+          "size": "Size",
+          "gender": "Gender"
+        },
+        "noReliableMatches": "No reliable matches found yet. Try another photo or refine location to improve results.",
+        "staleResultsWarning": "These AI results were restored from a previous location. Re-run analysis for the current district/region.",
         "reasons": {
           "sameDistrict": "Same district",
           "sameRegion": "Same region",
           "sameBreed": "Same breed",
+          "sameType": "Same animal type",
+          "breedConfidenceMatch": "Breed confidence match",
           "strongVisual": "Strong visual match",
+          "photoNearDuplicate": "Near-duplicate photo",
           "recent": "Recently reported"
         },
         "whyThisMatchPrefix": "Why this match",

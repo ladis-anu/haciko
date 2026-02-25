@@ -261,6 +261,7 @@
         "previewAlt": "Náhled vybrané fotografie",
         "processing": "Analyzuji fotku...",
         "analyzeCta": "Analyzovat fotku a navrhnout shody",
+        "resetCta": "Začít znovu",
         "prefillApplied": "AI návrhy byly použity do formuláře ({confidence}% jistota). Vše můžete upravit.",
         "nearExactWarning": "Našli jsme téměř přesnou existující položku. Odeslání můžete dokončit, ale nejdřív zkontrolujte navržené záznamy, ať nevznikají duplicity.",
         "locationTip": "Tip: pro přesnější lokální shody vyberte okres/kraj.",
@@ -274,11 +275,24 @@
         "continueConfirmed": "Potvrzeno — pokračovat s novým hlášením",
         "decisionRequired": "Nejprve zkontrolujte pravděpodobnou shodu nebo potvrďte, že chcete pokračovat s novým hlášením.",
         "openListing": "Otevřít detail hlášení",
+        "findings": {
+          "title": "Rozpoznané informace",
+          "type": "Druh",
+          "breed": "Pravděpodobná plemena",
+          "colors": "Barvy",
+          "size": "Velikost",
+          "gender": "Pohlaví"
+        },
+        "noReliableMatches": "Zatím jsme nenašli spolehlivé shody. Zkuste jinou fotku nebo upřesněte lokaci.",
+        "staleResultsWarning": "Tyto AI výsledky byly obnovené z předchozí lokace. Pro aktuální okres/kraj spusťte analýzu znovu.",
         "reasons": {
           "sameDistrict": "Stejný okres",
           "sameRegion": "Stejný kraj",
           "sameBreed": "Stejné plemeno",
+          "sameType": "Stejný druh",
+          "breedConfidenceMatch": "Shoda plemene s vysokou jistotou",
           "strongVisual": "Silná vizuální shoda",
+          "photoNearDuplicate": "Téměř totožná fotka",
           "recent": "Nedávno nahlášeno"
         },
         "whyThisMatchPrefix": "Proč tato shoda",

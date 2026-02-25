@@ -36,6 +36,11 @@ A lost & found pet platform built with Next.js, allowing users to report and sea
    GEMINI_API_KEY=your_gemini_api_key
    GEMINI_IMAGE_MODEL=gemini-3-flash-preview
    # Stable fallback: GEMINI_IMAGE_MODEL=gemini-2.5-flash
+
+   # AI matching v2 (hybrid inference + fingerprinting)
+   AI_MATCHING_V2_ENABLED=true
+   HF_API_KEY=your_huggingface_api_key
+   HF_BREED_CLASSIFIER_MODEL=your-org/dogs-cats-breed-classifier-v1
    ```
 
 2. Install dependencies:
@@ -86,6 +91,19 @@ curl -X POST "$APP_URL/api/report/embeddings/backfill" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"afterId":0,"limit":200}'
+```
+
+Repeat with returned `nextAfterId` until `processed` returns `0`.
+
+### Backfill photo fingerprints (recommended after deploy)
+
+This computes perceptual photo hashes for listing images used by AI Matching V2.
+
+```bash
+curl -X POST "$APP_URL/api/report/photo-fingerprints/backfill" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"afterId":0,"limit":100}'
 ```
 
 Repeat with returned `nextAfterId` until `processed` returns `0`.

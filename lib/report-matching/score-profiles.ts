@@ -135,6 +135,14 @@ function scoreProfileMatch(profile: MatchScoreProfile, context: MatchScoreProfil
 
 let cachedProfiles: MatchScoreProfile[] | null = null;
 
+function defaultMinScoreForSource(source: MatchScoreProfileSource): number {
+  if (source === 'listing_quick_search') {
+    return 40;
+  }
+
+  return MATCH_THRESHOLDS.possible;
+}
+
 function loadProfiles(): MatchScoreProfile[] {
   if (cachedProfiles) {
     return cachedProfiles;
@@ -178,7 +186,7 @@ export function resolveMatchMinScore(context: MatchScoreProfileContext): MatchSc
   if (!bestProfile) {
     return {
       matchedProfileId: null,
-      minScore: MATCH_THRESHOLDS.possible,
+      minScore: defaultMinScoreForSource(context.source),
     };
   }
 

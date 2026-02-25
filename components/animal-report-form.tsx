@@ -284,6 +284,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [aiAnalysisState, setAiAnalysisState] = useState<{
     hasMatches: boolean;
     hasNearExactMatch: boolean;
+    hasStrongMatch: boolean;
     hasStrongOrNearMatch: boolean;
     matchIds: number[];
     sessionId: string;
@@ -743,12 +744,18 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
       return null;
     }
 
-    if (
+    const requiresNearExactDecision = Boolean(
+      isCreate && aiAnalysisState?.hasNearExactMatch && !aiAnalysisState.userContinued,
+    );
+    const requiresStrongDecisionForFound = Boolean(
       isCreate &&
+      eventType === 'found' &&
       MATCH_DECISION_MODE === 'hard' &&
-      aiAnalysisState?.hasStrongOrNearMatch &&
-      !aiAnalysisState.userContinued
-    ) {
+      aiAnalysisState?.hasStrongMatch &&
+      !aiAnalysisState.userContinued,
+    );
+
+    if (requiresNearExactDecision || requiresStrongDecisionForFound) {
       setSubmissionState('error');
       setSubmissionMessage(t('pages.report.ai.decisionRequired'));
       return null;
@@ -2207,424 +2214,436 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <h1 className="text-3xl font-bold text-primary">{title}</h1>
 
-      {isCreate ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('pages.report.intent.title')}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">{t('pages.report.intent.description')}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant={eventType === 'lost' ? 'default' : 'outline'}
-                onClick={() => setEventType('lost')}>
-                {t('pages.report.intent.lost')}
-              </Button>
-              <Button
-                type="button"
-                variant={eventType === 'found' ? 'default' : 'outline'}
-                onClick={() => setEventType('found')}>
-                {t('pages.report.intent.found')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {isCreate ? (
-        <ReportAiAssistant
-          breeds={breeds}
-          eventType={eventType}
-          regionId={regionId}
-          districtId={districtId}
-          onApplyPrefill={applyAiPrefill}
-          onAnalysisStateChange={setAiAnalysisState}
-        />
-      ) : null}
-
-      <form className="space-y-6" onSubmit={isEdit ? onEditSubmit : onCreateEditSubmit}>
-        <div className={cn('grid gap-4', isEdit ? 'md:grid-cols-2' : 'md:grid-cols-1')}>
-          {isEdit ? (
-            <div className="space-y-2">
-              <Label htmlFor="eventType">{t('form.report.eventType')}</Label>
-              <select
-                id="eventType"
-                value={eventType}
-                onChange={(e) => setEventType(e.target.value as EventType)}
-                disabled={isEdit}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="lost">{t('animal.events.lost')}</option>
-                <option value="found">{t('animal.events.found')}</option>
-              </select>
-            </div>
-          ) : null}
-
-          <div className="space-y-2">
-            <Label htmlFor="eventDate">
-              {eventType === 'lost' ? t('form.report.dateOfLoss') : t('form.report.dateOfFinding')}
-            </Label>
-            <Input
-              id="eventDate"
-              type="date"
-              required
-              value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
+      <div
+        className={cn(
+          'space-y-6',
+          isCreate && 'lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6 lg:space-y-0',
+        )}>
+        {isCreate ? (
+          <aside className="space-y-3 lg:sticky lg:top-6 lg:order-2">
+            <ReportAiAssistant
+              breeds={breeds}
+              eventType={eventType}
+              regionId={regionId}
+              districtId={districtId}
+              onApplyPrefill={applyAiPrefill}
+              onAnalysisStateChange={setAiAnalysisState}
             />
-          </div>
-        </div>
-
-        {isEdit ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('form.report.listingStatus.label')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-start gap-3">
-                <input
-                  id="listingSaved"
-                  type="checkbox"
-                  checked={listingStatus === 'saved'}
-                  disabled={submissionState === 'submitting'}
-                  onChange={(e) => setListingStatus(e.target.checked ? 'saved' : 'lost')}
-                  className="mt-1 h-4 w-4 rounded border border-input"
-                />
-                <div className="space-y-1">
-                  <Label htmlFor="listingSaved" className="font-medium">
-                    {t('form.report.listingStatus.savedCheckbox')}
-                  </Label>
-                  <p className="text-sm text-muted-foreground">{t('form.report.listingStatus.savedHelp')}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          </aside>
         ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('form.report.animalInfo')}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="animalType">{t('form.report.animalType')}</Label>
-              <select
-                id="animalType"
-                value={animalType}
-                onChange={(e) => setAnimalType(e.target.value as AnimalType)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                {ANIMAL_TYPES.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {t(type.labelKey)}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className={cn('space-y-6', isCreate && 'lg:order-1')}>
+          {isCreate ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('pages.report.intent.title')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">{t('pages.report.intent.description')}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button
+                    type="button"
+                    variant={eventType === 'lost' ? 'default' : 'outline'}
+                    onClick={() => setEventType('lost')}>
+                    {t('pages.report.intent.lost')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={eventType === 'found' ? 'default' : 'outline'}
+                    onClick={() => setEventType('found')}>
+                    {t('pages.report.intent.found')}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
 
-            <div className="space-y-2">
-              <Label htmlFor="breed">{t('form.report.breed')}</Label>
-              <SearchableSelect
-                id="breed"
-                aria-label={t('form.report.breed')}
-                items={visibleBreeds.map((b) => ({ label: b.name, value: b.id.toString() }))}
-                value={breedId ? breedId.toString() : undefined}
-                placeholder={t('form.report.selectBreed')}
-                searchPlaceholder={t('filters.searchPlaceholder')}
-                emptyText={t('filters.emptyOptions')}
-                onChange={(v) => setBreedId(v ? Number(v) : null)}
-                triggerClassName="h-10 rounded-md"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="name">
-                {eventType === 'lost' ? t('form.fields.name') : t('form.report.nameOptional')}
-              </Label>
-              <Input
-                id="name"
-                required={eventType === 'lost'}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('form.report.namePlaceholder')}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="gender">{t('form.report.gender')}</Label>
-              <select
-                id="gender"
-                value={gender}
-                onChange={(e) => setGender(e.target.value as Gender)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                {GENDERS.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {t(g.labelKey)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="color">{t('form.report.color')}</Label>
-              <Input
-                id="color"
-                required
-                list={COLOR_DATALIST_ID}
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                placeholder={t('form.report.colorPlaceholder')}
-              />
-              <p className="text-xs text-muted-foreground">{t('form.report.colorHint')}</p>
-              <datalist id={COLOR_DATALIST_ID}>
-                {colorSuggestions.map((suggestion) => (
-                  <option key={suggestion} value={suggestion} />
-                ))}
-              </datalist>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="age">{eventType === 'lost' ? t('form.fields.age') : t('form.report.ageOptional')}</Label>
-              <Input
-                id="age"
-                inputMode="numeric"
-                required={eventType === 'lost'}
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder={t('form.report.agePlaceholder')}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="size">{t('form.report.size')}</Label>
-              <select
-                id="size"
-                value={size}
-                onChange={(e) => setSize(e.target.value as Size)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                {SIZES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {t(s.labelKey)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {eventType === 'lost' ? (
-              <>
+          <form className="space-y-6" onSubmit={isEdit ? onEditSubmit : onCreateEditSubmit}>
+            <div className={cn('grid gap-4', isEdit ? 'md:grid-cols-2' : 'md:grid-cols-1')}>
+              {isEdit ? (
                 <div className="space-y-2">
-                  <Label htmlFor="rewardOffered">{t('form.report.rewardOffered')}</Label>
+                  <Label htmlFor="eventType">{t('form.report.eventType')}</Label>
                   <select
-                    id="rewardOffered"
-                    value={rewardOffered ? 'yes' : 'no'}
-                    onChange={(e) => {
-                      const nextHasReward = e.target.value === 'yes';
-                      setRewardOffered(nextHasReward);
-                      persistRewardDraft(nextHasReward, rewardAmount);
-                    }}
+                    id="eventType"
+                    value={eventType}
+                    onChange={(e) => setEventType(e.target.value as EventType)}
+                    disabled={isEdit}
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                    <option value="no">{t('animal.reward.no')}</option>
-                    <option value="yes">{t('animal.reward.yes')}</option>
+                    <option value="lost">{t('animal.events.lost')}</option>
+                    <option value="found">{t('animal.events.found')}</option>
                   </select>
                 </div>
-                {rewardOffered ? (
-                  <div className="space-y-2">
-                    <Label htmlFor="rewardAmount">{t('form.report.rewardAmount')}</Label>
-                    <Input
-                      id="rewardAmount"
-                      type="number"
-                      min="0"
-                      step="1"
-                      inputMode="numeric"
-                      value={rewardAmount}
-                      onChange={(e) => {
-                        const nextRewardAmount = e.target.value;
-                        setRewardAmount(nextRewardAmount);
-                        persistRewardDraft(rewardOffered, nextRewardAmount);
-                      }}
-                    />
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-
-            <div className="space-y-2 md:col-span-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="photo">{t('form.report.photos')}</Label>
-                {photoItems.length ? (
-                  <Button type="button" variant="outline" size="sm" onClick={removeAllPhotos}>
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    {t('pages.report.removeAllPhotos')}
-                  </Button>
-                ) : null}
-              </div>
-              <p className="text-xs text-muted-foreground">{t('form.report.coverHint')}</p>
-              {photoLimitMessage ? <p className="text-sm text-rose-600">{photoLimitMessage}</p> : null}
-
-              {photoItems.length ? (
-                <DndContext
-                  id={photoDndContextId}
-                  sensors={photoSensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={onPhotoDragEnd}>
-                  <SortableContext items={photoItems.map((p) => p.id)} strategy={rectSortingStrategy}>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {photoItems.map((item, idx) => (
-                        <SortablePhotoTile key={item.id} item={item} idx={idx} />
-                      ))}
-                    </div>
-                  </SortableContext>
-                </DndContext>
               ) : null}
 
-              <Input
-                id="photo"
-                type="file"
-                accept="image/*"
-                multiple
-                required={isCreate && photoItems.length === 0}
-                ref={photoInputRef}
-                onChange={(e) => onPhotosSelected(e.target.files)}
-              />
+              <div className="space-y-2">
+                <Label htmlFor="eventDate">
+                  {eventType === 'lost' ? t('form.report.dateOfLoss') : t('form.report.dateOfFinding')}
+                </Label>
+                <Input
+                  id="eventDate"
+                  type="date"
+                  required
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                />
+              </div>
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="additionalComment">{t('form.report.additionalComment')}</Label>
-              <Textarea
-                id="additionalComment"
-                value={additionalComment}
-                onChange={(e) => setAdditionalComment(e.target.value)}
-                maxLength={600}
-                rows={4}
-                placeholder={t('form.report.additionalCommentPlaceholder')}
-              />
-              <p className="text-xs text-muted-foreground">{t('form.report.additionalCommentHint')}</p>
-            </div>
-          </CardContent>
-        </Card>
+            {isEdit ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('form.report.listingStatus.label')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-start gap-3">
+                    <input
+                      id="listingSaved"
+                      type="checkbox"
+                      checked={listingStatus === 'saved'}
+                      disabled={submissionState === 'submitting'}
+                      onChange={(e) => setListingStatus(e.target.checked ? 'saved' : 'lost')}
+                      className="mt-1 h-4 w-4 rounded border border-input"
+                    />
+                    <div className="space-y-1">
+                      <Label htmlFor="listingSaved" className="font-medium">
+                        {t('form.report.listingStatus.savedCheckbox')}
+                      </Label>
+                      <p className="text-sm text-muted-foreground">{t('form.report.listingStatus.savedHelp')}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {eventType === 'lost' ? t('form.report.placeOfLoss') : t('form.report.placeOfFinding')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="region">{t('form.report.region')}</Label>
-              <select
-                id="region"
-                required
-                value={regionId ?? ''}
-                onChange={(e) => setRegionId(e.target.value ? Number(e.target.value) : null)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="">{t('form.report.selectRegion')}</option>
-                {regions.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="district">{t('form.report.district')}</Label>
-              <select
-                id="district"
-                required
-                value={districtId ?? ''}
-                onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : null)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                disabled={!regionId}>
-                <option value="">{t('form.report.selectDistrict')}</option>
-                {visibleDistricts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="city">{t('form.report.city')}</Label>
-              <Input id="city" required value={city} onChange={(e) => setCity(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="street">{t('form.report.street')}</Label>
-              <Input
-                id="street"
-                required={eventType === 'lost'}
-                value={street}
-                onChange={(e) => setStreet(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="zip">{t('form.report.zip')}</Label>
-              <Input id="zip" required value={zip} onChange={(e) => setZip(e.target.value)} />
-            </div>
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('form.report.animalInfo')}</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="animalType">{t('form.report.animalType')}</Label>
+                  <select
+                    id="animalType"
+                    value={animalType}
+                    onChange={(e) => setAnimalType(e.target.value as AnimalType)}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    {ANIMAL_TYPES.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {t(type.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {eventType === 'lost' ? t('form.report.contactInfoOwner') : t('form.report.contactInfoFinder')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">{t('form.fields.full_name')}</Label>
-              <Input id="fullName" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">{t('form.report.email')}</Label>
-              <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="phone">{t('form.report.phone')}</Label>
-              <Input id="phone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </div>
-          </CardContent>
-        </Card>
+                <div className="space-y-2">
+                  <Label htmlFor="breed">{t('form.report.breed')}</Label>
+                  <SearchableSelect
+                    id="breed"
+                    aria-label={t('form.report.breed')}
+                    items={visibleBreeds.map((b) => ({ label: b.name, value: b.id.toString() }))}
+                    value={breedId ? breedId.toString() : undefined}
+                    placeholder={t('form.report.selectBreed')}
+                    searchPlaceholder={t('filters.searchPlaceholder')}
+                    emptyText={t('filters.emptyOptions')}
+                    onChange={(v) => setBreedId(v ? Number(v) : null)}
+                    triggerClassName="h-10 rounded-md"
+                  />
+                </div>
 
-        <div data-testid="cta-area" className="space-y-3">
-          <Button className="w-full" type="submit" disabled={submissionState === 'submitting'}>
-            {isEdit ? t('form.report.save') : t('pages.report.reviewCta')}
-          </Button>
+                <div className="space-y-2">
+                  <Label htmlFor="name">
+                    {eventType === 'lost' ? t('form.fields.name') : t('form.report.nameOptional')}
+                  </Label>
+                  <Input
+                    id="name"
+                    required={eventType === 'lost'}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t('form.report.namePlaceholder')}
+                  />
+                </div>
 
-          {submissionMessage ? (
-            <div
-              ref={statusRef}
-              tabIndex={-1}
-              aria-live="polite"
-              data-testid="form-status"
-              className={[
-                'rounded-md border px-4 py-3 text-sm outline-none',
-                submissionState === 'success'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : submissionState === 'error'
-                    ? 'border-rose-200 bg-rose-50 text-rose-900'
-                    : 'border-amber-200 bg-amber-50 text-amber-900',
-              ].join(' ')}>
-              <p>{submissionMessage}</p>
-              {submissionState === 'success' ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button asChild>
-                    <Link href={`/${locale}/dashboard`}>{t('pages.report.goToDashboard')}</Link>
-                  </Button>
-                  {isEdit && animalId ? (
-                    <Button asChild variant="outline">
-                      <Link href={`/${locale}/animal/${animalId}`}>{t('animal.viewDetails')}</Link>
-                    </Button>
-                  ) : (
-                    <Button type="button" variant="outline" onClick={resetForm}>
-                      {t('pages.report.submitAnother')}
-                    </Button>
-                  )}
+                <div className="space-y-2">
+                  <Label htmlFor="gender">{t('form.report.gender')}</Label>
+                  <select
+                    id="gender"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value as Gender)}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    {GENDERS.map((g) => (
+                      <option key={g.value} value={g.value}>
+                        {t(g.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="color">{t('form.report.color')}</Label>
+                  <Input
+                    id="color"
+                    required
+                    list={COLOR_DATALIST_ID}
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    placeholder={t('form.report.colorPlaceholder')}
+                  />
+                  <p className="text-xs text-muted-foreground">{t('form.report.colorHint')}</p>
+                  <datalist id={COLOR_DATALIST_ID}>
+                    {colorSuggestions.map((suggestion) => (
+                      <option key={suggestion} value={suggestion} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="age">
+                    {eventType === 'lost' ? t('form.fields.age') : t('form.report.ageOptional')}
+                  </Label>
+                  <Input
+                    id="age"
+                    inputMode="numeric"
+                    required={eventType === 'lost'}
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    placeholder={t('form.report.agePlaceholder')}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="size">{t('form.report.size')}</Label>
+                  <select
+                    id="size"
+                    value={size}
+                    onChange={(e) => setSize(e.target.value as Size)}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    {SIZES.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {t(s.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {eventType === 'lost' ? (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="rewardOffered">{t('form.report.rewardOffered')}</Label>
+                      <select
+                        id="rewardOffered"
+                        value={rewardOffered ? 'yes' : 'no'}
+                        onChange={(e) => {
+                          const nextHasReward = e.target.value === 'yes';
+                          setRewardOffered(nextHasReward);
+                          persistRewardDraft(nextHasReward, rewardAmount);
+                        }}
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                        <option value="no">{t('animal.reward.no')}</option>
+                        <option value="yes">{t('animal.reward.yes')}</option>
+                      </select>
+                    </div>
+                    {rewardOffered ? (
+                      <div className="space-y-2">
+                        <Label htmlFor="rewardAmount">{t('form.report.rewardAmount')}</Label>
+                        <Input
+                          id="rewardAmount"
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="numeric"
+                          value={rewardAmount}
+                          onChange={(e) => {
+                            const nextRewardAmount = e.target.value;
+                            setRewardAmount(nextRewardAmount);
+                            persistRewardDraft(rewardOffered, nextRewardAmount);
+                          }}
+                        />
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+
+                <div className="space-y-2 md:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label htmlFor="photo">{t('form.report.photos')}</Label>
+                    {photoItems.length ? (
+                      <Button type="button" variant="outline" size="sm" onClick={removeAllPhotos}>
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        {t('pages.report.removeAllPhotos')}
+                      </Button>
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t('form.report.coverHint')}</p>
+                  {photoLimitMessage ? <p className="text-sm text-rose-600">{photoLimitMessage}</p> : null}
+
+                  {photoItems.length ? (
+                    <DndContext
+                      id={photoDndContextId}
+                      sensors={photoSensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={onPhotoDragEnd}>
+                      <SortableContext items={photoItems.map((p) => p.id)} strategy={rectSortingStrategy}>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {photoItems.map((item, idx) => (
+                            <SortablePhotoTile key={item.id} item={item} idx={idx} />
+                          ))}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  ) : null}
+
+                  <Input
+                    id="photo"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    required={isCreate && photoItems.length === 0}
+                    ref={photoInputRef}
+                    onChange={(e) => onPhotosSelected(e.target.files)}
+                  />
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="additionalComment">{t('form.report.additionalComment')}</Label>
+                  <Textarea
+                    id="additionalComment"
+                    value={additionalComment}
+                    onChange={(e) => setAdditionalComment(e.target.value)}
+                    maxLength={600}
+                    rows={4}
+                    placeholder={t('form.report.additionalCommentPlaceholder')}
+                  />
+                  <p className="text-xs text-muted-foreground">{t('form.report.additionalCommentHint')}</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  {eventType === 'lost' ? t('form.report.placeOfLoss') : t('form.report.placeOfFinding')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="region">{t('form.report.region')}</Label>
+                  <select
+                    id="region"
+                    required
+                    value={regionId ?? ''}
+                    onChange={(e) => setRegionId(e.target.value ? Number(e.target.value) : null)}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="">{t('form.report.selectRegion')}</option>
+                    {regions.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="district">{t('form.report.district')}</Label>
+                  <select
+                    id="district"
+                    required
+                    value={districtId ?? ''}
+                    onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : null)}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    disabled={!regionId}>
+                    <option value="">{t('form.report.selectDistrict')}</option>
+                    {visibleDistricts.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="city">{t('form.report.city')}</Label>
+                  <Input id="city" required value={city} onChange={(e) => setCity(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="street">{t('form.report.street')}</Label>
+                  <Input
+                    id="street"
+                    required={eventType === 'lost'}
+                    value={street}
+                    onChange={(e) => setStreet(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="zip">{t('form.report.zip')}</Label>
+                  <Input id="zip" required value={zip} onChange={(e) => setZip(e.target.value)} />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  {eventType === 'lost' ? t('form.report.contactInfoOwner') : t('form.report.contactInfoFinder')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="fullName">{t('form.fields.full_name')}</Label>
+                  <Input id="fullName" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">{t('form.report.email')}</Label>
+                  <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="phone">{t('form.report.phone')}</Label>
+                  <Input id="phone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </div>
+              </CardContent>
+            </Card>
+
+            <div data-testid="cta-area" className="space-y-3">
+              <Button className="w-full" type="submit" disabled={submissionState === 'submitting'}>
+                {isEdit ? t('form.report.save') : t('pages.report.reviewCta')}
+              </Button>
+
+              {submissionMessage ? (
+                <div
+                  ref={statusRef}
+                  tabIndex={-1}
+                  aria-live="polite"
+                  data-testid="form-status"
+                  className={[
+                    'rounded-md border px-4 py-3 text-sm outline-none',
+                    submissionState === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : submissionState === 'error'
+                        ? 'border-rose-200 bg-rose-50 text-rose-900'
+                        : 'border-amber-200 bg-amber-50 text-amber-900',
+                  ].join(' ')}>
+                  <p>{submissionMessage}</p>
+                  {submissionState === 'success' ? (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button asChild>
+                        <Link href={`/${locale}/dashboard`}>{t('pages.report.goToDashboard')}</Link>
+                      </Button>
+                      {isEdit && animalId ? (
+                        <Button asChild variant="outline">
+                          <Link href={`/${locale}/animal/${animalId}`}>{t('animal.viewDetails')}</Link>
+                        </Button>
+                      ) : (
+                        <Button type="button" variant="outline" onClick={resetForm}>
+                          {t('pages.report.submitAnother')}
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
-          ) : null}
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
