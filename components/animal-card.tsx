@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, Mars, Palette, Ruler, Venus } from 'lucide-react';
+import { Check, Mars, Venus } from 'lucide-react';
 
 import type { PaymentStatus, PromotionStatus } from '#shared/types';
 import { Button } from '@/components/ui/button';
@@ -75,9 +75,7 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
   if (animal.breed_name?.trim()) {
     subtitleParts.push(animal.breed_name.trim());
   }
-  if (animal.city?.trim()) {
-    subtitleParts.push(animal.city.trim());
-  }
+  const location = animal.city?.trim() ? animal.city.trim() : null;
 
   const media = (
     <div className="relative aspect-[4/3] w-full bg-muted">
@@ -139,9 +137,34 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground">
+          {location && <div>{location}</div>}
           <div>
             {eventDateLabel}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
           </div>
+          {(hasGenderChip || animal.size || displayColor) && (
+            <div className="flex flex-wrap gap-1">
+              {hasGenderChip && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                  {animal.gender === 'male' ? (
+                    <Mars className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <Venus className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  {t(`animal.genders.${animal.gender}`)}
+                </span>
+              )}
+              {animal.size && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                  {t(`animal.sizes.${animal.size}`)}
+                </span>
+              )}
+              {displayColor && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                  {displayColor}
+                </span>
+              )}
+            </div>
+          )}
           {promotionUiStatus === 'active' && promotionEndAt ? (
             <div>{t('animal.promotionStatus.activeUntil', { date: promotionEndAt.toLocaleDateString() })}</div>
           ) : null}
@@ -158,32 +181,6 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
               )}
             </div>
           ) : null}
-          {(hasGenderChip || animal.size || displayColor) && (
-            <div className="flex flex-wrap gap-1">
-              {hasGenderChip && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                  {animal.gender === 'male' ? (
-                    <Mars className="h-3 w-3" aria-hidden="true" />
-                  ) : (
-                    <Venus className="h-3 w-3" aria-hidden="true" />
-                  )}
-                  {t(`animal.genders.${animal.gender}`)}
-                </span>
-              )}
-              {animal.size && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                  <Ruler className="h-3 w-3" aria-hidden="true" />
-                  {t(`animal.sizes.${animal.size}`)}
-                </span>
-              )}
-              {displayColor && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                  <Palette className="h-3 w-3" aria-hidden="true" />
-                  {displayColor}
-                </span>
-              )}
-            </div>
-          )}
         </div>
         {interactive ? (
           <Button asChild size="sm" variant="outline" className="w-full">
