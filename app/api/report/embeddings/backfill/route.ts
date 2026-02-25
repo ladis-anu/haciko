@@ -15,6 +15,11 @@ import type {
 
 const EMBEDDING_VERSION = 1;
 
+function toVectorLiteral(embedding: number[]): string {
+  const normalized = embedding.map((value) => Number(value.toFixed(6)));
+  return `[${normalized.join(',')}]`;
+}
+
 const requestSchema = z.object({
   afterId: z.number().int().nonnegative().default(0),
   limit: z.number().int().min(1).max(500).default(200),
@@ -158,12 +163,17 @@ export async function POST(request: Request) {
       });
     }
 
-    const payload = rows.map((row) => ({
-      animal_id: row.id,
-      embedding: buildCandidateEmbedding(toCandidate(row)),
-      embedding_version: EMBEDDING_VERSION,
-      source: 'deterministic_v1',
-    }));
+    const payload = rows.map((row) => {
+      const embedding = buildCandidateEmbedding(toCandidate(row));
+
+      return {
+        animal_id: row.id,
+        embedding,
+        embedding_vector: toVectorLiteral(embedding),
+        embedding_version: EMBEDDING_VERSION,
+        source: 'deterministic_v1',
+      };
+    });
 
     const { error: upsertError } = await admin
       .from('animal_image_feature')

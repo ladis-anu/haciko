@@ -25,11 +25,16 @@ A lost & found pet platform built with Next.js, allowing users to report and sea
 
 ## Setup
 
-1. Copy `.env.example` to `.env.local` and configure your Supabase credentials:
+1. Copy `.env.example` to `.env.local` and configure required credentials:
 
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+
+   # AI-assisted report photo analysis (Gemini)
+   GEMINI_API_KEY=your_gemini_api_key
+   GEMINI_IMAGE_MODEL=gemini-2.5-flash
    ```
 
 2. Install dependencies:
@@ -66,7 +71,23 @@ npm run start
 - 🔍 Browse lost & found animals
 - 📍 Location-based filtering
 - 🖼️ Photo uploads
+- 🤖 AI-assisted report prefill + photo-first match suggestions
 - 🌐 Multi-language support (Czech/English)
+
+## AI matching operations
+
+### Backfill deterministic embeddings (recommended after deploy)
+
+This precomputes embeddings into `animal_image_feature` so ANN prefiltering can run with warm data.
+
+```bash
+curl -X POST "$APP_URL/api/report/embeddings/backfill" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"afterId":0,"limit":200}'
+```
+
+Repeat with returned `nextAfterId` until `processed` returns `0`.
 
 ## Psí detektiv listings workflow
 

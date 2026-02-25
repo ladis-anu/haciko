@@ -226,7 +226,7 @@ Planned tables:
 - ✅ Pass query embedding from photo analysis endpoint to matching request
 - ✅ Add persisted embedding store (`animal_image_feature`) with lazy upsert during matching
 - ✅ Add admin backfill endpoint (`POST /api/report/embeddings/backfill`) to precompute stored embeddings
-- ⏳ Add ANN/vector retrieval over persisted embeddings
+- ✅ Add ANN/vector retrieval over persisted embeddings (`animal_image_feature.embedding_vector` + `match_animal_embeddings`)
 
 ---
 

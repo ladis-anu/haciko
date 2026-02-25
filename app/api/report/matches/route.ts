@@ -21,6 +21,8 @@ import type {
 } from '@/lib/report-matching/score';
 
 const EMBEDDING_VERSION = 1;
+const ANN_CANDIDATE_LIMIT = 220;
+const FALLBACK_CANDIDATE_LIMIT = 400;
 
 const requestSchema = z.object({
   eventType: z.enum(['lost', 'found']),
@@ -59,6 +61,10 @@ type AnimalRow = {
 type ImageFeatureRow = {
   animal_id: number;
   embedding: number[] | null;
+};
+
+type AnnMatchRow = {
+  animal_id: number | string;
 };
 
 type RankedMatch = {
@@ -251,6 +257,62 @@ function normalizeEmbedding(raw: unknown): number[] | null {
   return values;
 }
 
+function toVectorLiteral(embedding: number[]): string {
+  const normalized = embedding.map((value) => Number(value.toFixed(6)));
+  return `[${normalized.join(',')}]`;
+}
+
+function isMissingFunctionError(error: unknown, functionName: string): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const maybe = error as { code?: unknown; message?: unknown };
+  const code = typeof maybe.code === 'string' ? maybe.code : '';
+  const message = typeof maybe.message === 'string' ? maybe.message : '';
+
+  return code === '42883' || code === 'PGRST202' || message.includes(functionName);
+}
+
+async function loadAnnCandidateIds(queryEmbedding: number[], count: number): Promise<number[] | null> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return null;
+  }
+
+  const safeCount = Math.max(1, Math.min(500, Math.round(count)));
+  const { data, error } = await admin.rpc('match_animal_embeddings', {
+    p_embedding_version: EMBEDDING_VERSION,
+    p_match_count: safeCount,
+    p_query_embedding: toVectorLiteral(queryEmbedding),
+  });
+
+  if (error) {
+    if (
+      !isMissingFunctionError(error, 'match_animal_embeddings') &&
+      !isMissingTableError(error, 'animal_image_feature')
+    ) {
+      console.error(error);
+    }
+    return null;
+  }
+
+  if (!Array.isArray(data)) {
+    return null;
+  }
+
+  const ids: number[] = [];
+  for (const row of data as AnnMatchRow[]) {
+    const rawId = row?.animal_id;
+    const id = typeof rawId === 'number' ? rawId : Number(rawId);
+    if (Number.isInteger(id) && id > 0) {
+      ids.push(id);
+    }
+  }
+
+  return [...new Set(ids)];
+}
+
 async function loadOrBuildStoredEmbeddings(candidates: MatchCandidate[]): Promise<Map<number, number[]>> {
   const fallback = new Map<number, number[]>();
   for (const candidate of candidates) {
@@ -297,13 +359,22 @@ async function loadOrBuildStoredEmbeddings(candidates: MatchCandidate[]): Promis
         ? {
             animal_id: candidate.id,
             embedding,
+            embedding_vector: toVectorLiteral(embedding),
             embedding_version: EMBEDDING_VERSION,
             source: 'deterministic_v1',
           }
         : null;
     })
-    .filter((row): row is { animal_id: number; embedding: number[]; embedding_version: number; source: string } =>
-      Boolean(row),
+    .filter(
+      (
+        row,
+      ): row is {
+        animal_id: number;
+        embedding: number[];
+        embedding_vector: string;
+        embedding_version: number;
+        source: string;
+      } => Boolean(row),
     );
 
   if (missingRows.length > 0) {
@@ -352,34 +423,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Supabase not configured' }, { status: 500 });
     }
 
-    const selectBase =
-      'id,event_type,status,animal_type,breed_id,gender,size,color,region_id,district_id,event_date,last_seen,city,name,photo_url';
-
-    let data: AnimalRow[] | null = null;
-    let queryError: unknown = null;
-
-    ({ data, error: queryError } = await supabase
-      .from('animal')
-      .select(`${selectBase},color_codes`)
-      .in('event_type', eventsToInclude)
-      .neq('status', 'saved')
-      .order('last_seen', { ascending: false, nullsFirst: false })
-      .limit(400));
-
-    if (queryError && isMissingColorCodesColumnError(queryError)) {
-      ({ data, error: queryError } = await supabase
-        .from('animal')
-        .select(selectBase)
-        .in('event_type', eventsToInclude)
-        .neq('status', 'saved')
-        .order('last_seen', { ascending: false, nullsFirst: false })
-        .limit(400));
-    }
-
-    if (queryError) {
-      throw queryError;
-    }
-
     const probe: MatchProbe = {
       animalType: input.animalType,
       breedId: input.breedId,
@@ -396,6 +439,55 @@ export async function POST(request: Request) {
     const queryEmbedding = incomingQueryEmbedding
       ? probeEmbedding.map((value, index) => (value + (incomingQueryEmbedding[index] ?? 0)) / 2)
       : null;
+
+    const annCandidateIds = queryEmbedding ? await loadAnnCandidateIds(queryEmbedding, ANN_CANDIDATE_LIMIT) : null;
+    const prefilteredCandidateIds = annCandidateIds && annCandidateIds.length > 0 ? annCandidateIds : null;
+
+    const selectBase =
+      'id,event_type,status,animal_type,breed_id,gender,size,color,region_id,district_id,event_date,last_seen,city,name,photo_url';
+
+    let data: AnimalRow[] | null = null;
+    let queryError: unknown = null;
+
+    let queryWithColor = supabase
+      .from('animal')
+      .select(`${selectBase},color_codes`)
+      .in('event_type', eventsToInclude)
+      .neq('status', 'saved')
+      .order('last_seen', { ascending: false, nullsFirst: false });
+
+    if (prefilteredCandidateIds) {
+      queryWithColor = queryWithColor.in('id', prefilteredCandidateIds);
+    }
+
+    ({ data, error: queryError } = await queryWithColor.limit(
+      prefilteredCandidateIds
+        ? Math.min(FALLBACK_CANDIDATE_LIMIT, prefilteredCandidateIds.length)
+        : FALLBACK_CANDIDATE_LIMIT,
+    ));
+
+    if (queryError && isMissingColorCodesColumnError(queryError)) {
+      let queryWithoutColor = supabase
+        .from('animal')
+        .select(selectBase)
+        .in('event_type', eventsToInclude)
+        .neq('status', 'saved')
+        .order('last_seen', { ascending: false, nullsFirst: false });
+
+      if (prefilteredCandidateIds) {
+        queryWithoutColor = queryWithoutColor.in('id', prefilteredCandidateIds);
+      }
+
+      ({ data, error: queryError } = await queryWithoutColor.limit(
+        prefilteredCandidateIds
+          ? Math.min(FALLBACK_CANDIDATE_LIMIT, prefilteredCandidateIds.length)
+          : FALLBACK_CANDIDATE_LIMIT,
+      ));
+    }
+
+    if (queryError) {
+      throw queryError;
+    }
 
     const candidateRows = (data ?? []).map((row) => ({ candidate: toCandidate(row), row }));
     const locationTuning = buildLocationTuning(
@@ -486,6 +578,8 @@ export async function POST(request: Request) {
       hasNearExactMatch,
       matches: paginatedMatches,
       strategy: {
+        annCandidateCount: prefilteredCandidateIds?.length ?? 0,
+        candidateSource: prefilteredCandidateIds ? 'ann_prefilter' : 'recency_scan',
         considersSameEventType: input.includeSameEventType,
         districtPriorityRelaxed: locationTuning.districtPriorityRelaxed,
         oppositeEventType,
