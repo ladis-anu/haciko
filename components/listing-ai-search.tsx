@@ -201,10 +201,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
       }),
     [districtId, regionId, reportEventType],
   );
-  const topMatches = useMemo(
-    () => matches.filter((match) => match.score >= scoreProfile.minScore).slice(0, 5),
-    [matches, scoreProfile.minScore],
-  );
+  const topMatches = useMemo(() => matches.slice(0, 5), [matches]);
   const hasStrongOrNearMatch = useMemo(
     () => topMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact'),
     [topMatches],
@@ -236,42 +233,73 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
       const inferred = analyzeJson.inferred;
       const resolvedBreedId = resolveBreedId(inferred.breedCandidates, inferred.animalType, breeds);
 
-      const matchResponse = await fetch('/api/report/matches', {
-        body: JSON.stringify({
-          animalType: inferred.animalType ?? undefined,
-          breedId: resolvedBreedId ?? undefined,
-          colorCodes: inferred.colorHints,
-          districtId: districtId ?? undefined,
-          eventType: reportEventType,
-          gender: inferred.gender,
-          includeSameEventType: false,
-          limit: 8,
-          minScore: scoreProfile.minScore,
-          queryEmbedding: analyzeJson.queryEmbedding,
-          regionId: regionId ?? undefined,
-          size: inferred.size ?? undefined,
-        }),
-        headers: {
-          'content-type': 'application/json',
-        },
-        method: 'POST',
-      });
+      const baseMatchPayload = {
+        animalType: inferred.animalType ?? undefined,
+        breedId: resolvedBreedId ?? undefined,
+        colorCodes: inferred.colorHints,
+        districtId: districtId ?? undefined,
+        eventType: reportEventType,
+        gender: inferred.gender,
+        includeSameEventType: false,
+        limit: 8,
+        minScore: scoreProfile.minScore,
+        queryEmbedding: analyzeJson.queryEmbedding,
+        regionId: regionId ?? undefined,
+        size: inferred.size ?? undefined,
+      };
 
-      if (!matchResponse.ok) {
-        throw new Error(await extractApiErrorMessage(matchResponse, t('pages.report.ai.matchFailed')));
+      const fetchMatches = async (payload: typeof baseMatchPayload): Promise<MatchesResponse> => {
+        const response = await fetch('/api/report/matches', {
+          body: JSON.stringify(payload),
+          headers: {
+            'content-type': 'application/json',
+          },
+          method: 'POST',
+        });
+
+        if (!response.ok) {
+          throw new Error(await extractApiErrorMessage(response, t('pages.report.ai.matchFailed')));
+        }
+
+        return (await response.json()) as MatchesResponse;
+      };
+
+      let matchJson = await fetchMatches(baseMatchPayload);
+      let filteredMatches = matchJson.matches.filter((match) => match.score >= scoreProfile.minScore).slice(0, 5);
+      let sameEventFallbackUsed = false;
+
+      if (filteredMatches.length === 0) {
+        try {
+          const fallbackJson = await fetchMatches({
+            ...baseMatchPayload,
+            includeSameEventType: true,
+          });
+          const fallbackFiltered = fallbackJson.matches
+            .filter((match) => match.score >= scoreProfile.minScore)
+            .slice(0, 5);
+
+          if (fallbackFiltered.length > 0) {
+            matchJson = fallbackJson;
+            filteredMatches = fallbackFiltered;
+            sameEventFallbackUsed = true;
+          }
+        } catch (fallbackError) {
+          console.error(fallbackError);
+        }
       }
 
-      const matchJson = (await matchResponse.json()) as MatchesResponse;
       setMatches(matchJson.matches);
       setNearExact(matchJson.hasNearExactMatch);
 
-      const filteredMatches = matchJson.matches.filter((match) => match.score >= scoreProfile.minScore).slice(0, 5);
-      const topMatchIds = filteredMatches.map((match) => match.id);
+      const displayedMatches = matchJson.matches.slice(0, 5);
+      const topMatchIds = displayedMatches.map((match) => match.id);
       void postMatchEvent({
         eventName: 'analysis_completed',
         matchedAnimalIds: topMatchIds,
         metadata: {
+          highConfidenceCount: filteredMatches.length,
           minScoreUsed: scoreProfile.minScore,
+          sameEventFallbackUsed,
           scoreProfileId: scoreProfile.matchedProfileId,
           source: 'listing_quick_search',
           topMatchCount: topMatchIds.length,
@@ -284,6 +312,8 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
           eventName: 'near_exact_shown',
           matchedAnimalIds: topMatchIds,
           metadata: {
+            highConfidenceCount: filteredMatches.length,
+            sameEventFallbackUsed,
             source: 'listing_quick_search',
           },
           nearExact: true,
