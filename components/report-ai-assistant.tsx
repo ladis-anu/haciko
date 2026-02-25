@@ -110,6 +110,23 @@ function resolveBreedId(candidates: string[], animalType: AnimalType | null, bre
   return null;
 }
 
+async function extractApiErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const payload = (await response.json()) as { details?: unknown; error?: unknown };
+    if (typeof payload.details === 'string' && payload.details.trim().length > 0) {
+      return payload.details.trim();
+    }
+
+    if (typeof payload.error === 'string' && payload.error.trim().length > 0) {
+      return payload.error.trim();
+    }
+  } catch {
+    // ignore json parse failures and keep fallback
+  }
+
+  return fallback;
+}
+
 function buildReasonSummary(match: MatchItem, t: ReturnType<typeof useTranslations>): string {
   const reasons: string[] = [];
   if (match.reasonSignals.sameDistrict) {
@@ -250,7 +267,7 @@ export function ReportAiAssistant({
       });
 
       if (!analyzeResponse.ok) {
-        throw new Error(t('pages.report.ai.analyzeFailed'));
+        throw new Error(await extractApiErrorMessage(analyzeResponse, t('pages.report.ai.analyzeFailed')));
       }
 
       const analyzeJson = (await analyzeResponse.json()) as AnalyzePhotoResponse;
@@ -292,7 +309,7 @@ export function ReportAiAssistant({
       });
 
       if (!matchResponse.ok) {
-        throw new Error(t('pages.report.ai.matchFailed'));
+        throw new Error(await extractApiErrorMessage(matchResponse, t('pages.report.ai.matchFailed')));
       }
 
       const matchJson = (await matchResponse.json()) as MatchesResponse;
@@ -389,7 +406,7 @@ export function ReportAiAssistant({
               <img
                 src={previewUrl}
                 alt={t('pages.report.ai.previewAlt')}
-                className="h-44 w-full object-cover transition-opacity duration-300"
+                className="h-auto w-full transition-opacity duration-300"
               />
               {isProcessing && <div className="absolute inset-0 animate-pulse bg-indigo-500/10" />}
             </div>

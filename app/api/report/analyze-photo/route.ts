@@ -4,6 +4,12 @@ import { z } from 'zod';
 import { buildReportEmbedding } from '@/lib/report-matching/embedding';
 
 const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
+const FALLBACK_GEMINI_IMAGE_MODEL = 'gemini-2.5-flash';
+
+const GEMINI_MODEL_ALIASES: Record<string, string> = {
+  'gemini-3.0-flash': 'gemini-3-flash-preview',
+  'gemini-3.1-pro': 'gemini-3.1-pro-preview',
+};
 
 const geminiInferenceSchema = z.object({
   animalType: z.enum(['dog', 'cat', 'bird', 'other']).nullable().optional(),
@@ -23,6 +29,75 @@ function normalizeColorHints(input: string[]): string[] {
 
 function normalizeBreedCandidates(input: string[]): string[] {
   return [...new Set(input.map((value) => value.trim()).filter((value) => value.length > 0))].slice(0, 5);
+}
+
+function resolveGeminiImageModel(configuredModel: string | undefined): string {
+  const requestedModel = configuredModel?.trim();
+  if (!requestedModel) {
+    return FALLBACK_GEMINI_IMAGE_MODEL;
+  }
+
+  return GEMINI_MODEL_ALIASES[requestedModel] ?? requestedModel;
+}
+
+function clampConfidence(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+
+  if (value > 1 && value <= 100) {
+    return Number((value / 100).toFixed(2));
+  }
+
+  return Math.max(0, Math.min(1, value));
+}
+
+function recoverInferencePayload(raw: unknown): GeminiInference | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+
+  const value = raw as Record<string, unknown>;
+
+  const animalType =
+    value.animalType === 'dog' ||
+    value.animalType === 'cat' ||
+    value.animalType === 'bird' ||
+    value.animalType === 'other'
+      ? value.animalType
+      : null;
+  const gender =
+    value.gender === 'male' || value.gender === 'female' || value.gender === 'unknown' ? value.gender : null;
+  const size =
+    value.size === 'tiny' || value.size === 'small' || value.size === 'medium' || value.size === 'large'
+      ? value.size
+      : null;
+
+  const breedCandidates = Array.isArray(value.breedCandidates)
+    ? normalizeBreedCandidates(value.breedCandidates.filter((item): item is string => typeof item === 'string'))
+    : [];
+  const colorHints = Array.isArray(value.colorHints)
+    ? normalizeColorHints(value.colorHints.filter((item): item is string => typeof item === 'string'))
+    : [];
+
+  const rawConfidence =
+    typeof value.confidence === 'number'
+      ? value.confidence
+      : typeof value.confidence === 'string'
+        ? Number(value.confidence)
+        : 0;
+
+  const description = typeof value.description === 'string' ? value.description.trim().slice(0, 300) : undefined;
+
+  return {
+    animalType,
+    breedCandidates,
+    colorHints,
+    confidence: clampConfidence(rawConfidence),
+    description,
+    gender,
+    size,
+  };
 }
 
 function extractJsonPayload(text: string): string {
@@ -51,7 +126,7 @@ async function callGeminiForPhotoAnalysis(base64Image: string, mimeType: string)
     throw new Error('GEMINI_API_KEY is not configured.');
   }
 
-  const model = process.env.GEMINI_IMAGE_MODEL ?? 'gemini-2.5-flash';
+  const model = resolveGeminiImageModel(process.env.GEMINI_IMAGE_MODEL);
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
 
   const prompt = `You are classifying one pet photo for a lost/found pet app.
@@ -116,17 +191,25 @@ Rules:
   }
 
   const jsonPayload = extractJsonPayload(text);
-  const parsed = geminiInferenceSchema.safeParse(JSON.parse(jsonPayload));
-  if (!parsed.success) {
-    throw new Error(`Gemini response schema mismatch: ${parsed.error.message}`);
+  const parsedJson = JSON.parse(jsonPayload) as unknown;
+
+  const parsed = geminiInferenceSchema.safeParse(parsedJson);
+  if (parsed.success) {
+    return {
+      ...parsed.data,
+      breedCandidates: normalizeBreedCandidates(parsed.data.breedCandidates ?? []),
+      colorHints: normalizeColorHints(parsed.data.colorHints ?? []),
+      confidence: clampConfidence(parsed.data.confidence ?? 0),
+    };
   }
 
-  return {
-    ...parsed.data,
-    breedCandidates: normalizeBreedCandidates(parsed.data.breedCandidates ?? []),
-    colorHints: normalizeColorHints(parsed.data.colorHints ?? []),
-    confidence: parsed.data.confidence ?? 0,
-  };
+  const recovered = recoverInferencePayload(parsedJson);
+  if (recovered) {
+    console.warn('Gemini response required recovery fallback.', parsed.error.message);
+    return recovered;
+  }
+
+  throw new Error(`Gemini response schema mismatch: ${parsed.error.message}`);
 }
 
 export async function POST(request: Request) {
@@ -175,6 +258,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Error analyzing report photo:', error);
-    return NextResponse.json({ error: 'Failed to analyze photo.' }, { status: 500 });
+    const details = error instanceof Error ? error.message.slice(0, 300) : null;
+    return NextResponse.json({ details, error: 'Failed to analyze photo.' }, { status: 500 });
   }
 }

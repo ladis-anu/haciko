@@ -34,7 +34,8 @@ A lost & found pet platform built with Next.js, allowing users to report and sea
 
    # AI-assisted report photo analysis (Gemini)
    GEMINI_API_KEY=your_gemini_api_key
-   GEMINI_IMAGE_MODEL=gemini-2.5-flash
+   GEMINI_IMAGE_MODEL=gemini-3-flash-preview
+   # Stable fallback: GEMINI_IMAGE_MODEL=gemini-2.5-flash
    ```
 
 2. Install dependencies:
