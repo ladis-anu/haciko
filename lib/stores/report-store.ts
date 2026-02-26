@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AnimalBreed, District, ListingTier, Region } from '#shared/types';
+import type { ListingTier } from '#shared/types';
 
 export type EventType = 'lost' | 'found';
 export type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
@@ -85,7 +85,7 @@ export interface ReportState {
   email: string;
   phone: string;
   additionalComment: string;
-  
+
   // AI State
   sessionId: string;
   aiSuggestedFields: string[];
@@ -100,12 +100,38 @@ export interface ReportState {
   aiInferredState: AiInferredState | null;
   aiThumbnailUrl: string | null;
   aiRestoredStaleResults: boolean;
-  aiAnalysisLocation: { districtId: number | null; regionId: number | null; } | null;
+  aiAnalysisLocation: { districtId: number | null; regionId: number | null } | null;
   aiLastMatchContext: MatchContextSnapshot | null;
 
   // Actions
-  updateForm: (updates: Partial<Omit<ReportState, 'updateForm' | 'updateAiState' | 'applyAiPrefill' | 'clearAiSuggestion' | 'resetForm' | 'resetAiAssistant' | 'resetStore'>>) => void;
-  updateAiState: (updates: Partial<Omit<ReportState, 'updateForm' | 'updateAiState' | 'applyAiPrefill' | 'clearAiSuggestion' | 'resetForm' | 'resetAiAssistant' | 'resetStore'>>) => void;
+  updateForm: (
+    updates: Partial<
+      Omit<
+        ReportState,
+        | 'updateForm'
+        | 'updateAiState'
+        | 'applyAiPrefill'
+        | 'clearAiSuggestion'
+        | 'resetForm'
+        | 'resetAiAssistant'
+        | 'resetStore'
+      >
+    >,
+  ) => void;
+  updateAiState: (
+    updates: Partial<
+      Omit<
+        ReportState,
+        | 'updateForm'
+        | 'updateAiState'
+        | 'applyAiPrefill'
+        | 'clearAiSuggestion'
+        | 'resetForm'
+        | 'resetAiAssistant'
+        | 'resetStore'
+      >
+    >,
+  ) => void;
   applyAiPrefill: (prefill: {
     animalType: AnimalType | null;
     breedId: number | null;
@@ -126,7 +152,16 @@ function createSessionId(): string {
   return '00000000-0000-4000-8000-000000000000';
 }
 
-const initialState: Omit<ReportState, 'updateForm' | 'updateAiState' | 'applyAiPrefill' | 'clearAiSuggestion' | 'resetForm' | 'resetAiAssistant' | 'resetStore'> = {
+const initialState: Omit<
+  ReportState,
+  | 'updateForm'
+  | 'updateAiState'
+  | 'applyAiPrefill'
+  | 'clearAiSuggestion'
+  | 'resetForm'
+  | 'resetAiAssistant'
+  | 'resetStore'
+> = {
   eventType: 'lost',
   listingTier: 'free',
   animalType: 'dog',
@@ -173,99 +208,104 @@ export const useReportStore = create<ReportState>()(
       ...initialState,
 
       updateForm: (updates) => set((state) => ({ ...state, ...updates })),
-      
+
       updateAiState: (updates) => set((state) => ({ ...state, ...updates })),
 
-      applyAiPrefill: (prefill) => set((state) => {
-        const nextState = { ...state };
-        if (prefill.animalType) {
-          nextState.animalType = prefill.animalType;
-          nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'animalType'];
-        }
-        if (prefill.breedId) {
-          nextState.breedId = prefill.breedId;
-          nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'breedId'];
-        }
-        if (prefill.color.trim().length > 0) {
-          nextState.color = prefill.color;
-          nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'color'];
-        }
-        if (prefill.gender) {
-          nextState.gender = prefill.gender;
-          nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'gender'];
-        }
-        if (prefill.size) {
-          nextState.size = prefill.size;
-          nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'size'];
-        }
-        nextState.aiSuggestedFields = Array.from(new Set(nextState.aiSuggestedFields));
-        return nextState;
-      }),
+      applyAiPrefill: (prefill) =>
+        set((state) => {
+          const nextState = { ...state };
+          if (prefill.animalType) {
+            nextState.animalType = prefill.animalType;
+            nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'animalType'];
+          }
+          if (prefill.breedId) {
+            nextState.breedId = prefill.breedId;
+            nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'breedId'];
+          }
+          if (prefill.color.trim().length > 0) {
+            nextState.color = prefill.color;
+            nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'color'];
+          }
+          if (prefill.gender) {
+            nextState.gender = prefill.gender;
+            nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'gender'];
+          }
+          if (prefill.size) {
+            nextState.size = prefill.size;
+            nextState.aiSuggestedFields = [...nextState.aiSuggestedFields, 'size'];
+          }
+          nextState.aiSuggestedFields = Array.from(new Set(nextState.aiSuggestedFields));
+          return nextState;
+        }),
 
-      clearAiSuggestion: (field) => set((state) => ({
-        ...state,
-        aiSuggestedFields: state.aiSuggestedFields.filter((f) => f !== field),
-      })),
+      clearAiSuggestion: (field) =>
+        set((state) => ({
+          ...state,
+          aiSuggestedFields: state.aiSuggestedFields.filter((f) => f !== field),
+        })),
 
-      resetForm: (defaults) => set((state) => ({
-        ...state,
-        animalType: 'dog',
-        breedId: null,
-        name: '',
-        gender: 'unknown',
-        color: '',
-        age: '',
-        size: 'medium',
-        rewardOffered: false,
-        rewardAmount: '',
-        listingStatus: 'lost',
-        regionId: null,
-        districtId: null,
-        city: '',
-        street: '',
-        zip: '',
-        fullName: '',
-        email: '',
-        phone: '',
-        additionalComment: '',
-        ...defaults,
-      })),
+      resetForm: (defaults) =>
+        set((state) => ({
+          ...state,
+          animalType: 'dog',
+          breedId: null,
+          name: '',
+          gender: 'unknown',
+          color: '',
+          age: '',
+          size: 'medium',
+          rewardOffered: false,
+          rewardAmount: '',
+          listingStatus: 'lost',
+          regionId: null,
+          districtId: null,
+          city: '',
+          street: '',
+          zip: '',
+          fullName: '',
+          email: '',
+          phone: '',
+          additionalComment: '',
+          ...defaults,
+        })),
 
-      resetAiAssistant: () => set((state) => ({
-        ...state,
-        sessionId: createSessionId(),
-        aiSuggestedFields: [],
-        isAiProcessing: false,
-        aiErrorMessage: null,
-        aiMatches: [],
-        aiNearExact: false,
-        aiUserContinued: false,
-        aiLastPrefillConfidence: null,
-        aiNoReliableMatches: false,
-        aiAnalysisTimestamp: null,
-        aiInferredState: null,
-        aiThumbnailUrl: null,
-        aiRestoredStaleResults: false,
-        aiAnalysisLocation: null,
-        aiLastMatchContext: null,
-      })),
+      resetAiAssistant: () =>
+        set((state) => ({
+          ...state,
+          sessionId: createSessionId(),
+          aiSuggestedFields: [],
+          isAiProcessing: false,
+          aiErrorMessage: null,
+          aiMatches: [],
+          aiNearExact: false,
+          aiUserContinued: false,
+          aiLastPrefillConfidence: null,
+          aiNoReliableMatches: false,
+          aiAnalysisTimestamp: null,
+          aiInferredState: null,
+          aiThumbnailUrl: null,
+          aiRestoredStaleResults: false,
+          aiAnalysisLocation: null,
+          aiLastMatchContext: null,
+        })),
 
-      resetStore: () => set((state) => ({
-        ...initialState,
-        sessionId: createSessionId(),
-        isAiProcessing: false,
-        aiErrorMessage: null,
-        eventDate: state.eventDate, // Preserve current date default
-      })),
+      resetStore: () =>
+        set((state) => ({
+          ...initialState,
+          sessionId: createSessionId(),
+          isAiProcessing: false,
+          aiErrorMessage: null,
+          eventDate: state.eventDate, // Preserve current date default
+        })),
     }),
     {
       name: 'haciko-report-storage',
-      // We only store the serializable fields + session specific items. 
+      // We only store the serializable fields + session specific items.
       // isAiProcessing and aiErrorMessage should not be persisted between hard reloads.
       partialize: (state) => {
-        const { isAiProcessing, aiErrorMessage, ...rest } = state;
+        const { isAiProcessing: _isAiProcessing, aiErrorMessage: _aiErrorMessage, ...rest } = state;
         return rest as unknown as ReportState;
       },
-    }
-  )
+    },
+  ),
 );

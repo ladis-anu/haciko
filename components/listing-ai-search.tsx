@@ -809,7 +809,10 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
               <img
                 src={previewUrl}
                 alt={t('pages.report.ai.previewAlt')}
-                className={cn('w-full max-h-64 object-contain transition-opacity duration-300', isProcessing && 'blur-[2px]')}
+                className={cn(
+                  'w-full max-h-64 object-contain transition-opacity duration-300',
+                  isProcessing && 'blur-[2px]',
+                )}
               />
               {isProcessing && (
                 <div className="pointer-events-none absolute inset-0">
@@ -926,8 +929,12 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
                         score: match.score,
                       })}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
-                    <p className="mt-1 text-[11px] text-muted-foreground leading-snug line-clamp-2">{buildReasonSummary(match, t)}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {match.summary.city ?? t('common.notProvided')}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground leading-snug line-clamp-2">
+                      {buildReasonSummary(match, t)}
+                    </p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {match.reasonSignals.photoNearDuplicate ? (
                         <span className="truncate rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">

@@ -11,7 +11,7 @@ import { chromium } from 'playwright';
 
 const OUTPUT_FILE = './psidetektiv-phase1-listings-v2.json';
 const BASE_URL = 'https://www.psidetektiv.cz';
-const LIST_URL = 'https://www.psidetektiv.cz/ztracena-zvirata/';
+const LIST_URL = `${BASE_URL}/ztracena-zvirata/`;
 
 async function main() {
   console.log('=== psidetektiv.cz scraper v2 ===\n');
@@ -45,7 +45,9 @@ async function main() {
     if (await btn.count()) {
       try {
         await btn.first().click({ timeout: 1500 });
-      } catch {}
+      } catch {
+        // Ignore cookie popups that fail to click.
+      }
     }
   }
 
@@ -121,18 +123,6 @@ async function main() {
 
       // Extract data from detail page
       const listing = await page.evaluate((sourceUrl) => {
-        // Helper to get text content safely
-        const getText = (selector) => {
-          const el = document.querySelector(selector);
-          return el ? el.textContent.trim() : null;
-        };
-
-        // Helper to get attribute safely
-        const getAttr = (selector, attr) => {
-          const el = document.querySelector(selector);
-          return el ? el.getAttribute(attr) : null;
-        };
-
         // Extract photo URL - try multiple selectors
         let photoUrl = null;
         const imgSelectors = [

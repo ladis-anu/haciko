@@ -13,15 +13,7 @@ import { Input } from '@/components/ui/input';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
 import { resolveMatchMinScore } from '@/lib/report-matching/score-profiles';
 import { useReportStore } from '@/lib/stores/report-store';
-import type { EventType, Gender, Size, MatchItem, MatchTier, BreedCandidateDetailed } from '@/lib/stores/report-store';
-interface AiPrefillValues {
-  animalType: AnimalType | null;
-  breedId: number | null;
-  color: string;
-  gender: Gender;
-  size: Size | null;
-}
-
+import type { EventType, Gender, Size, MatchItem, BreedCandidateDetailed } from '@/lib/stores/report-store';
 interface AnalyzePhotoResponse {
   inferred: {
     animalType: AnimalType | null;
@@ -191,12 +183,7 @@ function localizeColorHints(hints: string[], t: ReturnType<typeof useTranslation
   return out;
 }
 
-export function ReportAiAssistant({
-  breeds,
-  districtId,
-  eventType,
-  regionId,
-}: ReportAiAssistantProps) {
+export function ReportAiAssistant({ breeds, districtId, eventType, regionId }: ReportAiAssistantProps) {
   const t = useTranslations();
   const locale = useLocale();
 
@@ -211,7 +198,6 @@ export function ReportAiAssistant({
     isAiProcessing: isProcessing,
     aiErrorMessage: errorMessage,
     aiMatches: matches,
-    aiNearExact: nearExact,
     aiUserContinued: userContinued,
     aiLastPrefillConfidence: lastPrefillConfidence,
     aiNoReliableMatches: noReliableMatches,
@@ -219,7 +205,6 @@ export function ReportAiAssistant({
     aiInferredState: inferredState,
     aiThumbnailUrl: thumbnailUrl,
     aiRestoredStaleResults: restoredStaleResults,
-    aiAnalysisLocation,
     aiLastMatchContext,
     updateAiState,
     applyAiPrefill,
@@ -236,29 +221,35 @@ export function ReportAiAssistant({
 
     const img = new window.Image();
     img.crossOrigin = 'anonymous';
-    img.src = nextPreview;
-    img.onload = () => {
+
+    const handleLoad = () => {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const MAX_DIM = 400;
-        let { width: w, height: h } = img;
-        if (w > MAX_DIM || h > MAX_DIM) {
-          const ratio = w > h ? MAX_DIM / w : MAX_DIM / h;
-          w = Math.floor(w * ratio);
-          h = Math.floor(h * ratio);
-        }
-        canvas.width = w;
-        canvas.height = h;
-        ctx.drawImage(img, 0, 0, w, h);
-        updateAiState({ aiThumbnailUrl: canvas.toDataURL('image/jpeg', 0.6) });
+      if (!ctx) {
+        return;
       }
+
+      const MAX_DIM = 400;
+      let { width: w, height: h } = img;
+      if (w > MAX_DIM || h > MAX_DIM) {
+        const ratio = w > h ? MAX_DIM / w : MAX_DIM / h;
+        w = Math.floor(w * ratio);
+        h = Math.floor(h * ratio);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
+      updateAiState({ aiThumbnailUrl: canvas.toDataURL('image/jpeg', 0.6) });
     };
 
+    img.addEventListener('load', handleLoad);
+    img.src = nextPreview;
+
     return () => {
+      img.removeEventListener('load', handleLoad);
       URL.revokeObjectURL(nextPreview);
     };
-  }, [selectedFile]);
+  }, [selectedFile, updateAiState]);
 
   useEffect(() => {
     if (!isProcessing) {
@@ -288,33 +279,18 @@ export function ReportAiAssistant({
 
   const minScoreThreshold = scoreProfile.minScore;
   const topMatches = useMemo(() => matches.slice(0, 5), [matches]);
-  const breedNamesById = useMemo(() => new Map(breeds.map((breed) => [breed.id, breed.name])), [breeds]);
-  const canReset = Boolean(
-    inferredState ||
-    errorMessage ||
-    analysisTimestamp,
-  );
+  const canReset = Boolean(inferredState || errorMessage || analysisTimestamp);
   const hasStrongOrNearMatch = useMemo(
     () => topMatches.some((match) => match.tier === 'strong' || match.tier === 'near_exact'),
     [topMatches],
   );
-  const formatBreedCandidate = useCallback(
-    (candidate: BreedCandidateDetailed) => {
-      const canonicalBreedName =
-        typeof candidate.breedId === 'number' ? (breedNamesById.get(candidate.breedId) ?? null) : null;
-      const label = locale === 'cs' ? (canonicalBreedName ?? candidate.name) : candidate.name;
-      return `${label} (${Math.round(candidate.confidence * 100)}%)`;
-    },
-    [breedNamesById, locale],
-  );
-
   useEffect(() => {
     if (!analysisTimestamp) {
       updateAiState({ aiRestoredStaleResults: false });
       return;
     }
     // We can infer location drift organically from the parent store if needed.
-  }, [analysisTimestamp, districtId, regionId]);
+  }, [analysisTimestamp, districtId, regionId, updateAiState]);
 
   useEffect(() => {
     if (thumbnailUrl && !selectedFile) {
@@ -453,8 +429,6 @@ export function ReportAiAssistant({
         aiUserContinued: false,
       });
 
-
-
       return {
         hasStrongMatch,
         hasStrongOrNear,
@@ -464,7 +438,7 @@ export function ReportAiAssistant({
         topMatchIds,
       };
     },
-    [districtId, eventType, fetchMatches, minScoreThreshold, regionId, sessionId, updateAiState],
+    [districtId, eventType, fetchMatches, minScoreThreshold, regionId, updateAiState],
   );
 
   const analyzePhoto = async () => {
@@ -476,7 +450,7 @@ export function ReportAiAssistant({
     updateAiState({
       isAiProcessing: true,
       aiErrorMessage: null,
-      aiUserContinued: false
+      aiUserContinued: false,
     });
 
     try {
@@ -521,24 +495,25 @@ export function ReportAiAssistant({
       updateAiState({
         aiLastPrefillConfidence: inferred.confidence,
         aiInferredState: {
-        animalType: resolvedAnimalType,
-        breedCandidatesDetailed:
-          inferred.breedCandidatesDetailed ??
-          inferred.breedCandidates.map((name) => ({
-            animalType: null,
-            breedId: null,
-            confidence: inferred.confidence,
-            name,
-            source: 'gemini' as const,
-          })),
-        colorHints: inferred.colorHints,
-        gender: inferred.gender,
-        photoFingerprint: analyzeJson.photoFingerprint ?? null,
-        queryEmbedding: Array.isArray(analyzeJson.queryEmbedding) ? analyzeJson.queryEmbedding : null,
-        size: inferred.size ?? null,
-        typeConfidence: inferred.typeConfidence ?? inferred.confidence,
-        breedConfidence: inferred.breedConfidence ?? 0,
-      }});
+          animalType: resolvedAnimalType,
+          breedCandidatesDetailed:
+            inferred.breedCandidatesDetailed ??
+            inferred.breedCandidates.map((name) => ({
+              animalType: null,
+              breedId: null,
+              confidence: inferred.confidence,
+              name,
+              source: 'gemini' as const,
+            })),
+          colorHints: inferred.colorHints,
+          gender: inferred.gender,
+          photoFingerprint: analyzeJson.photoFingerprint ?? null,
+          queryEmbedding: Array.isArray(analyzeJson.queryEmbedding) ? analyzeJson.queryEmbedding : null,
+          size: inferred.size ?? null,
+          typeConfidence: inferred.typeConfidence ?? inferred.confidence,
+          breedConfidence: inferred.breedConfidence ?? 0,
+        },
+      });
       const runResult = await runMatchesForInput({
         animalType: resolvedAnimalType,
         breedConfidence: inferred.breedConfidence ?? 0,
@@ -596,24 +571,25 @@ export function ReportAiAssistant({
         });
       }
 
-    updateAiState({
-      aiAnalysisTimestamp: Date.now(),
-      aiMatches: matchJson.matches,
-      aiNearExact: matchJson.hasNearExactMatch,
-      aiNoReliableMatches: nextNoReliableMatches,
-    });
-  } catch (error) {
-    console.error(error);
-    updateAiState({
-      aiErrorMessage: error instanceof Error ? error.message : t('pages.report.ai.unexpectedError')
-    });
-  } finally {
-    updateAiState({ isAiProcessing: false });
-  }
-};
+      updateAiState({
+        aiAnalysisTimestamp: Date.now(),
+        aiMatches: matchJson.matches,
+        aiNearExact: matchJson.hasNearExactMatch,
+        aiNoReliableMatches: nextNoReliableMatches,
+      });
+    } catch (error) {
+      console.error(error);
+      updateAiState({
+        aiErrorMessage: error instanceof Error ? error.message : t('pages.report.ai.unexpectedError'),
+      });
+    } finally {
+      updateAiState({ isAiProcessing: false });
+    }
+  };
 
   useEffect(() => {
-    if (isProcessing || !inferredState) { // Changed isAiProcessing to isProcessing for consistency
+    if (isProcessing || !inferredState) {
+      // Changed isAiProcessing to isProcessing for consistency
       return;
     }
 
@@ -818,8 +794,12 @@ export function ReportAiAssistant({
                         score: match.score,
                       })}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">{match.summary.city ?? t('common.notProvided')}</p>
-                    <p className="mt-1 text-[11px] text-muted-foreground leading-snug line-clamp-2">{buildReasonSummary(match, t)}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {match.summary.city ?? t('common.notProvided')}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground leading-snug line-clamp-2">
+                      {buildReasonSummary(match, t)}
+                    </p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {match.reasonSignals.photoNearDuplicate ? (
                         <span className="truncate rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">

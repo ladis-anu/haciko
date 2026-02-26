@@ -181,7 +181,7 @@ function mapRegion(regionRaw, regionMap) {
   return null;
 }
 
-function mapDistrict(districtRaw, cityRaw, districtMap, regionId) {
+function mapDistrict(districtRaw, cityRaw, districtMap, _regionId) {
   if (!districtRaw && !cityRaw) return null;
 
   // Try district first

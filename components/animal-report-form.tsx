@@ -244,7 +244,6 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     window.history.replaceState(window.history.state, '', nextUrl);
   }, []);
 
-  const initialType: EventType = initialValues?.event_type ?? initialEventType ?? 'lost';
   const [submissionState, setSubmissionState] = useState<SubmissionState>('idle');
   const [submissionMessage, setSubmissionMessage] = useState<string | null>(null);
   const [createStep, setCreateStep] = useState<CreateStep>('edit');
@@ -295,7 +294,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   const [listingStatus, setListingStatus] = useState<'lost' | 'saved'>(() =>
     initialValues?.status === 'saved' ? 'saved' : 'lost',
   );
-  
+
   const aiAnalysisState = useMemo(() => {
     if (!aiAnalysisTimestamp || aiMatches.length === 0) return null;
     return {
@@ -347,7 +346,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     if (hasMountedRef.current) {
       return;
     }
-    
+
     // We only want to apply these on initial load or edit if explicitly set.
     if (initialValues && Object.keys(initialValues).length > 0) {
       updateForm({
@@ -421,9 +420,15 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
   useEffect(() => {
     // Analysis state is now driven directly by selectors from Zustand, so we don't reset it manually on eventType change.
     // However, if we change the eventType we might want to clear the AI matches so they don't incorrectly apply to the new type context.
-    const { updateAiState, aiMatches } = useReportStore.getState();
-    if (aiMatches.length > 0) {
-        updateAiState({ aiMatches: [], aiNearExact: false, aiNoReliableMatches: false, aiUserContinued: false, aiLastMatchContext: null });
+    const { updateAiState, aiMatches: storedAiMatches } = useReportStore.getState();
+    if (storedAiMatches.length > 0) {
+      updateAiState({
+        aiMatches: [],
+        aiNearExact: false,
+        aiNoReliableMatches: false,
+        aiUserContinued: false,
+        aiLastMatchContext: null,
+      });
     }
   }, [eventType]);
 
@@ -546,7 +551,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
     return () => {
       cancelled = true;
     };
-  }, [isCreate, readRewardDraftFromSearchParams, rewardDraftStorageKey, searchParams]);
+  }, [isCreate, readRewardDraftFromSearchParams, rewardDraftStorageKey, searchParams, updateForm]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2245,12 +2250,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         )}>
         {isCreate ? (
           <aside className="space-y-3 lg:sticky lg:top-6 lg:order-2">
-            <ReportAiAssistant
-              breeds={breeds}
-              eventType={eventType}
-              regionId={regionId}
-              districtId={districtId}
-            />
+            <ReportAiAssistant breeds={breeds} eventType={eventType} regionId={regionId} districtId={districtId} />
           </aside>
         ) : null}
 
@@ -2342,7 +2342,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                 <CardTitle>{t('form.report.animalInfo')}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4 md:grid-cols-2">
-                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('animalType') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                <div
+                  className={cn(
+                    'space-y-2 transition-all duration-300',
+                    aiSuggestedFields.includes('animalType') &&
+                      'relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20',
+                  )}>
                   <Label htmlFor="animalType" className="flex items-center gap-1.5">
                     {t('form.report.animalType')}
                     {aiSuggestedFields.includes('animalType') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
@@ -2363,7 +2368,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   </select>
                 </div>
 
-                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('breedId') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                <div
+                  className={cn(
+                    'space-y-2 transition-all duration-300',
+                    aiSuggestedFields.includes('breedId') &&
+                      'relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20',
+                  )}>
                   <Label htmlFor="breed" className="flex items-center gap-1.5">
                     {t('form.report.breed')}
                     {aiSuggestedFields.includes('breedId') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
@@ -2397,7 +2407,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   />
                 </div>
 
-                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('gender') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                <div
+                  className={cn(
+                    'space-y-2 transition-all duration-300',
+                    aiSuggestedFields.includes('gender') &&
+                      'relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20',
+                  )}>
                   <Label htmlFor="gender" className="flex items-center gap-1.5">
                     {t('form.report.gender')}
                     {aiSuggestedFields.includes('gender') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
@@ -2418,7 +2433,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   </select>
                 </div>
 
-                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('color') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                <div
+                  className={cn(
+                    'space-y-2 transition-all duration-300',
+                    aiSuggestedFields.includes('color') &&
+                      'relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20',
+                  )}>
                   <Label htmlFor="color" className="flex items-center gap-1.5">
                     {t('form.report.color')}
                     {aiSuggestedFields.includes('color') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
@@ -2456,7 +2476,12 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                   />
                 </div>
 
-                <div className={cn("space-y-2 transition-all duration-300", aiSuggestedFields.includes('size') && "relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20")}>
+                <div
+                  className={cn(
+                    'space-y-2 transition-all duration-300',
+                    aiSuggestedFields.includes('size') &&
+                      'relative rounded-md ring-2 ring-cyan-500/50 bg-cyan-50/50 p-2 dark:bg-cyan-950/20',
+                  )}>
                   <Label htmlFor="size" className="flex items-center gap-1.5">
                     {t('form.report.size')}
                     {aiSuggestedFields.includes('size') && <Sparkles className="h-3.5 w-3.5 text-cyan-500" />}
@@ -2638,11 +2663,22 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
               <CardContent className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="fullName">{t('form.fields.full_name')}</Label>
-                  <Input id="fullName" required value={fullName} onChange={(e) => updateForm({ fullName: e.target.value })} />
+                  <Input
+                    id="fullName"
+                    required
+                    value={fullName}
+                    onChange={(e) => updateForm({ fullName: e.target.value })}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">{t('form.report.email')}</Label>
-                  <Input id="email" type="email" required value={email} onChange={(e) => updateForm({ email: e.target.value })} />
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => updateForm({ email: e.target.value })}
+                  />
                 </div>
                 <div className="space-y-2 md:col-span-2">
                   <Label htmlFor="phone">{t('form.report.phone')}</Label>
