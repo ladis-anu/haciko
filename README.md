@@ -36,6 +36,11 @@ A lost & found pet platform built with Next.js, allowing users to report and sea
    GEMINI_API_KEY=your_gemini_api_key
    GEMINI_IMAGE_MODEL=gemini-3-flash-preview
    # Stable fallback: GEMINI_IMAGE_MODEL=gemini-2.5-flash
+
+   # AI matching v2 (hybrid inference + fingerprinting)
+   AI_MATCHING_V2_ENABLED=true
+   HF_API_KEY=your_huggingface_api_key
+   HF_BREED_CLASSIFIER_MODEL=your-org/dogs-cats-breed-classifier-v1
    ```
 
 2. Install dependencies:
@@ -77,18 +82,26 @@ npm run start
 
 ## AI matching operations
 
-### Backfill deterministic embeddings (recommended after deploy)
+### When backfill is needed
 
-This precomputes embeddings into `animal_image_feature` so ANN prefiltering can run with warm data.
+Listings created through the normal report form **automatically** generate embeddings and photo fingerprints during the upload flow — no manual steps required.
+
+Backfill is only needed for listings imported **outside** the normal flow (e.g. the Psí Detektiv bulk import), because those rows bypass photo analysis and have no precomputed AI data.
+
+### Running the backfill
+
+A single script handles both embeddings and photo fingerprints, looping through all pages automatically:
 
 ```bash
-curl -X POST "$APP_URL/api/report/embeddings/backfill" \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"afterId":0,"limit":200}'
+APP_URL=https://your-app.vercel.app \
+ADMIN_TOKEN=your-token \
+bash scripts/backfill-ai-data.sh
 ```
 
-Repeat with returned `nextAfterId` until `processed` returns `0`.
+This precomputes:
+
+- **Deterministic embeddings** (`animal_image_feature`) — used for ANN prefiltering of match candidates
+- **Perceptual photo hashes** (`animal_photo_fingerprint`) — used for near-duplicate photo detection
 
 ## Psí detektiv listings workflow
 

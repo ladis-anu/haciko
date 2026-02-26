@@ -2,9 +2,15 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { buildReportEmbedding } from '@/lib/report-matching/embedding';
+import { fuseBreedCandidates, inferDominantAnimalType, loadBreedAliasIndex } from '@/lib/report-matching/breed-alias';
+import type { BreedCandidateDetailed } from '@/lib/report-matching/breed-alias';
+import { inferHfBreedPredictions } from '@/lib/report-matching/hf-client';
+import { buildPhotoFingerprintFromBuffer } from '@/lib/report-matching/photo-fingerprint';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
 const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
 const FALLBACK_GEMINI_IMAGE_MODEL = 'gemini-2.5-flash';
+const AI_MATCHING_V2_ENABLED = process.env.AI_MATCHING_V2_ENABLED !== 'false';
 
 const GEMINI_MODEL_ALIASES: Record<string, string> = {
   'gemini-3.0-flash': 'gemini-3-flash-preview',
@@ -22,6 +28,7 @@ const geminiInferenceSchema = z.object({
 });
 
 type GeminiInference = z.infer<typeof geminiInferenceSchema>;
+type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
 
 function normalizeColorHints(input: string[]): string[] {
   return [...new Set(input.map((value) => value.trim().toLowerCase()).filter((value) => value.length > 0))].slice(0, 5);
@@ -49,7 +56,7 @@ function clampConfidence(value: number): number {
     return Number((value / 100).toFixed(2));
   }
 
-  return Math.max(0, Math.min(1, value));
+  return Math.max(0, Math.min(1, Number(value.toFixed(4))));
 }
 
 function recoverInferencePayload(raw: unknown): GeminiInference | null {
@@ -212,6 +219,53 @@ Rules:
   throw new Error(`Gemini response schema mismatch: ${parsed.error.message}`);
 }
 
+function normalizeDetailedCandidates(candidates: BreedCandidateDetailed[]): BreedCandidateDetailed[] {
+  return candidates
+    .map((candidate) => ({
+      animalType: candidate.animalType,
+      breedId: candidate.breedId,
+      confidence: clampConfidence(candidate.confidence),
+      name: candidate.name.trim(),
+      source: candidate.source,
+    }))
+    .filter((candidate) => candidate.name.length > 0)
+    .slice(0, 8);
+}
+
+function selectFusedAnimalType(args: {
+  geminiAnimalType: AnimalType | null;
+  geminiConfidence: number;
+  hfAnimalType: AnimalType | null;
+  hfTypeConfidence: number | null;
+  dominantBreedAnimalType: AnimalType | null;
+}): { animalType: AnimalType | null; typeConfidence: number } {
+  if (AI_MATCHING_V2_ENABLED && args.hfAnimalType && (args.hfTypeConfidence ?? 0) >= 0.7) {
+    return {
+      animalType: args.hfAnimalType,
+      typeConfidence: clampConfidence(args.hfTypeConfidence ?? 0),
+    };
+  }
+
+  if (args.geminiAnimalType) {
+    return {
+      animalType: args.geminiAnimalType,
+      typeConfidence: clampConfidence(args.geminiConfidence),
+    };
+  }
+
+  if (args.dominantBreedAnimalType) {
+    return {
+      animalType: args.dominantBreedAnimalType,
+      typeConfidence: clampConfidence(args.hfTypeConfidence ?? 0.55),
+    };
+  }
+
+  return {
+    animalType: null,
+    typeConfidence: clampConfidence(args.geminiConfidence),
+  };
+}
+
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
@@ -231,29 +285,101 @@ export async function POST(request: Request) {
     }
 
     const arrayBuffer = await file.arrayBuffer();
-    const base64Image = Buffer.from(arrayBuffer).toString('base64');
+    const imageBuffer = Buffer.from(arrayBuffer);
+    const base64Image = imageBuffer.toString('base64');
 
     const inference = await callGeminiForPhotoAnalysis(base64Image, mimeType);
+    const admin = createSupabaseAdminClient();
+
+    const [breedIndex, hfInference, photoFingerprint] = await Promise.all([
+      loadBreedAliasIndex(admin).catch((error) => {
+        console.error('Failed to load breed aliases for analysis:', error);
+        return {
+          byBreedId: new Map(),
+          byNormalizedAlias: new Map(),
+        };
+      }),
+      AI_MATCHING_V2_ENABLED
+        ? inferHfBreedPredictions(imageBuffer, mimeType).catch((error) => {
+            console.error('Hugging Face breed inference failed:', error);
+            return null;
+          })
+        : Promise.resolve(null),
+      AI_MATCHING_V2_ENABLED ? buildPhotoFingerprintFromBuffer(imageBuffer) : Promise.resolve(null),
+    ]);
+
+    const fusedDetailedCandidates = normalizeDetailedCandidates(
+      fuseBreedCandidates({
+        geminiCandidates: inference.breedCandidates,
+        geminiConfidence: inference.confidence ?? 0,
+        hfPredictions: hfInference?.predictions ?? [],
+        index: breedIndex,
+      }),
+    );
+
+    const dominantBreedAnimalType = inferDominantAnimalType(fusedDetailedCandidates) as AnimalType | null;
+    const hfAnimalType = hfInference?.predictions[0] ? dominantBreedAnimalType : null;
+
+    const { animalType: fusedAnimalType, typeConfidence } = selectFusedAnimalType({
+      dominantBreedAnimalType,
+      geminiAnimalType: inference.animalType ?? null,
+      geminiConfidence: inference.confidence ?? 0,
+      hfAnimalType,
+      hfTypeConfidence: hfInference?.predictions[0]?.score ?? null,
+    });
+
+    const breedCandidatesDetailed =
+      fusedDetailedCandidates.length > 0
+        ? fusedDetailedCandidates
+        : normalizeDetailedCandidates(
+            inference.breedCandidates.map((candidate, index) => ({
+              animalType: null,
+              breedId: null,
+              confidence: clampConfidence(Math.max(0.4, (inference.confidence ?? 0.6) - index * 0.1)),
+              name: candidate,
+              source: 'gemini' as const,
+            })),
+          );
+
+    const breedCandidates = normalizeBreedCandidates(breedCandidatesDetailed.map((candidate) => candidate.name));
+
+    const breedConfidence = clampConfidence(breedCandidatesDetailed[0]?.confidence ?? 0);
+    const geminiConfidence = clampConfidence(inference.confidence ?? 0);
+    const fusedConfidence = clampConfidence((typeConfidence + Math.max(breedConfidence, geminiConfidence)) / 2);
 
     const queryEmbedding = buildReportEmbedding({
-      animalType: inference.animalType ?? null,
-      breedCandidates: inference.breedCandidates,
+      animalType: fusedAnimalType,
+      breedCandidates,
       colorHints: inference.colorHints,
       description: inference.description ?? null,
       gender: inference.gender ?? null,
       size: inference.size ?? null,
     });
 
+    const resolvedGeminiModel = resolveGeminiImageModel(process.env.GEMINI_IMAGE_MODEL);
+
     return NextResponse.json({
       inferred: {
-        animalType: inference.animalType ?? null,
-        breedCandidates: inference.breedCandidates,
+        animalType: fusedAnimalType,
+        breedCandidates,
+        breedCandidatesDetailed,
+        breedConfidence,
         colorHints: inference.colorHints,
-        confidence: inference.confidence ?? 0,
+        confidence: fusedConfidence,
         description: inference.description ?? '',
         gender: inference.gender ?? 'unknown',
         size: inference.size ?? null,
+        sourceConfidences: {
+          gemini: geminiConfidence,
+          hf: hfInference?.predictions[0]?.score != null ? clampConfidence(hfInference.predictions[0].score) : null,
+        },
+        typeConfidence,
       },
+      modelVersions: {
+        breedClassifier: hfInference?.model ?? null,
+        gemini: resolvedGeminiModel,
+      },
+      photoFingerprint,
       queryEmbedding,
     });
   } catch (error) {

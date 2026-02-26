@@ -345,6 +345,8 @@ export async function GET(request: Request) {
     let reportSubmitted = 0;
     let quickSearchAnalyses = 0;
     let reportFormAnalyses = 0;
+    let lowConfidenceSuppressed = 0;
+    let staleRestoredResults = 0;
 
     const sessions = new Map<string, SessionAggregate>();
     const topOpenedAnimalCounts = new Map<string, number>();
@@ -366,6 +368,13 @@ export async function GET(request: Request) {
       if (row.event_name === 'analysis_completed') {
         analysisCompleted += 1;
         const source = getMetadataSource(row.metadata);
+        const metadata = row.metadata ?? {};
+        if (metadata.lowConfidenceSuppressed === true) {
+          lowConfidenceSuppressed += 1;
+        }
+        if (metadata.restoredStaleResults === true) {
+          staleRestoredResults += 1;
+        }
         if (source === 'listing_quick_search') {
           quickSearchAnalyses += 1;
         }
@@ -545,6 +554,8 @@ export async function GET(request: Request) {
         reportSubmitted,
         sessionsWithNearExact,
         sessionsWithOpens,
+        lowConfidenceSuppressed,
+        staleRestoredResults,
       },
       trends: {
         falsePositiveFlagRate,
