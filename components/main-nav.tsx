@@ -23,6 +23,7 @@ import {
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ThemeSwitcher } from '@/components/theme-switcher';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 
 interface UserSummary {
@@ -168,6 +169,8 @@ export function MainNav() {
             </SelectContent>
           </Select>
 
+          <ThemeSwitcher />
+
           {user?.email ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -219,7 +222,7 @@ export function MainNav() {
 
             <div className="mt-3 border-t pt-3">
               <div className="text-xs font-medium text-muted-foreground">{t('nav.language')}</div>
-              <div className="mt-2">
+              <div className="mt-2 flex items-center justify-between gap-2">
                 <Select value={locale} onValueChange={onLocaleChange}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder={t('nav.language')} />
@@ -229,6 +232,7 @@ export function MainNav() {
                     <SelectItem value="en">{t('locales.en')}</SelectItem>
                   </SelectContent>
                 </Select>
+                <ThemeSwitcher />
               </div>
             </div>
 

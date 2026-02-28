@@ -144,6 +144,7 @@
 
 .dark {
   --background: oklch(0.15 0.015 49);
+  --header-bg: oklch(0.17 0.015 49);
   --foreground: oklch(0.98 0 0);
   --card: oklch(0.17 0.015 49);
   --card-foreground: oklch(0.98 0 0);
@@ -155,12 +156,12 @@
   --secondary-foreground: oklch(0.9 0.146 49);
   --muted: oklch(0.25 0.01 49);
   --muted-foreground: oklch(0.75 0.022 49);
-  --accent: oklch(0.38 0.015 49);
+  --accent: oklch(0.21 0.01 0);
   --accent-foreground: oklch(0.98 0 0);
   --destructive: oklch(0.69 0.2 23.9);
   --destructive-foreground: oklch(0 0 0);
-  --border: oklch(0.29 0.01 49);
-  --input: oklch(0.29 0.01 49);
+  --border: oklch(0.25 0.015 49); /* updated from very light to fit dark mode better */
+  --input: oklch(0.25 0.015 49);
   --ring: oklch(0.635 0.146 49);
   --chart-1: oklch(0.35 0.146 49);
   --chart-2: oklch(0.55 0.146 49);
@@ -187,6 +188,10 @@
 }
 
 @layer base {
+  * {
+    border-color: var(--border);
+  }
+
   body {
     background-color: var(--background);
     color: var(--foreground);
@@ -200,4 +205,62 @@
   h4 {
     font-family: var(--font-heading);
   }
+}
+
+@custom-variant theme-akita (&:is(.theme-akita *));
+
+.theme-akita {
+  --background: oklch(0.96 0.03 90); /* light cream/yellowish */
+  --header-bg: oklch(0.85 0.08 70); /* warm orangeish/brown */
+  --foreground: oklch(0.2 0.02 50); /* very dark brown/charcoal */
+  --card: oklch(0.98 0.01 90);
+  --card-foreground: oklch(0.2 0.02 50);
+  --popover: oklch(0.98 0.01 90);
+  --popover-foreground: oklch(0.2 0.02 50);
+  --primary: oklch(0.65 0.15 50); /* Akita orange-brown */
+  --primary-foreground: oklch(1 0 0); /* white */
+  --secondary: oklch(0.9 0.05 70);
+  --secondary-foreground: oklch(0.3 0.05 50);
+  --muted: oklch(0.92 0.02 85);
+  --muted-foreground: oklch(0.4 0.03 50);
+  --accent: oklch(0.92 0.08 70);
+  --accent-foreground: oklch(0.2 0.02 50);
+  --destructive: oklch(0.6 0.2 30);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.2 0.02 50);
+  --input: oklch(0.2 0.02 50);
+  --ring: oklch(0.65 0.15 50);
+
+  --chart-1: oklch(0.65 0.15 50);
+  --chart-2: oklch(0.7 0.12 60);
+  --chart-3: oklch(0.75 0.09 70);
+  --chart-4: oklch(0.8 0.06 80);
+  --chart-5: oklch(0.85 0.03 90);
+
+  --sidebar: oklch(0.96 0.03 90);
+  --sidebar-foreground: oklch(0.2 0.02 50);
+  --sidebar-primary: oklch(0.65 0.15 50);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.92 0.08 70);
+  --sidebar-accent-foreground: oklch(0.2 0.02 50);
+  --sidebar-border: oklch(0.2 0.02 50);
+  --sidebar-ring: oklch(0.65 0.15 50);
+
+  /* pixel art look: hard radius, pixel font */
+  --radius: 0rem;
+  --font-sans: var(--font-heading); /* Use the pixel square font for everything */
+  --font-serif: var(--font-heading);
+  --font-mono: var(--font-heading);
+
+  /* hard black/dark shadows for pixel art */
+  --shadow-color: oklch(0 0 0);
+  --shadow-opacity: 1;
+  --shadow-2xs: 2px 2px 0 0 var(--shadow-color);
+  --shadow-xs: 2px 2px 0 0 var(--shadow-color);
+  --shadow-sm: 4px 4px 0 0 var(--shadow-color);
+  --shadow: 4px 4px 0 0 var(--shadow-color);
+  --shadow-md: 6px 6px 0 0 var(--shadow-color);
+  --shadow-lg: 8px 8px 0 0 var(--shadow-color);
+  --shadow-xl: 12px 12px 0 0 var(--shadow-color);
+  --shadow-2xl: 16px 16px 0 0 var(--shadow-color);
 }
