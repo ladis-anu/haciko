@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, Mars, Venus } from 'lucide-react';
+import { Check, MapPin, Mars, Venus } from 'lucide-react';
 
 import type { PaymentStatus, PromotionStatus } from '#shared/types';
 import { Button } from '@/components/ui/button';
@@ -137,7 +137,12 @@ export function AnimalCard({ animal, interactive = true }: { animal: AnimalListI
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground">
-          {location && <div>{location}</div>}
+          {location && (
+            <div className="flex items-center gap-1">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              <span>{location}</span>
+            </div>
+          )}
           <div>
             {eventDateLabel}: {lastSeen ? lastSeen.toLocaleDateString() : t('common.notProvided')}
           </div>

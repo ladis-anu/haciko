@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Check } from 'lucide-react';
+import { Check, MapPin, PawPrint, User } from 'lucide-react';
 
 import { AnimalCard } from '@/components/animal-card';
 import type { AnimalListItem } from '@/components/animal-card';
@@ -423,7 +423,10 @@ export default async function AnimalDetailPage({ params }: PageProps) {
 
             <Card>
               <CardHeader>
-                <CardTitle>{t('form.report.animalInfo')}</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <PawPrint className="h-5 w-5" aria-hidden="true" />
+                  {t('form.report.animalInfo')}
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <div>
@@ -475,7 +478,8 @@ export default async function AnimalDetailPage({ params }: PageProps) {
 
             <Card>
               <CardHeader>
-                <CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <MapPin className="h-5 w-5" aria-hidden="true" />
                   {animal.event_type === 'lost' ? t('pages.animal.locationLost') : t('pages.animal.locationFound')}
                 </CardTitle>
               </CardHeader>
@@ -505,7 +509,8 @@ export default async function AnimalDetailPage({ params }: PageProps) {
 
             <Card>
               <CardHeader>
-                <CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5" aria-hidden="true" />
                   {animal.event_type === 'lost'
                     ? t('form.report.contactInfoOwner')
                     : t('form.report.contactInfoFinder')}
