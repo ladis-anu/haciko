@@ -152,3 +152,42 @@ This updates existing rows by source URL (e.g., `photo_url`, `additional_comment
 
 - Import script prefers `psidetektiv-phase1-listings-v2.json`; if missing, it falls back to `psidetektiv-phase1-listings.json`.
 - Dates are normalized to `YYYY-MM-DD` for DB fields.
+
+## Rescue stations scrape/import workflow
+
+This project includes scripts to pull rescue-station profiles from zvirevnouzi.cz and push them into:
+
+- `public.rescue_station`
+- `public.rescue_station_photo`
+- `public.rescue_station_region`
+
+### 1) Pull (scrape) stations to JSON
+
+```bash
+node scripts/rescue-stations-scrape.mjs
+```
+
+Output file:
+
+- `rescue-stations-source.json`
+
+### 2) Push (import) stations to Supabase
+
+Required environment variables:
+
+- `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`)
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+Run import:
+
+```bash
+node scripts/rescue-stations-import-to-db.mjs
+```
+
+### 3) Repair existing imported rows
+
+When parser behavior changes and you need to overwrite existing source rows:
+
+```bash
+REPAIR_EXISTING=1 node scripts/rescue-stations-import-to-db.mjs
+```

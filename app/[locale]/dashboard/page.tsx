@@ -111,9 +111,14 @@ export default async function DashboardPage({ params }: PageProps) {
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">{t('pages.dashboard.title')}</h1>
         {isReportAdmin ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/${locale}/dashboard/ai-matching`}>{t('pages.dashboardAi.openAdmin')}</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/${locale}/dashboard/rescue-stations`}>{t('pages.rescueStations.admin.title')}</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/${locale}/dashboard/ai-matching`}>{t('pages.dashboardAi.openAdmin')}</Link>
+            </Button>
+          </div>
         ) : null}
       </div>
       {animals.length === 0 ? (

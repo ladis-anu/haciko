@@ -15,13 +15,17 @@ test('homepage has expected elements', async ({ page }) => {
 
   // Expect the header navigation to be visible
   await expect(page.getByRole('navigation', { name: /^(Main navigation|Hlavní navigace)$/ })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: /^(Top navigation|Horní navigace)$/ })).toBeVisible();
 
   // Desktop nav (shadcn NavigationMenu) should be visible at default viewport
-  await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible();
+  const desktopMainNav = page.getByRole('navigation', { name: 'Main', exact: true });
+  await expect(desktopMainNav).toBeVisible();
 
   // Expect the "Lost" and "Found" links to be visible
   await expect(page.getByRole('link', { name: /^(Lost Animals|Ztracená zvířata)$/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /^(Found Animals|Nalezená zvířata)$/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^(Rescue Stations|Záchranné stanice)$/ })).toBeVisible();
+  await expect(desktopMainNav.getByRole('link', { name: /^(Rescue Stations|Záchranné stanice)$/ })).toHaveCount(0);
 
   // Expect the "Login" action to be visible
   await expect(page.getByRole('link', { name: /^(Login|Přihlásit se)$/ })).toBeVisible();

@@ -1,0 +1,1465 @@
+{
+  "generated_at": "2026-03-02T22:44:52.596Z",
+  "source_list_url": "https://www.zvirevnouzi.cz/zachranne-stanice/",
+  "stations": [
+    {
+      "address": "Kateřina 39, 35134, Skalná",
+      "coverage_area": "Aš, Cheb + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/8E9C86BE-6F04-460C-B80F-B7EA6F19405B.jpeg",
+      "email": "marketa.hruskova@muzeumfl.cz",
+      "gallery": [
+        {
+          "alt": "DSC04376",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04376.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04376-262x160.jpg"
+        },
+        {
+          "alt": "DSC04591",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04591.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04591-262x160.jpg"
+        }
+      ],
+      "map_label": "39, 351 34 Skalná Kateřina, Česko",
+      "map_lat": 50.1469864,
+      "map_lng": 12.4021912,
+      "name": "SOOS",
+      "phone": "+420731824390",
+      "station_type": "Stanice pro záchranu živočichů Soos",
+      "website_url": "https://www.muzeum-frantiskovylazne.cz/cz/",
+      "region_key": "west_bohemia",
+      "slug": "soos",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Soos",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/soos/"
+    },
+    {
+      "address": "Bublava 686, 35801, Kraslice",
+      "coverage_area": "Karlovy Vary, Kraslice, Sokolov + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Drosera.jpg",
+      "email": "droserabublava@centrum.cz",
+      "gallery": [
+        {
+          "alt": "mor-veverky3",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/mor-veverky3.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/mor-veverky3-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/KN.-1.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/KN.-1-262x160.jpg"
+        },
+        {
+          "alt": "Ježčata__ZS-Drosera",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Jezcata__ZS-Drosera.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Jezcata__ZS-Drosera-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/03.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/03-262x160.jpg"
+        }
+      ],
+      "map_label": "686, 358 01 Bublava, Severozápad Česko",
+      "map_lat": 50.3734961,
+      "map_lng": 12.5010681,
+      "name": "Bublava",
+      "phone": "+420606840500",
+      "station_type": "Záchranná stanice Drosera",
+      "website_url": "https://www.droserabublava.cz",
+      "region_key": "west_bohemia",
+      "slug": "bublava",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Bublava",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/bublava/"
+    },
+    {
+      "address": "Studánka 228, 34701, Tachov",
+      "coverage_area": "Mariánské Lázně, Stříbro, Tachov + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0240.jpg",
+      "email": "orjana@seznam.cz",
+      "gallery": [
+        {
+          "alt": "DSC0321",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC0321.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC0321-262x160.jpg"
+        },
+        {
+          "alt": "5314_4873560931641_654427872_n1",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/5314_4873560931641_654427872_n1.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/5314_4873560931641_654427872_n1-262x160.jpg"
+        },
+        {
+          "alt": "DSC_0117",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0117.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0117-262x160.jpg"
+        },
+        {
+          "alt": "DSC_0220",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0220.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0220-262x160.jpg"
+        }
+      ],
+      "map_label": "228, 347 01 Studánka, Jihozápad Česko",
+      "map_lat": 49.7741696,
+      "map_lng": 12.6068115,
+      "name": "Tachov",
+      "phone": "+420608154180",
+      "station_type": "ZO ČSOP TOS – záchranná stanice Tachov",
+      "website_url": "https://zachrannastanicezivocichutachov.estranky.cz",
+      "region_key": "west_bohemia",
+      "slug": "tachov",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Tachov",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/tachov/"
+    },
+    {
+      "address": "Švermova 748/II, 33701, Rokycany",
+      "coverage_area": "Beroun, Hořovice, Rokycany + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Rokycany.jpg",
+      "email": "pavel.moulis@tiscali.cz",
+      "gallery": [
+        {
+          "alt": "IMG_1778",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1778.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1778-262x160.jpg"
+        },
+        {
+          "alt": "DSC07641",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC07641.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC07641-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kuna-skalni-mladata.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kuna-skalni-mladata-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Lyska-mlade.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Lyska-mlade-262x160.jpg"
+        }
+      ],
+      "map_label": "Švermova 748, 337 01 Rokycany, Jihozápad Česko",
+      "map_lat": 49.7386816,
+      "map_lng": 13.5955811,
+      "name": "Rokycany",
+      "phone": "+420603239922",
+      "station_type": "ZO ČSOP Rokycany",
+      "website_url": "http://www.csop.erc.cz",
+      "region_key": "west_bohemia",
+      "slug": "rokycany",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Rokycany",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/rokycany/"
+    },
+    {
+      "address": "Zábělská 75, 31219, Plzeň",
+      "coverage_area": "Domažlice, Horšovský Týn, Kralovice, Nýřany, Plzeň + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Desop.jpg",
+      "email": "ptactvo@desop.cz",
+      "gallery": [
+        {
+          "alt": "Kalous-pustovka-2014-38",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kalous-pustovka-2014-38.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kalous-pustovka-2014-38-262x160.jpg"
+        },
+        {
+          "alt": "Školení-HZS-Plzeň-2014-80",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Skoleni-HZS-Plzen-2014-80.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Skoleni-HZS-Plzen-2014-80-262x160.jpg"
+        },
+        {
+          "alt": "foto-užovka",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto-uzovka.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto-uzovka-262x160.jpg"
+        },
+        {
+          "alt": "L",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/L.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/L-262x160.jpg"
+        }
+      ],
+      "map_label": "Zábělská 1512/75, 312 00 Plzeň, Jihozápad Česko",
+      "map_lat": 49.7599775,
+      "map_lng": 13.4307861,
+      "name": "Plzeň",
+      "phone": "+420777145960",
+      "station_type": "DES OP Záchranná stanice živočichů Plzeň",
+      "website_url": "https://www.desop.cz",
+      "region_key": "west_bohemia",
+      "slug": "plzen",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Plzeň",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/plzen/"
+    },
+    {
+      "address": "Plzeňská 55, 33561, Spálené Poříčí",
+      "coverage_area": "Blovice, Horažďovice, Klatovy, Nepomuk, Přeštice, Stod, Sušice + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/ZS-Spalene-Porici-2.jpg",
+      "email": "porici@ekocentrum.cz",
+      "gallery": [
+        {
+          "alt": "IMG_0152-potáplice",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0152-potaplice.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0152-potaplice-262x160.jpg"
+        },
+        {
+          "alt": "IMG_9606",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_9606.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_9606-262x160.jpg"
+        },
+        {
+          "alt": "kalousi-ušatí-autor-Petr-Jandík",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kalousi-usati-autor-Petr-Jandik.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kalousi-usati-autor-Petr-Jandik-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Lunak-cerveny-znacen-v-Nemecku.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Lunak-cerveny-znacen-v-Nemecku-262x160.jpg"
+        }
+      ],
+      "map_label": "Plzeňská 55, 335 61 Spálené Poříčí, Jihozápad Česko",
+      "map_lat": 49.6107099,
+      "map_lng": 13.5955811,
+      "name": "Spálené Poříčí",
+      "phone": "+420724759455",
+      "station_type": "Ekocentrum ČSOP",
+      "website_url": "https://www.ekocentrum.cz",
+      "region_key": "west_bohemia",
+      "slug": "spalene-porici",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Spálené Poříčí",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/spalene-porici/"
+    },
+    {
+      "address": "1. máje 260, 38501, Vimperk",
+      "coverage_area": "Vimperk, Prachatice, území NP Šumava + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Klasterec.png",
+      "email": "jan.mokry@npsumava.cz",
+      "gallery": [
+        {
+          "alt": "IMG_0001",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0001.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0001-262x160.jpg"
+        },
+        {
+          "alt": "IMG_0172",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0172.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0172-262x160.jpg"
+        },
+        {
+          "alt": "IMG_0546",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0546.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0546-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P5193143.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P5193143-262x160.jpg"
+        }
+      ],
+      "map_label": "1. máje 260/19, 385 01 Vimperk Hrabice, Jihozápad Česko",
+      "map_lat": 49.0522703,
+      "map_lng": 13.7823486,
+      "name": "Klášterec",
+      "phone": "+420731530223",
+      "station_type": "Stanice pro handicapovaná zvířata Klášterec u Vimperka, Správa Národního parku a chráněné krajinné oblasti Šumava",
+      "website_url": "https://www.npsumava.cz/navstivte-sumavu/navstevnicka-centra/stanice-pro-handicapovana-zvirata/",
+      "region_key": "west_bohemia",
+      "slug": "klasterec",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Klášterec",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/klasterec/"
+    },
+    {
+      "address": "Horní Žďár 50, 36301, Ostrov",
+      "coverage_area": "Ostrov + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Voliery.jpg",
+      "email": "macik.simkova@seznam.cz",
+      "gallery": [],
+      "map_label": "363 01 Ostrov Horní Žďár, Česko",
+      "map_lat": 50.3384489,
+      "map_lng": 12.9473877,
+      "name": "Ostrov",
+      "phone": "+420776669084",
+      "station_type": "Ostrovský Macík, z.s.",
+      "website_url": "https://macik.websnadno.cz",
+      "region_key": "west_bohemia",
+      "slug": "ostrov",
+      "source_region_label": "Západní Čechy",
+      "source_station_label": "Ostrov",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/ostrov/"
+    },
+    {
+      "address": "Šichtův důl 5076, 43001, Chomutov",
+      "coverage_area": "Chomutov, Kadaň, Podbořany, Most + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Chomutov.jpg",
+      "email": "zoolog@zoopark.cz",
+      "gallery": [
+        {
+          "alt": "kane-handicap",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kane-handicap.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kane-handicap-262x160.jpg"
+        },
+        {
+          "alt": "IMG_8515",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_8515.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_8515-262x160.jpg"
+        },
+        {
+          "alt": "IMG_1322",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1322.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1322-262x160.jpg"
+        },
+        {
+          "alt": "foto2",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto2.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto2-262x160.jpg"
+        }
+      ],
+      "map_label": "Šichtův důl 5076, 430 01 Chomutov, Severozápad Česko",
+      "map_lat": 50.4784827,
+      "map_lng": 13.4307861,
+      "name": "Chomutov",
+      "phone": "+420778755177",
+      "station_type": "Zoopark Chomutov, p. o.",
+      "website_url": "https://zoopark.cz",
+      "region_key": "northwest_bohemia",
+      "slug": "chomutov",
+      "source_region_label": "Severozápadní Čechy",
+      "source_station_label": "Chomutov",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/chomutov/"
+    },
+    {
+      "address": "Dolní Týnec 39, 41201, Litoměřice",
+      "coverage_area": "Bílina, Česká Lípa, Děčín, Litoměřice, Litvínov, Louny, Lovosice, Nový Bor, Roudnice nad Labem, Rumburk, Teplice, Ústí nad Labem, Varnsdorf, Žatec + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Falco.jpg",
+      "email": "ZS-Falco@seznam.cz",
+      "gallery": [
+        {
+          "alt": "KONICA MINOLTA DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Falco_Nova_odchovna.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Falco_Nova_odchovna-262x160.jpg"
+        },
+        {
+          "alt": "KONICA MINOLTA DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kazdorocne_ve_stanici_pecuji_o_vice_nez_600_zvirat.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kazdorocne_ve_stanici_pecuji_o_vice_nez_600_zvirat-262x160.jpg"
+        },
+        {
+          "alt": "DSC01990",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC01990.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC01990-262x160.jpg"
+        },
+        {
+          "alt": "IMG_20181010_100228",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_20181010_100228.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_20181010_100228-262x160.jpg"
+        }
+      ],
+      "map_label": "39, 412 01 Dolní Týnec, Severozápad Česko",
+      "map_lat": 50.5971862,
+      "map_lng": 14.2437744,
+      "name": "Falco",
+      "phone": "+420606280121",
+      "station_type": "Záchranná stanice FALCO",
+      "website_url": "https://www.zsfalco.cz",
+      "region_key": "northwest_bohemia",
+      "slug": "falco",
+      "source_region_label": "Severozápadní Čechy",
+      "source_station_label": "Dolní Týnec",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/falco/"
+    },
+    {
+      "address": "Ostašovská 570, 46011, Liberec 11",
+      "coverage_area": "Frýdlant, Liberec, Jablonec nad Nisou, Tanvald (bez území NP Krkonoše a jeho ochranného pásma), Turnov, Železný Brod + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Liberec-celkovy-pohled.jpg",
+      "email": "zsarcha@zooliberec.cz",
+      "gallery": [
+        {
+          "alt": "lasice-mládě",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/lasice-mlade.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/lasice-mlade-262x160.jpg"
+        },
+        {
+          "alt": "labuť-na-novém-jezírku",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/labut-na-novem-jezirku.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/labut-na-novem-jezirku-262x160.jpg"
+        },
+        {
+          "alt": "kojení-ježka",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kojeni-jezka.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kojeni-jezka-262x160.jpg"
+        },
+        {
+          "alt": "kolouch",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kolouch.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/kolouch-262x160.jpg"
+        }
+      ],
+      "map_label": "Ostašovská 570, 460 01 Liberec, Severovýchod Česko",
+      "map_lat": 50.7712078,
+      "map_lng": 15.03479,
+      "name": "Liberec",
+      "phone": "+420728040610",
+      "station_type": "Centrum pro zvířata v nouzi při ZOO Liberec",
+      "website_url": "https://zooliberec.cz/services/archa-2/",
+      "region_key": "northwest_bohemia",
+      "slug": "liberec",
+      "source_region_label": "Severozápadní Čechy",
+      "source_station_label": "Liberec",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/liberec/"
+    },
+    {
+      "address": "Mezi Rolemi, 15800, Praha 5 - Jinonice",
+      "coverage_area": "Hlavní město Praha + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Praha.jpg",
+      "email": "zachranazvirat@lesy-praha.cz",
+      "gallery": [
+        {
+          "alt": "P1020034",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1020034.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1020034-262x160.jpg"
+        },
+        {
+          "alt": "Školení-HZS-Plzeň-2014-80",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Skoleni-HZS-Plzen-2014-80-1.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Skoleni-HZS-Plzen-2014-80-1-262x160.jpg"
+        },
+        {
+          "alt": "foto-užovka",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto-uzovka-1.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto-uzovka-1-262x160.jpg"
+        },
+        {
+          "alt": "L",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/L-1.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/L-1-262x160.jpg"
+        }
+      ],
+      "map_label": "Mezi Rolemi, 158 00 Hlavní město Praha, Praha Česko",
+      "map_lat": 50.0500848,
+      "map_lng": 14.3756104,
+      "name": "Praha",
+      "phone": "+420773772771",
+      "station_type": "Záchranná stanice hl. m. Prahy pro volně žijící živočichy",
+      "website_url": "https://lhmp.cz/zachranna-stanice/",
+      "region_key": "central_bohemia",
+      "slug": "praha",
+      "source_region_label": "Střední Čechy",
+      "source_station_label": "Praha",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/praha/"
+    },
+    {
+      "address": "Velký Chlumec 71, 26724, Hostomice pod Brdy",
+      "coverage_area": "Černošice + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_20200208_131253.jpg",
+      "email": "zvireci.pohotovost@seznam.cz",
+      "gallery": [],
+      "map_label": "71, 267 24 Velký Chlumec, Střední Čechy Česko",
+      "map_lat": 49.8238091,
+      "map_lng": 14.0899658,
+      "name": "Velký Chlumec",
+      "phone": "+420725240122",
+      "station_type": "Záchranná stanice Velký Chlumec",
+      "website_url": "https://www.zachrannastanice.com",
+      "region_key": "central_bohemia",
+      "slug": "velky-chlumec",
+      "source_region_label": "Střední Čechy",
+      "source_station_label": "Velký Chlumec",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/velky-chlumec/"
+    },
+    {
+      "address": "Brandýsek Olšany 248, 27341, Brandýsek",
+      "coverage_area": "Kladno, Kralupy nad Vltavou, Mělník, Neratovice, Rakovník, Slaný + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Aves.jpg",
+      "email": "zachr.stanice@seznam.cz",
+      "gallery": [
+        {
+          "alt": "P1070298",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1070298.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1070298-262x160.jpg"
+        },
+        {
+          "alt": "P1090555",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1090555.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1090555-262x160.jpg"
+        },
+        {
+          "alt": "P1100236",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1100236.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/P1100236-262x160.jpg"
+        },
+        {
+          "alt": "AvesKladno",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/AvesKladno.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/AvesKladno-262x160.jpg"
+        }
+      ],
+      "map_label": "248, 273 41 Brandýsek, Střední Čechy Česko",
+      "map_lat": 50.1839335,
+      "map_lng": 14.1448975,
+      "name": "Kladno Čabárna",
+      "phone": "+420723468462",
+      "station_type": "Záchranná stanice AVES",
+      "website_url": "https://www.zachr-stanice.cz",
+      "region_key": "central_bohemia",
+      "slug": "kladno-cabarna",
+      "source_region_label": "Střední Čechy",
+      "source_station_label": "Čabárna",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/kladno-cabarna/"
+    },
+    {
+      "address": "Hrachov 13, 26256, Hrachov",
+      "coverage_area": "Dobříš, Příbram, Sedlčany, Soběslav, Tábor, Votice + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ochrana-fauny-Hrachov.jpg",
+      "email": "info@ochranafauny.cz",
+      "gallery": [
+        {
+          "alt": "DSC_0230",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0230.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0230-262x160.jpg"
+        },
+        {
+          "alt": "DSC_0433",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0433.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0433-262x160.jpg"
+        },
+        {
+          "alt": "DSC_0436",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0436.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0436-262x160.jpg"
+        },
+        {
+          "alt": "Ochrana-fauny_083",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ochrana-fauny_083.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ochrana-fauny_083-262x160.jpg"
+        }
+      ],
+      "map_label": "13, 262 56 Hrachov, Střední Čechy Česko",
+      "map_lat": 49.6676278,
+      "map_lng": 14.2987061,
+      "name": "Hrachov",
+      "phone": "+420603259902",
+      "station_type": "Centrum Ochrany fauny ČR",
+      "website_url": "https://www.ochranafauny.cz",
+      "region_key": "central_bohemia",
+      "slug": "hrachov",
+      "source_region_label": "Střední Čechy",
+      "source_station_label": "Hrachov u Sedlčan",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/hrachov/"
+    },
+    {
+      "address": "Na Zálesí 1473, 29001, Poděbrady",
+      "coverage_area": "Brandýs n.L.-S.Boleslav, Český Brod, Hořice v Podkrkonoší (částečně, západně od obcí Ostroměř, Nové Smrkovice, Sylvárův Újezd mimo tyto obce), Hradec Králové (částečně, západně od obcí Lodín, Nechanice, Boharyně, Roudnice, Syrovátka a Osičky mimo tyto obce), Jičín (částečně, západně od obcí Choteč a Mlázovice mimo tyto obce), Kolín, Lysá nad Labem, Mladá Boleslav, Mnichovo Hradiště, Nový Bydžov, Nymburk, Poděbrady + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Polabi-Huslik.jpg",
+      "email": "stanice.huslik@seznam.cz",
+      "gallery": [
+        {
+          "alt": "CI4A0601",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/CI4A0601.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/CI4A0601-262x160.jpg"
+        },
+        {
+          "alt": "20170503_155119",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/20170503_155119.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/20170503_155119-262x160.jpg"
+        },
+        {
+          "alt": "20170617_155958",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/20170617_155958.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/20170617_155958-262x160.jpg"
+        },
+        {
+          "alt": "20170822_210253",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/20170822_210253.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/20170822_210253-262x160.jpg"
+        }
+      ],
+      "map_label": "Na Zálesí, 290 02 Poděbrady Zátiší, Střední Čechy Česko",
+      "map_lat": 50.1417059,
+      "map_lng": 15.1446533,
+      "name": "Huslík",
+      "phone": "+420603864822",
+      "station_type": "Stanice pro handicapované živočichy",
+      "website_url": "https://www.stanicehuslik.cz",
+      "region_key": "central_bohemia",
+      "slug": "huslik",
+      "source_region_label": "Střední Čechy",
+      "source_station_label": "Huslík",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/huslik/"
+    },
+    {
+      "address": "Vlašim 1947, 25801, Vlašim",
+      "coverage_area": "Benešov, Čáslav, Humpolec, Kutná Hora, Pacov, Pelhřimov, Říčany, Vlašim + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Vlasim-areal-paraZOO-foto-Petr-Zapletal.jpg",
+      "email": "stanice@csop.cz",
+      "gallery": [
+        {
+          "alt": "krmení-mláďat",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/krmeni-mladat.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/krmeni-mladat-262x160.jpg"
+        },
+        {
+          "alt": "mláďata-kachny-divoké",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/mladata-kachny-divoke.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/mladata-kachny-divoke-262x160.jpg"
+        },
+        {
+          "alt": "veterinární-zákrok-u-káně",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/veterinarni-zakrok-u-kane.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/veterinarni-zakrok-u-kane-262x160.jpg"
+        },
+        {
+          "alt": "DSC_9089",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_9089.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_9089-262x160.jpg"
+        }
+      ],
+      "map_label": "1947, 258 01 Vlašim, Střední Čechy Česko",
+      "map_lat": 49.7244792,
+      "map_lng": 14.9249268,
+      "name": "Vlašim",
+      "phone": "+420777800460",
+      "station_type": "Záchranná stanice pro živočichy Vlašim",
+      "website_url": "https://www.pomoczviratum.cz",
+      "region_key": "central_bohemia",
+      "slug": "vlasim",
+      "source_region_label": "Střední Čechy",
+      "source_station_label": "Vlašim",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/vlasim/"
+    },
+    {
+      "address": "Nová Ves 10, 39701, Čížová",
+      "coverage_area": "Blatná, Milevsko, Písek, Strakonice, Vodňany + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Makov.jpg",
+      "email": "csop.makov@gmail.com",
+      "gallery": [
+        {
+          "alt": "5makov",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/5makov.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/5makov-262x160.jpg"
+        },
+        {
+          "alt": "IMG_0080x",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0080x.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0080x-262x160.jpg"
+        },
+        {
+          "alt": "IMG_6297",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_6297.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_6297-262x160.jpg"
+        },
+        {
+          "alt": "MakovIMG_6628x",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/MakovIMG_6628x.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/MakovIMG_6628x-262x160.jpg"
+        }
+      ],
+      "map_label": "10, 397 01 Nová Ves, Jihozápad Česko",
+      "map_lat": 49.3609115,
+      "map_lng": 14.1009521,
+      "name": "Makov",
+      "phone": "+420737766947",
+      "station_type": "Hájenka Makov",
+      "website_url": "https://www.makov.cz",
+      "region_key": "south_bohemia",
+      "slug": "makov",
+      "source_region_label": "Jižní Čechy",
+      "source_station_label": "Makov",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/makov/"
+    },
+    {
+      "address": "Rozovy u Temelína, 37341, Hluboká nad Vltavou",
+      "coverage_area": "České Budějovice, Český Krumlov, Dačice, Jindřichův Hradec, Kaplice, Trhové Sviny, Týn nad Vltavou + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/56673230_395525787936563_3356695552333971456_n.jpg",
+      "email": "skala@zoohluboka.cz",
+      "gallery": [
+        {
+          "alt": "007a",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/007a.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/007a-262x160.jpg"
+        },
+        {
+          "alt": "čáp-003",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/cap-003.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/cap-003-262x160.jpg"
+        },
+        {
+          "alt": "IMG_9396-120808-IK-ZooOhr-Podiceps-ruficollis",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_9396-120808-IK-ZooOhr-Podiceps-ruficollis.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_9396-120808-IK-ZooOhr-Podiceps-ruficollis-262x160.jpg"
+        },
+        {
+          "alt": "IMG_9927-120911-IK-ZooOhrSHŽ-krmení-ochrn.orla-H._-albicilla",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_9927-120911-IK-ZooOhrSHZ-krmeni-ochrn.orla-H._-albicilla.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_9927-120911-IK-ZooOhrSHZ-krmeni-ochrn.orla-H._-albicilla-262x160.jpg"
+        }
+      ],
+      "map_label": "373 41 Hluboká nad Vltavou, Jihozápad Česko",
+      "map_lat": 49.0738659,
+      "map_lng": 14.4415283,
+      "name": "Rozovy u Temelína",
+      "phone": "+420602112143",
+      "station_type": "Jihočeská zoologická zahrada Hluboká nad Vltavou",
+      "website_url": "https://www.zoohluboka.cz/zachranna-stanice",
+      "region_key": "south_bohemia",
+      "slug": "rozovy-u-temelina",
+      "source_region_label": "Jižní Čechy",
+      "source_station_label": "Rozovy u Temelína",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/rozovy-u-temelina/"
+    },
+    {
+      "address": "Jateční 311, 37901, Třeboň",
+      "coverage_area": "Dačice, Jindřichův Hradec, Třeboň + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/ZS-Trebon-2.jpg",
+      "email": "trebon@ekocentrumvydra.cz",
+      "gallery": [
+        {
+          "alt": "IMG_1886",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1886.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1886-262x160.jpg"
+        },
+        {
+          "alt": "DSC_0197",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0197.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC_0197-262x160.jpg"
+        },
+        {
+          "alt": "beseda_Pasti_CNFV_2016",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/beseda_Pasti_CNFV_2016.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/beseda_Pasti_CNFV_2016-262x160.jpg"
+        },
+        {
+          "alt": "KomProhlidka_CNFV_2016",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/KomProhlidka_CNFV_2016.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/KomProhlidka_CNFV_2016-262x160.jpg"
+        }
+      ],
+      "map_label": "Jateční 311, 379 01 Třeboň, Jihozápad Česko",
+      "map_lat": 49.0090508,
+      "map_lng": 14.7711182,
+      "name": "Třeboň",
+      "phone": "+420775161018",
+      "station_type": "Ekocentrum Vydra",
+      "website_url": "https://www.ekocentrumvydra.cz",
+      "region_key": "south_bohemia",
+      "slug": "trebon",
+      "source_region_label": "Jižní Čechy",
+      "source_station_label": "Třeboň",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/trebon/"
+    },
+    {
+      "address": "Na Vyhlídce 38, 78963, Ruda nad Moravou",
+      "coverage_area": "Jeseník, Šumperk, Zábřeh + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ruda-cap.jpg",
+      "email": "borneajitka@gmail.com",
+      "gallery": [
+        {
+          "alt": "IMG_2685",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_2685.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_2685-262x160.jpg"
+        },
+        {
+          "alt": "ježečci-001",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/jezecci-001.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/jezecci-001-262x160.jpg"
+        },
+        {
+          "alt": "Některá-zvířata-jsou-ze-stanic-vypouštěna-neprodleně-po-základním-ošetření-jiná-jsou-ve-stanicích-týdny-či-měsíce-Foto-ZS-Ruda",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Nektera-zvirata-jsou-ze-stanic-vypoustena-neprodlene-po-zakladnim-osetreni-jina-jsou-ve-stanicich-tydny-ci-mesice-Foto-ZS-Ruda.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Nektera-zvirata-jsou-ze-stanic-vypoustena-neprodlene-po-zakladnim-osetreni-jina-jsou-ve-stanicich-tydny-ci-mesice-Foto-ZS-Ruda-262x160.jpg"
+        },
+        {
+          "alt": "Ruda",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ruda.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ruda-262x160.jpg"
+        }
+      ],
+      "map_label": "Na vyhlídce 38, 789 63 Ruda nad Moravou, Střední Morava Česko",
+      "map_lat": 49.9865521,
+      "map_lng": 16.8695068,
+      "name": "Ruda",
+      "phone": "+420724618060",
+      "station_type": "Záchranná stanice Ruda nad Moravou",
+      "website_url": "https://www.csopruda.cz",
+      "region_key": "northeast_bohemia",
+      "slug": "ruda",
+      "source_region_label": "Severovýchodní Čechy",
+      "source_station_label": "Ruda",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/ruda/"
+    },
+    {
+      "address": "Legionářská 45 (objekt kasáren), 55101, Jaroměř",
+      "coverage_area": "Broumov, Dobruška, Dvůr Králové nad Labem, Hořice v Podkrkonoší (východně od obcí Ostroměř, Nové Smrkovice, Sylvárův Újezd včetně těchto obcí), Hradec Králové (částečně, východně od obcí Lodín, Nechanice, Boharyně, Roudnice, Syrovátka a Osičky včetně těchto obcí), Jaroměř, Jičín (částečně, východně od obcí Choteč a Mlázovice včetně těchto obcí), Jilemnice, Kostelec nad Orlicí, Náchod, Nová Paka, Nové Město nad Metují, Rychnov nad Kněžnou, Semily (částečně), Trutnov, Vrchlabí (bez území NP Krkonoše a jeho ochranného pásma) + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Jaromer.jpg",
+      "email": "david.cip@jarogroup.org",
+      "gallery": [
+        {
+          "alt": "DSCF0555-bukáček-malý-ochrnutý-na-nohy",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCF0555-bukacek-maly-ochrnuty-na-nohy.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCF0555-bukacek-maly-ochrnuty-na-nohy-262x160.jpg"
+        },
+        {
+          "alt": "DSCF0614-veverka-obecná-vychovaná-od-mláděte-před-návratem-do-přírody",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCF0614-veverka-obecna-vychovana-od-mladete-pred-navratem-do-prirody.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCF0614-veverka-obecna-vychovana-od-mladete-pred-navratem-do-prirody-262x160.jpg"
+        },
+        {
+          "alt": "DSCF0909-krmení-ježka",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCF0909-krmeni-jezka.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCF0909-krmeni-jezka-262x160.jpg"
+        },
+        {
+          "alt": "Jaroměř_vysokoškoláci-u-budek",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Jaromer_vysokoskolaci-u-budek.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Jaromer_vysokoskolaci-u-budek-262x160.jpg"
+        }
+      ],
+      "map_label": "Legionářská 45, 551 01 Jaroměř, Severovýchod Česko",
+      "map_lat": 50.3594803,
+      "map_lng": 15.9356689,
+      "name": "Jaroměř",
+      "phone": "+420731658112",
+      "station_type": "Záchranná stanice ČSOP",
+      "website_url": "https://www.jarojaromer.cz/stanice/",
+      "region_key": "northeast_bohemia",
+      "slug": "jaromer",
+      "source_region_label": "Severovýchodní Čechy",
+      "source_station_label": "Jaroměř",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/jaromer/"
+    },
+    {
+      "address": "Dobrovského 3, 54301, Vrchlabí",
+      "coverage_area": "na území KRNAP a jeho ochranného pásma (části orp Tanvald, Semily, Jilemnice, Vrchlabí, Trutnov) + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/KRNAP-Vrchlabi-zachranna_stanice-2.jpg",
+      "email": "obachtikova@krnap.cz",
+      "gallery": [
+        {
+          "alt": "10383_1",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/10383_1.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/10383_1-262x160.jpg"
+        },
+        {
+          "alt": "Vypouštění ježků zpět do přírody",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/35325_1a.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/35325_1a-262x160.jpg"
+        },
+        {
+          "alt": "akce_Krnap",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/akce_Krnap.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/akce_Krnap-262x160.jpg"
+        },
+        {
+          "alt": "foto_ZS-140",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto_ZS-140.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/foto_ZS-140-262x160.jpg"
+        }
+      ],
+      "map_label": "Správa krkonošského národního parku Dobrovského 3, 543 01 Vrchlabí, Severovýchod Česko",
+      "map_lat": 50.6250731,
+      "map_lng": 15.6170654,
+      "name": "Vrchlabí",
+      "phone": "+420737890559",
+      "station_type": "Záchranná stanice pro handicapované živočichy na území národního parku a ochranného pásma, Správa KRNAP",
+      "website_url": "https://www.krnap.cz/sprava/sprava-krnap/zachranna-stanice/",
+      "region_key": "northeast_bohemia",
+      "slug": "vrchlabi",
+      "source_region_label": "Severovýchodní Čechy",
+      "source_station_label": "Vrchlabí",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/vrchlabi/"
+    },
+    {
+      "address": "Bor u Skutče 47, 53944, Proseč",
+      "coverage_area": "Hlinsko, Holice, Chrudim, Králíky, Litomyšl, Nové Město na Moravě, Pardubice, Polička, Přelouč, Ústí nad Orlicí, Velké Meziříčí, Vysoké Mýto, Žamberk, Žďár nad Sázavou + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Pasicka-expozice.jpg",
+      "email": "stanice@pasicka.cz",
+      "gallery": [
+        {
+          "alt": "DSCN0609",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCN0609.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCN0609-262x160.jpg"
+        },
+        {
+          "alt": "DSCN0624",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCN0624.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCN0624-262x160.jpg"
+        },
+        {
+          "alt": "DSCN0630",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCN0630.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSCN0630-262x160.jpg"
+        },
+        {
+          "alt": "ježci-073",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/jezci-073.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/jezci-073-262x160.jpg"
+        }
+      ],
+      "map_label": "47, 539 44 Bor u Skutče, Severovýchod Česko",
+      "map_lat": 49.8167208,
+      "map_lng": 16.1004639,
+      "name": "Pasíčka",
+      "phone": "+420777678777",
+      "station_type": "ZSaE Pasíčka",
+      "website_url": "https://www.pasicka.cz",
+      "region_key": "bohemian_moravian_border",
+      "slug": "pasicka",
+      "source_region_label": "Českomoravské pomezí",
+      "source_station_label": "Pasíčka",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/pasicka/"
+    },
+    {
+      "address": "Vendolí 42, 56914, Vendolí",
+      "coverage_area": "Blansko, Boskovice, Bystřice nad Pernštejnem, Česká Třebová, Lanškroun, Moravská Třebová, Svitavy, Tišnov + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/vendoli-vol.jpg",
+      "email": "zelene.vendoli@seznam.cz",
+      "gallery": [
+        {
+          "alt": "čáp_Vendolí",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/cap_Vendoli.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/cap_Vendoli-262x160.jpg"
+        },
+        {
+          "alt": "DSC03764",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC03764.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC03764-262x160.jpg"
+        },
+        {
+          "alt": "DSC03966",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC03966.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC03966-262x160.jpg"
+        },
+        {
+          "alt": "DSC04732",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04732.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04732-262x160.jpg"
+        }
+      ],
+      "map_label": "42, 569 14 Vendolí, Severovýchod Česko",
+      "map_lat": 49.7315809,
+      "map_lng": 16.44104,
+      "name": "Vendolí",
+      "phone": "+420732408030",
+      "station_type": "Záchranná stanice volně žijících živočichů Zelené Vendolí",
+      "website_url": "https://www.zelenevendoli.cz",
+      "region_key": "bohemian_moravian_border",
+      "slug": "vendoli",
+      "source_region_label": "Českomoravské pomezí",
+      "source_station_label": "Vendolí",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/vendoli/"
+    },
+    {
+      "address": "Pavlov 22, 58401, Ledeč nad Sázavou",
+      "coverage_area": "Havlíčkův Brod, Chotěboř, Jihlava, Moravské Budějovice, Náměšť nad Oslavou, Světlá nad Sázavou, Telč, Třebíč + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Pavlov.jpg",
+      "email": "stanicepavlov@seznam.cz",
+      "gallery": [
+        {
+          "alt": "IMG_0278",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0278.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_0278-262x160.jpg"
+        },
+        {
+          "alt": "IMG_1548",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1548.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1548-262x160.jpg"
+        },
+        {
+          "alt": "IMG_1825",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1825.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_1825-262x160.jpg"
+        },
+        {
+          "alt": "IMG_3769",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_3769.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/IMG_3769-262x160.jpg"
+        }
+      ],
+      "map_label": "22, 584 01 Pavlov, Česko",
+      "map_lat": 49.7031677,
+      "map_lng": 15.3424072,
+      "name": "Pavlov",
+      "phone": "+420734309798",
+      "station_type": "Stanice Pavlov o.p.s.",
+      "website_url": "https://stanicepavlov.cz",
+      "region_key": "bohemian_moravian_border",
+      "slug": "pavlov",
+      "source_region_label": "Českomoravské pomezí",
+      "source_station_label": "Pavlov",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/pavlov/"
+    },
+    {
+      "address": "Stránské 55, 79351, Břidličná",
+      "coverage_area": "Bruntál, Litovel, Mohelnice, Olomouc, Rýmařov, Šternberk, Uničov + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Stranske-Sovinecko.jpg",
+      "email": "ticha.alca@seznam.cz",
+      "gallery": [
+        {
+          "alt": "02",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/02.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/02-262x160.jpg"
+        },
+        {
+          "alt": "03-1",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/03-1.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/03-1-262x160.jpg"
+        },
+        {
+          "alt": "04",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/04.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/04-262x160.jpg"
+        },
+        {
+          "alt": "100_5105",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/100_5105.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/100_5105-262x160.jpg"
+        }
+      ],
+      "map_label": "55, 793 51 Rýmařov Stránské, Moravskoslezsko Česko",
+      "map_lat": 49.8875565,
+      "map_lng": 17.30896,
+      "name": "Stránské",
+      "phone": "+420777256577",
+      "station_type": "Záchranná stanice Stránské",
+      "website_url": null,
+      "region_key": "north_moravia_silesia",
+      "slug": "stranske",
+      "source_region_label": "Severní Morava a Slezsko",
+      "source_station_label": "Stránské",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/stranske/"
+    },
+    {
+      "address": "Bartošovice 146, 74254, Bartošovice",
+      "coverage_area": "Bílovec, Bohumín, Bystřice pod Hostýnem, Český Těšín, Frenštát pod Radhoštěm, Frýdek-Místek, Frýdlant nad Ostravicí, Havířov, Hlučín, Hranice, Jablunkov, Karviná, Kopřivnice, Kravaře, Krnov, Nový Jičín, Odry, Opava, Orlová, Ostrava, Rožnov pod Radhoštěm, Třinec, Valašské Meziříčí, Vítkov, Vsetín + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Bartosovice.jpg",
+      "email": "zachr.stanice.bartosovice@csopnj.cz",
+      "gallery": [
+        {
+          "alt": "Keywords: plch;hlodavci;savci;p?íroda;zví?ata;stanice;o¨et?ovna",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Plch-lesni-1-1.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Plch-lesni-1-1-262x160.jpg"
+        },
+        {
+          "alt": "Keywords: srnec;savci;sudokopytníci;p?íroda;zví?ata;stanice;o¨et?ovna",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Osirele-srnce-1-1.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Osirele-srnce-1-1-262x160.jpg"
+        },
+        {
+          "alt": "Orel-mořský-instalace-vysílačky-před-vypuštěním-1",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Orel-morsky-instalace-vysilacky-pred-vypustenim-1-1.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Orel-morsky-instalace-vysilacky-pred-vypustenim-1-1-262x160.jpg"
+        },
+        {
+          "alt": "Keywords: savci;¨elmy;psovití;li¨ka;p?íroda;zví?ata;stanice",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Liscata-2-1.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Liscata-2-1-262x160.jpg"
+        },
+        {
+          "alt": "Keywords: srnec;sudokopytníci;savci;p?íroda;zví?ata;stanice;expozice",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Krotka-lidmi-odchovana-srna-1.jpg",
+          "sort_order": 4,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Krotka-lidmi-odchovana-srna-1-262x160.jpg"
+        },
+        {
+          "alt": "Keywords: p?íroda;zví?ata;p?vci;ptáci;králí?ek obecný;stanice;o¨et?ovna",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kralicek-obecny-po-narazu-do-skla-1.jpg",
+          "sort_order": 5,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kralicek-obecny-po-narazu-do-skla-1-262x160.jpg"
+        },
+        {
+          "alt": "Keywords: p?íroda;kán?;ptáci;dravci;krahujcovití;zví?ata;o¨et?ovna;stanice",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kane-lesni-po-stretu-s-autem.jpg",
+          "sort_order": 6,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Kane-lesni-po-stretu-s-autem-262x160.jpg"
+        },
+        {
+          "alt": "Keywords: stanice;expozice;náv¨t?vník",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ekovychova-deti-ve-vystavnim-sale.jpg",
+          "sort_order": 7,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ekovychova-deti-ve-vystavnim-sale-262x160.jpg"
+        }
+      ],
+      "map_label": "146, 742 54 Bartošovice, Moravskoslezsko Česko",
+      "map_lat": 49.6676278,
+      "map_lng": 18.0450439,
+      "name": "Bartošovice",
+      "phone": "+420602271836",
+      "station_type": "ZO ČSOP Nový Jičín – Záchranná stanice a Dům přírody Poodří",
+      "website_url": "https://csopnj.cz",
+      "region_key": "north_moravia_silesia",
+      "slug": "bartosovice",
+      "source_region_label": "Severní Morava a Slezsko",
+      "source_station_label": "Bartošovice",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/bartosovice/"
+    },
+    {
+      "address": "Bezručova 10, 75002, Přerov",
+      "coverage_area": "Lipník nad Bečvou, Přerov + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ornis-prerov.jpg",
+      "email": "ornis@prerovmuzeum.cz",
+      "gallery": [
+        {
+          "alt": "plch-velký",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/plch-velky.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/plch-velky-262x160.jpg"
+        },
+        {
+          "alt": "1-jiřička",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/1-jiricka.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/1-jiricka-262x160.jpg"
+        },
+        {
+          "alt": "10-netopýr",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/10-netopyr.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/10-netopyr-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/D1529047.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/D1529047-262x160.jpg"
+        }
+      ],
+      "map_label": "Bezručova 913/10, 750 02 Přerov, Střední Morava Česko",
+      "map_lat": 49.4609839,
+      "map_lng": 17.4627686,
+      "name": "Přerov",
+      "phone": "+420724947543",
+      "station_type": "Muzeum Komenského v Přerově",
+      "website_url": "https://ornis.cz/zachranna-stanice",
+      "region_key": "south_central_moravia",
+      "slug": "prerov",
+      "source_region_label": "Jižní a Střední Morava",
+      "source_station_label": "Přerov",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/prerov/"
+    },
+    {
+      "address": "Hradišťská 623, 68708, Buchlovice",
+      "coverage_area": "Hodonín, Holešov, Kroměříž, Kyjov, Luhačovice, Otrokovice, Uherské Hradiště, Uherský Brod, Valašské Klobouky, Veselí nad Moravou, Vizovice, Zlín + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Buchlovice.jpg",
+      "email": "stanice.buchlovice@seznam.cz",
+      "gallery": [
+        {
+          "alt": "Zajíc-polní-odchovaný-na-umělé-výživě-foto-Martin-Tomešek-ZS-Buchlovice",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Zajic-polni-odchovany-na-umele-vyzive-foto-Martin-Tomesek-ZS-Buchlovice.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Zajic-polni-odchovany-na-umele-vyzive-foto-Martin-Tomesek-ZS-Buchlovice-262x160.jpg"
+        },
+        {
+          "alt": "Mláďata-plcha-velkého-vypadlá-z-hnízda-foto-M.Tomešek",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Mladata-plcha-velkeho-vypadla-z-hnizda-foto-M.Tomesek.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Mladata-plcha-velkeho-vypadla-z-hnizda-foto-M.Tomesek-262x160.jpg"
+        },
+        {
+          "alt": "Krmení-osiřelých-čápů-bílých-foto-M.Tomešek",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Krmeni-osirelych-capu-bilych-foto-M.Tomesek.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Krmeni-osirelych-capu-bilych-foto-M.Tomesek-262x160.jpg"
+        },
+        {
+          "alt": "Děti-v-ZS-Buchlovice-II-foto-J.Bahula-archiv-čsop-Buchlovice",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Deti-v-ZS-Buchlovice-II-foto-J.Bahula-archiv-csop-Buchlovice.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Deti-v-ZS-Buchlovice-II-foto-J.Bahula-archiv-csop-Buchlovice-262x160.jpg"
+        }
+      ],
+      "map_label": "Hradišťská 623, 687 08 Buchlovice, Střední Morava Česko",
+      "map_lat": 49.0810624,
+      "map_lng": 17.3419189,
+      "name": "Buchlovice",
+      "phone": "+420732250240",
+      "station_type": "ZO ČSOP Buchlovice",
+      "website_url": "http://www.stanicebuchlovice.cz",
+      "region_key": "south_central_moravia",
+      "slug": "buchlovice",
+      "source_region_label": "Jižní a Střední Morava",
+      "source_station_label": "Buchlovice",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/buchlovice/"
+    },
+    {
+      "address": "Komenského náměstí 38, 79827, Němčice nad Hanou",
+      "coverage_area": "Bučovice, Konice, Prostějov, Slavkov u Brna, Vyškov + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Nemcice_morava-042.jpg",
+      "email": "knourkova11@seznam.cz",
+      "gallery": [
+        {
+          "alt": "mládě-veverky-foto-Eva-Zatloukalová-2",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/mlade-veverky-foto-Eva-Zatloukalova-2.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/mlade-veverky-foto-Eva-Zatloukalova-2-262x160.jpg"
+        },
+        {
+          "alt": "OLYMPUS DIGITAL CAMERA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Zajicek.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Zajicek-262x160.jpg"
+        },
+        {
+          "alt": "stanice-den-stromů",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/stanice-den-stromu.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/stanice-den-stromu-262x160.jpg"
+        },
+        {
+          "alt": "Němčice_morava-042-1",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Nemcice_morava-042-1.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Nemcice_morava-042-1-262x160.jpg"
+        }
+      ],
+      "map_label": "Komenského nám. 38, 798 27 Němčice nad Hanou, Střední Morava Česko",
+      "map_lat": 49.3394409,
+      "map_lng": 17.1990967,
+      "name": "Němčice",
+      "phone": "+420602587638",
+      "station_type": "61/06 ZO ČSOP Haná",
+      "website_url": null,
+      "region_key": "south_central_moravia",
+      "slug": "nemcice",
+      "source_region_label": "Jižní a Střední Morava",
+      "source_station_label": "Němčice",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/nemcice/"
+    },
+    {
+      "address": "Štěpánská 4B, 60200, Brno",
+      "coverage_area": "Brno, Šlapanice + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Ptaci-centrum-Brno.jpg",
+      "email": "zdenek.machar@volny.cz",
+      "gallery": [
+        {
+          "alt": "18341999_1314753435306837_2666908225235140251_n",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/18341999_1314753435306837_2666908225235140251_n.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/18341999_1314753435306837_2666908225235140251_n-262x160.jpg"
+        },
+        {
+          "alt": "10592710_669805689801618_8287011267269110860_n",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/10592710_669805689801618_8287011267269110860_n.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/10592710_669805689801618_8287011267269110860_n-262x160.jpg"
+        },
+        {
+          "alt": "4917E868-76F0-4A0D-B6D9-3B5059584D97",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/4917E868-76F0-4A0D-B6D9-3B5059584D97.jpeg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/4917E868-76F0-4A0D-B6D9-3B5059584D97-262x160.jpeg"
+        },
+        {
+          "alt": "347E3BC5-7484-41E1-AF7A-5B61E242B6FA",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/347E3BC5-7484-41E1-AF7A-5B61E242B6FA.jpeg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/347E3BC5-7484-41E1-AF7A-5B61E242B6FA-262x160.jpeg"
+        }
+      ],
+      "map_label": "Štěpánská 310/4b, 602 00 Brno, Jihovýchod Česko",
+      "map_lat": 49.1888842,
+      "map_lng": 16.6278076,
+      "name": "Brno",
+      "phone": "+420602524228",
+      "station_type": "Ptačí centrum Brno",
+      "website_url": "http://www.pomahamezviratkum.cz",
+      "region_key": "south_central_moravia",
+      "slug": "brno",
+      "source_region_label": "Jižní a Střední Morava",
+      "source_station_label": "Brno",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/brno/"
+    },
+    {
+      "address": "Klášter 1, 66461, Rajhrad",
+      "coverage_area": "Břeclav, Ivančice, Hustopeče, Mikulov, Moravský Krumlov, Pohořelice, Znojmo, Židlochovice + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Rajhrad-zachranna_stanice.jpg",
+      "email": "info@draviptaci.cz",
+      "gallery": [
+        {
+          "alt": "DSC02996",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC02996.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC02996-262x160.jpg"
+        },
+        {
+          "alt": "DSC04489",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04489.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC04489-262x160.jpg"
+        },
+        {
+          "alt": "DSC07518",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC07518.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC07518-262x160.jpg"
+        },
+        {
+          "alt": "DSC07618",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC07618.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/DSC07618-262x160.jpg"
+        }
+      ],
+      "map_label": "Klášter 1, 664 61 Rajhrad Čeladice, Jihovýchod Česko",
+      "map_lat": 49.0882578,
+      "map_lng": 16.6099548,
+      "name": "Rajhrad",
+      "phone": "+420606184100",
+      "station_type": "Rajhrad",
+      "website_url": "https://www.draviptaci.cz",
+      "region_key": "south_central_moravia",
+      "slug": "rajhrad",
+      "source_region_label": "Jižní a Střední Morava",
+      "source_station_label": "Rajhrad",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/rajhrad/"
+    },
+    {
+      "address": "U Zoologické zahrady 46, 63500, Brno",
+      "coverage_area": "Kuřim, Rosice + − Leaflet | © OpenStreetMap contributors",
+      "cover_image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Jinacovice-ZOO-Brno.jpg",
+      "email": "ficek@zoobrno.cz",
+      "gallery": [
+        {
+          "alt": "6",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/6.jpg",
+          "sort_order": 0,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/6-262x160.jpg"
+        },
+        {
+          "alt": "7-1",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/7-1.jpg",
+          "sort_order": 1,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/7-1-262x160.jpg"
+        },
+        {
+          "alt": "Foto-1-netopýr-jižní",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Foto-1-netopyr-jizni.jpg",
+          "sort_order": 2,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Foto-1-netopyr-jizni-262x160.jpg"
+        },
+        {
+          "alt": "Foto-3-lejsek-černohlavý",
+          "image_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Foto-3-lejsek-cernohlavy.jpg",
+          "sort_order": 3,
+          "thumb_url": "https://www.zvirevnouzi.cz/wp-content/uploads/2024/04/Foto-3-lejsek-cernohlavy-262x160.jpg"
+        }
+      ],
+      "map_label": "U Zoologické zahrady 147/46, 635 00 Brno, Česko",
+      "map_lat": 49.2319473,
+      "map_lng": 16.5289307,
+      "name": "Jinačovice",
+      "phone": "+420702137837",
+      "station_type": "Zoo Brno a stanice zájmových činností, příspěvková organizace",
+      "website_url": "https://www.zoobrno.cz/zvirata-a-expozice/zachranna-stanice",
+      "region_key": "south_central_moravia",
+      "slug": "jinacovice",
+      "source_region_label": "Jižní a Střední Morava",
+      "source_station_label": "Jinačovice",
+      "source_url": "https://www.zvirevnouzi.cz/zachranne-stanice/jinacovice/"
+    }
+  ],
+  "total": 34
+}

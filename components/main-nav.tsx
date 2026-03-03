@@ -64,6 +64,7 @@ export function MainNav() {
     ],
     [t],
   );
+  const topBarLinks = useMemo(() => [{ href: '/rescue-stations', label: t('nav.rescueStations') }], [t]);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -132,6 +133,19 @@ export function MainNav() {
 
   return (
     <header className="bg-header">
+      <div className="border-b border-border/70 bg-header/70">
+        <nav
+          className="mx-auto w-full max-w-7xl px-4 py-1.5 text-xs sm:px-6 sm:text-sm lg:px-8"
+          aria-label={t('nav.topBar')}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {topBarLinks.map((link) => (
+              <Link key={link.href} href={withLocale(locale, link.href)} className="font-medium hover:underline">
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      </div>
       <nav
         className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-2 sm:px-6 lg:px-8"
         aria-label={t('a11y.mainNavigation')}>

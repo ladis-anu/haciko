@@ -10,7 +10,9 @@
     "report": "Nahlásit",
     "dashboard": "Přehled",
     "language": "Jazyk",
-    "openMenu": "Otevřít menu"
+    "openMenu": "Otevřít menu",
+    "rescueStations": "Záchranné stanice",
+    "topBar": "Horní navigace"
   },
   "a11y": {
     "mainNavigation": "Hlavní navigace"
@@ -335,16 +337,13 @@
         "analysisSessions": "Analytické relace",
         "openThroughRate": "Míra otevření detailu",
         "nearExactRate": "Míra téměř přesných shod",
-        "openAfterNearExactRate": "Otevření po téměř přesné shodě",
-        "reportContinueRate": "Míra pokračování na kontrolu",
-        "reportSubmitRate": "Míra odeslání hlášení",
+        "openAfterNearExactRate": "Míra otevření po téměř přesné shodě",
+        "reportContinueRate": "Míra pokračování do hlášení",
+        "reportSubmitRate": "Míra odeslání po AI",
         "matchOpened": "Otevření detailu",
         "precisionProxy": "Proxy přesnosti",
         "falsePositiveRate": "Míra označených falešně pozitivních",
         "feedbackCount": "Počet označení",
-        "reportContinueRate": "Míra pokračování do hlášení",
-        "reportSubmitRate": "Míra odeslání po AI",
-        "openAfterNearExactRate": "Míra otevření po téměř přesné shodě",
         "quickSearchAnalyses": "Analýzy rychlého hledání"
       },
       "deltaLabel": "oproti předchozímu období: {delta}",
@@ -421,6 +420,82 @@
     },
     "notFound": {
       "message": "Stránka nebyla nalezena."
+    },
+    "rescueStations": {
+      "contact": {
+        "copied": "Zkopírováno",
+        "copyEmail": "Kopírovat e-mail",
+        "revealEmail": "Zobrazit e-mail"
+      },
+      "admin": {
+        "approve": "Schválit",
+        "approveFailed": "Nepodařilo se schválit stanici.",
+        "create": "Přidat stanici",
+        "createDialogTitle": "Přidat záchrannou stanici",
+        "delete": "Smazat",
+        "deleteConfirm": "Opravdu chcete tuto stanici smazat?",
+        "deleteFailed": "Nepodařilo se smazat stanici.",
+        "dialogDescription": "Upravte data záchranné stanice a uložte změny.",
+        "editDialogTitle": "Upravit záchrannou stanici",
+        "empty": "Pro tento stav nebyly nalezeny žádné stanice.",
+        "forbidden": "Pro správu záchranných stanic nemáte oprávnění.",
+        "loadFailed": "Nepodařilo se načíst správu záchranných stanic.",
+        "reject": "Zamítnout",
+        "rejectFailed": "Nepodařilo se zamítnout stanici.",
+        "rejectPrompt": "Zadejte důvod zamítnutí (volitelné):",
+        "save": "Uložit",
+        "saveFailed": "Nepodařilo se uložit stanici.",
+        "saving": "Ukládám...",
+        "subtitle": "Schvalujte a upravujte záchranné stanice včetně fotogalerie.",
+        "title": "Správa záchranných stanic"
+      },
+      "detail": {
+        "backToList": "Zpět na seznam stanic",
+        "call": "Volat stanici",
+        "email": "Poslat e-mail",
+        "galleryTitle": "Fotogalerie",
+        "infoTitle": "Informace o stanici",
+        "loadFailed": "Detail záchranné stanice se nepodařilo načíst.",
+        "navigate": "Navigovat",
+        "navigateAria": "Navigovat autem do stanice {name}",
+        "navigateUnavailable": "Pro tuto stanici není dostupný navigační odkaz.",
+        "mapTitle": "Mapa",
+        "mapUnavailable": "Mapa není pro tuto stanici dostupná.",
+        "website": "Web stanice"
+      },
+      "filters": {
+        "region": "Region"
+      },
+      "list": {
+        "closestBadge": "Nejblíže k vám",
+        "closestBorderLabel": "Zvýrazněný okraj karty stanice",
+        "closestDistance": "{distanceKm} km od vás",
+        "closestSourceBrowser": "Nejbližší stanice je zvýrazněna podle vaší polohy v prohlížeči.",
+        "closestSourceIp": "Nejbližší stanice je zvýrazněna podle odhadnuté polohy z IP adresy.",
+        "closestUnavailable": "Povolte přístup k poloze pro zvýraznění nejbližší stanice.",
+        "empty": "Nebyla nalezena žádná záchranná stanice pro vybraný region.",
+        "locating": "Zjišťuji polohu...",
+        "loadFailed": "Seznam záchranných stanic se nepodařilo načíst.",
+        "registerCta": "Registrovat stanici",
+        "subtitle": "Najděte nejbližší záchranné stanice živočichů v Česku.",
+        "title": "Záchranné stanice",
+        "useMyLocation": "Použít moji polohu"
+      },
+      "register": {
+        "error": "Registraci stanice se nepodařilo odeslat. Zkuste to prosím znovu.",
+        "loadRegionsFailed": "Nepodařilo se načíst regiony stanic.",
+        "submit": "Odeslat registraci",
+        "submitting": "Odesílám registraci...",
+        "subtitle": "Vyplňte formulář pro registraci záchranné stanice. Po odeslání čeká na schválení.",
+        "success": "Registrace byla odeslána a čeká na schválení administrátorem.",
+        "title": "Registrovat záchrannou stanici"
+      },
+      "status": {
+        "approved": "Schválené",
+        "pending": "Čekající",
+        "rejected": "Zamítnuté"
+      },
+      "viewDetail": "Zobrazit detail"
     }
   },
   "form": {
@@ -580,6 +655,30 @@
         "weak": "Slabá"
       },
       "outro": "Otevřete detail hlášení a zkontrolujte informace i kontakt."
+    }
+  },
+  "forms": {
+    "rescueStations": {
+      "address": "Adresa",
+      "coverageArea": "Působnost",
+      "coverImageUrl": "URL titulní fotografie",
+      "email": "E-mail",
+      "mapLabel": "Popis mapy",
+      "mapLat": "Zeměpisná šířka",
+      "mapLng": "Zeměpisná délka",
+      "name": "Název stanice",
+      "note": "Poznámka pro schválení",
+      "phone": "Telefon",
+      "photos": "Fotografie (řádky: image_url|thumb_url|alt)",
+      "region": "Region",
+      "slug": "Slug",
+      "sourceUrl": "Zdrojová URL",
+      "stationType": "Typ stanice",
+      "status": "Stav",
+      "submitterEmail": "E-mail odesílatele",
+      "submitterName": "Jméno odesílatele",
+      "submitterPhone": "Telefon odesílatele",
+      "website": "Webové stránky"
     }
   }
 }

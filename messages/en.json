@@ -10,7 +10,9 @@
     "report": "Report",
     "dashboard": "Dashboard",
     "language": "Language",
-    "openMenu": "Open menu"
+    "openMenu": "Open menu",
+    "rescueStations": "Rescue Stations",
+    "topBar": "Top navigation"
   },
   "a11y": {
     "mainNavigation": "Main navigation"
@@ -418,6 +420,82 @@
     },
     "notFound": {
       "message": "Page not found."
+    },
+    "rescueStations": {
+      "contact": {
+        "copied": "Copied",
+        "copyEmail": "Copy email",
+        "revealEmail": "Reveal email"
+      },
+      "admin": {
+        "approve": "Approve",
+        "approveFailed": "Failed to approve rescue station.",
+        "create": "Add station",
+        "createDialogTitle": "Add Rescue Station",
+        "delete": "Delete",
+        "deleteConfirm": "Do you really want to delete this station?",
+        "deleteFailed": "Failed to delete rescue station.",
+        "dialogDescription": "Edit rescue station data and save changes.",
+        "editDialogTitle": "Edit Rescue Station",
+        "empty": "No stations were found for this status.",
+        "forbidden": "You do not have permission to manage rescue stations.",
+        "loadFailed": "Failed to load rescue station administration.",
+        "reject": "Reject",
+        "rejectFailed": "Failed to reject rescue station.",
+        "rejectPrompt": "Enter rejection reason (optional):",
+        "save": "Save",
+        "saveFailed": "Failed to save rescue station.",
+        "saving": "Saving...",
+        "subtitle": "Approve and edit rescue stations including photo galleries.",
+        "title": "Rescue Station Admin"
+      },
+      "detail": {
+        "backToList": "Back to station list",
+        "call": "Call station",
+        "email": "Send email",
+        "galleryTitle": "Photo Gallery",
+        "infoTitle": "Station Information",
+        "loadFailed": "Failed to load rescue station detail.",
+        "navigate": "Navigate",
+        "navigateAria": "Navigate by car to {name}",
+        "navigateUnavailable": "Navigation link is not available for this station.",
+        "mapTitle": "Map",
+        "mapUnavailable": "Map is not available for this station.",
+        "website": "Station website"
+      },
+      "filters": {
+        "region": "Region"
+      },
+      "list": {
+        "closestBadge": "Nearest to you",
+        "closestBorderLabel": "Highlighted station card border",
+        "closestDistance": "{distanceKm} km away",
+        "closestSourceBrowser": "Nearest station is highlighted based on your browser location.",
+        "closestSourceIp": "Nearest station is highlighted based on estimated IP location.",
+        "closestUnavailable": "Allow location access to highlight your nearest station.",
+        "empty": "No rescue stations found for the selected region.",
+        "locating": "Locating...",
+        "loadFailed": "Failed to load rescue stations.",
+        "registerCta": "Register station",
+        "subtitle": "Find the nearest wildlife rescue stations across Czechia.",
+        "title": "Rescue Stations",
+        "useMyLocation": "Use my location"
+      },
+      "register": {
+        "error": "Failed to submit station registration. Please try again.",
+        "loadRegionsFailed": "Failed to load station regions.",
+        "submit": "Submit registration",
+        "submitting": "Submitting registration...",
+        "subtitle": "Fill in this form to register a rescue station. It will remain pending until approved.",
+        "success": "Registration has been submitted and is awaiting admin approval.",
+        "title": "Register Rescue Station"
+      },
+      "status": {
+        "approved": "Approved",
+        "pending": "Pending",
+        "rejected": "Rejected"
+      },
+      "viewDetail": "View detail"
     }
   },
   "form": {
@@ -577,6 +655,30 @@
         "weak": "Weak"
       },
       "outro": "Open the listing to review details and contact the reporter."
+    }
+  },
+  "forms": {
+    "rescueStations": {
+      "address": "Address",
+      "coverageArea": "Coverage area",
+      "coverImageUrl": "Cover image URL",
+      "email": "Email",
+      "mapLabel": "Map label",
+      "mapLat": "Latitude",
+      "mapLng": "Longitude",
+      "name": "Station name",
+      "note": "Moderation note",
+      "phone": "Phone",
+      "photos": "Photos (lines: image_url|thumb_url|alt)",
+      "region": "Region",
+      "slug": "Slug",
+      "sourceUrl": "Source URL",
+      "stationType": "Station type",
+      "status": "Status",
+      "submitterEmail": "Submitter email",
+      "submitterName": "Submitter name",
+      "submitterPhone": "Submitter phone",
+      "website": "Website"
     }
   }
 }

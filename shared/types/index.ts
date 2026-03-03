@@ -15,3 +15,14 @@ export type {
   PromotionStatus,
 } from './Promotion';
 export type { Region } from './Region';
+
+export type {
+  RescueStation,
+  RescueStationAdminUpsertInput,
+  RescueStationListItem,
+  RescueStationPhoto,
+  RescueStationRegion,
+  RescueStationRegionKey,
+  RescueStationRegistrationInput,
+  RescueStationStatus,
+} from './RescueStation';
