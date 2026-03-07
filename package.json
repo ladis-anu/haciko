@@ -11,7 +11,8 @@
     "fix": "ultracite fix",
     "clean": "rm -rf node_modules/.cache .next && pnpm install && pnpm dev",
     "doctor:react": "npx -y react-doctor@latest . --verbose",
-    "doctor:react:deadcode": "npx -y react-doctor@latest . --no-lint --verbose"
+    "doctor:react:deadcode": "npx -y react-doctor@latest . --no-lint --verbose",
+    "db:import:shelters": "node scripts/shelters-import-to-db.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
