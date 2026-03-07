@@ -5,6 +5,7 @@ import { Resend } from 'resend';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { buildContactEmail } from '@/lib/email/contact-email-template';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
 
     const { data, error } = await supabase
       .from('animal')
-      .select('id,name,animal_type,event_type,email')
+      .select('id,name,animal_type,event_type,email,city')
       .eq('id', animalId)
       .single();
 
@@ -59,7 +60,14 @@ export async function POST(req: Request) {
     }
 
     const origin = (await headers()).get('origin') ?? '';
-    const fallbackUrl = origin ? `${origin}/${emailLocale}/animal/${animalId}` : '';
+    const fallbackPath = buildAnimalDetailPath(emailLocale, {
+      animal_type: (data?.animal_type as string | null) ?? 'other',
+      city: (data?.city as string | null) ?? null,
+      event_type: ((data?.event_type as 'lost' | 'found' | null) ?? eventType) as 'lost' | 'found',
+      id: animalId,
+      name: (data?.name as string | null) ?? null,
+    });
+    const fallbackUrl = origin ? `${origin}${fallbackPath}` : fallbackPath;
     const safePageUrl = pageUrl ?? fallbackUrl;
 
     const animalName = (data?.name as string | null) ?? null;

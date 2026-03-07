@@ -15,12 +15,24 @@ async function mockLookups(page: Page, opts?: { breeds?: Array<{ id: number; nam
   ]);
 }
 
+async function uploadPhoto(page: Page) {
+  await page.setInputFiles('#photo', {
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jGZ0AAAAASUVORK5CYII=',
+      'base64',
+    ),
+    mimeType: 'image/png',
+    name: 'pet.png',
+  });
+}
+
 test('report create flow shows a review step before submission', async ({ page }) => {
   await mockLookups(page);
   await page.goto(`${baseUrl}/en/report?type=lost`);
 
   await page.locator('#breed').click();
   await page.getByRole('option', { name: 'Labrador Retriever' }).click();
+  await uploadPhoto(page);
 
   await page.locator('#eventDate').fill('2026-02-01');
   await page.locator('#name').fill('Rex');
@@ -42,11 +54,24 @@ test('report create flow shows a review step before submission', async ({ page }
   await page.getByRole('button', { name: 'Review' }).click();
 
   await expect(page.getByRole('heading', { name: 'Review Your Report' })).toBeVisible();
-  const confirm = page.getByRole('button', { name: 'Confirm Submission' });
+  const confirm = page.getByRole('button', { name: 'Submit free listing' });
   await expect(confirm).toBeVisible();
   await expect(confirm).toBeEnabled();
   await expect(page.getByText('Prague 1')).toBeVisible();
   await expect(page.getByText('sender@example.com')).toBeVisible();
+});
+
+test('czech report route redirects to localized canonical and locale switcher preserves query', async ({ page }) => {
+  await mockLookups(page);
+  await page.goto(`${baseUrl}/cs/report?type=found`);
+
+  await expect(page).toHaveURL(/\/cs\/nahlasit\?type=found$/);
+
+  const switcher = page.locator('button[role="combobox"]:visible').first();
+  await switcher.click();
+  await page.getByRole('option', { name: 'English' }).click();
+
+  await expect(page).toHaveURL(/\/en\/report\?type=found$/);
 });
 
 test('report create flow shows validation feedback in the CTA area', async ({ page }) => {
@@ -55,6 +80,7 @@ test('report create flow shows validation feedback in the CTA area', async ({ pa
 
   await page.locator('#breed').click();
   await page.getByRole('option', { name: 'Labrador Retriever' }).click();
+  await uploadPhoto(page);
 
   await page.locator('#eventDate').fill('2026-02-01');
   await page.locator('#name').fill('Rex');
@@ -94,6 +120,7 @@ test('report breed autocomplete can search and persists to review', async ({ pag
   await page.locator('#breed').click();
   await page.getByPlaceholder('Search...').fill('germ');
   await page.getByRole('option', { name: 'German Shepherd' }).click();
+  await uploadPhoto(page);
 
   await page.locator('#eventDate').fill('2026-02-01');
   await page.locator('#name').fill('Rex');
@@ -116,7 +143,8 @@ test('report breed autocomplete can search and persists to review', async ({ pag
 
   await expect(page.getByText('German Shepherd')).toBeVisible();
   const previewCard = page.getByTestId('report-preview-card');
-  await expect(previewCard.getByText('Dog · German Shepherd · Prague')).toBeVisible();
+  await expect(previewCard.getByText('Dog · German Shepherd')).toBeVisible();
+  await expect(previewCard.getByText('Prague')).toBeVisible();
   await expect(previewCard.getByText('Male')).toBeVisible();
   await expect(previewCard.getByText('Medium')).toBeVisible();
   await expect(previewCard.getByText('Black')).toBeVisible();
@@ -131,6 +159,7 @@ test('found report hides reward fields and allows empty optional found fields', 
 
   await page.locator('#breed').click();
   await page.getByRole('option', { name: 'Labrador Retriever' }).click();
+  await uploadPhoto(page);
 
   await page.locator('#eventDate').fill('2026-02-01');
   await page.locator('#color').fill('Black');
@@ -151,6 +180,7 @@ test('found report hides reward fields and allows empty optional found fields', 
 
   await expect(page.getByRole('heading', { name: 'Review Your Report' })).toBeVisible();
   const previewCard = page.getByTestId('report-preview-card');
-  await expect(previewCard.getByText('Dog · Labrador Retriever · Prague')).toBeVisible();
+  await expect(previewCard.getByText('Dog · Labrador Retriever')).toBeVisible();
+  await expect(previewCard.getByText('Prague')).toBeVisible();
   await expect(previewCard.getByText('Unknown')).toHaveCount(0);
 });

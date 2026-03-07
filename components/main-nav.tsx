@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/navigation-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ThemeSwitcher } from '@/components/theme-switcher';
+import { localizeAppPath, translateLocalizedPathname } from '@/lib/animal-routes';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 
 interface UserSummary {
@@ -36,14 +37,8 @@ function setLocaleCookie(locale: string) {
   document.cookie = `NEXT_LOCALE=${encodeURIComponent(locale)}; Path=/; SameSite=Lax; Max-Age=31536000`;
 }
 
-function stripLocalePrefix(pathname: string): string {
-  // If user ever lands on /cs/... or /en/..., switcher should still work.
-  return pathname.replace(/^\/(cs|en)(\/|$)/, '/');
-}
-
 function withLocale(locale: string, href: string): string {
-  const normalized = href === '/' ? '' : href;
-  return `/${locale}${normalized}`;
+  return localizeAppPath(locale, href);
 }
 
 export function MainNav() {
@@ -99,8 +94,8 @@ export function MainNav() {
       return;
     }
     setLocaleCookie(value);
-    const pathname = stripLocalePrefix(window.location.pathname);
-    router.push(`/${value}${pathname}${window.location.search}`);
+    const pathname = translateLocalizedPathname(window.location.pathname, value);
+    router.push(`${pathname}${window.location.search}`);
     closeMobileMenu();
   };
 

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
 import { promotionUiStatusClassName, resolvePromotionUiStatus } from '@/lib/promotion-ui';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 import { cn } from '@/lib/utils';
 
 export function DashboardAnimalCard({ animal }: { animal: AnimalListItem }) {
@@ -16,7 +17,7 @@ export function DashboardAnimalCard({ animal }: { animal: AnimalListItem }) {
   const locale = useLocale();
 
   const title = animal.name?.trim() ? animal.name : t('common.notProvided');
-  const detailHref = `/${locale}/animal/${animal.id}`;
+  const detailHref = buildAnimalDetailPath(locale, animal);
   const editHref = `/${locale}/dashboard/animal/${animal.id}/edit`;
   const lastSeen = animal.last_seen ? new Date(animal.last_seen) : null;
   const promotionEndAt = animal.promotion_end_at ? new Date(animal.promotion_end_at) : null;

@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { formatAnimalColorLabel } from '@/lib/animal-colors';
 import { resolveMatchMinScore } from '@/lib/report-matching/score-profiles';
 import { clearAiState, loadAiState, persistAiState } from '@/lib/report-matching/ai-state-persistence';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 
 type EventType = 'lost' | 'found';
 type AnimalType = 'dog' | 'cat' | 'bird' | 'other';
@@ -893,7 +894,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
             <p className="text-sm font-medium text-foreground">{t('pages.listAiSearch.decisionTitle')}</p>
             <p className="text-xs text-muted-foreground">{t('pages.listAiSearch.decisionDescription')}</p>
             <Button asChild size="sm" variant="secondary" className="bg-white hover:bg-white/80 dark:bg-secondary">
-              <Link href={`/${locale}/animal/${topMatches[0].id}`}>{t('pages.listAiSearch.openLikelyMatch')}</Link>
+              <Link href={buildAnimalDetailPath(locale, topMatches[0])}>{t('pages.listAiSearch.openLikelyMatch')}</Link>
             </Button>
           </div>
         ) : null}
@@ -974,7 +975,7 @@ export function ListingAiSearch({ breeds, districtId = null, regionId = null, re
                         variant="outline"
                         className="h-7 border-cyan-200 px-2.5 text-xs hover:bg-cyan-50 hover:text-cyan-900 dark:border-cyan-800 dark:hover:bg-cyan-900/50 dark:hover:text-cyan-100">
                         <Link
-                          href={`/${locale}/animal/${match.id}`}
+                          href={buildAnimalDetailPath(locale, match)}
                           onClick={() => {
                             void postMatchEvent({
                               eventName: 'match_opened',

@@ -7,6 +7,7 @@ import type { RescueStationListItem } from '#shared/types';
 import { RescueStationEmailReveal } from '@/components/rescue-station-email-reveal';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { buildRescueStationDetailPath } from '@/lib/animal-routes';
 import { cn } from '@/lib/utils';
 
 export interface RescueStationCardProps {
@@ -25,7 +26,7 @@ export function RescueStationCard({
   const t = useTranslations();
   const locale = useLocale();
 
-  const href = `/${locale}/rescue-stations/${station.slug}`;
+  const href = buildRescueStationDetailPath(locale, station.slug);
   const title = station.name.trim().length > 0 ? station.name.trim() : t('common.notProvided');
 
   return (

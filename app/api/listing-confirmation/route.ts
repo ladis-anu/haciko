@@ -5,6 +5,7 @@ import { Resend } from 'resend';
 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { buildListingConfirmationEmail } from '@/lib/email/listing-confirmation-email-template';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,7 +54,14 @@ export async function POST(req: Request) {
     }
 
     const origin = (await headers()).get('origin') ?? '';
-    const pageUrl = origin ? `${origin}/${emailLocale}/animal/${animalId}` : '';
+    const detailPath = buildAnimalDetailPath(emailLocale, {
+      animal_type: (data?.animal_type as string | null) ?? 'unknown',
+      city: (data?.city as string | null) ?? null,
+      event_type: ((data?.event_type as 'lost' | 'found' | null) ?? 'lost') as 'lost' | 'found',
+      id: animalId,
+      name: (data?.name as string | null) ?? null,
+    });
+    const pageUrl = origin ? `${origin}${detailPath}` : detailPath;
 
     const { subject, text, html } = await buildListingConfirmationEmail({
       animal: {

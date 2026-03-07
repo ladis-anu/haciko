@@ -215,6 +215,23 @@ test('rescue stations listing allows manual location request after initial auto 
   await expect(page.locator('[data-closest="true"]')).toHaveCount(1);
 });
 
+test('czech rescue station routes redirect to localized canonicals and keep filters across locale switch', async ({
+  page,
+}) => {
+  await mockBrowserGeolocationDenied(page);
+  await mockListApi(page);
+
+  await page.goto(`${baseUrl}/cs/rescue-stations?region=south_bohemia`);
+
+  await expect(page).toHaveURL(/\/cs\/zachranne-stanice\?region=south_bohemia$/);
+
+  const switcher = page.locator('button[role="combobox"]:visible').first();
+  await switcher.click();
+  await page.getByRole('option', { name: 'English' }).click();
+
+  await expect(page).toHaveURL(/\/en\/rescue-stations\?region=south_bohemia$/);
+});
+
 test('rescue stations listing falls back to IP location when browser geolocation is denied', async ({ page }) => {
   await mockBrowserGeolocationDenied(page);
   await mockListApi(page, { ip_location: { lat: 49.004, lng: 14.77 } });
@@ -330,4 +347,9 @@ test('rescue station registration can be submitted', async ({ page }) => {
   await page.getByRole('button', { name: 'Submit registration' }).click();
 
   await expect(page.getByText('Registration has been submitted and is awaiting admin approval.')).toBeVisible();
+});
+
+test('czech rescue station register route redirects to localized canonical', async ({ page }) => {
+  await page.goto(`${baseUrl}/cs/rescue-stations/register`);
+  await expect(page).toHaveURL(/\/cs\/zachranne-stanice\/registrace$/);
 });

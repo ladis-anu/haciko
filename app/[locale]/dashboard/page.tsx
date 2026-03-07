@@ -9,6 +9,7 @@ import type { AnimalListItem } from '@/components/animal-card';
 import { ANIMAL_CARD_SELECT, mapAnimalCardRows } from '@/components/animal-filters/supabase-query';
 import { DashboardAnimalCard } from '@/components/dashboard-animal-card';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { buildPublicPath } from '@/lib/animal-routes';
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -41,7 +42,7 @@ export default async function DashboardPage({ params }: PageProps) {
     console.error(userError);
   }
   if (!user) {
-    redirect(`/${locale}/login`);
+    redirect(buildPublicPath(locale, 'login'));
   }
 
   const { data, error } = await supabase

@@ -5,6 +5,7 @@ import { AnimalReportForm } from '@/components/animal-report-form';
 import type { AnimalReportInitialValues } from '@/components/animal-report-form';
 import { toDateInputValue } from '@/lib/date';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { buildPublicPath } from '@/lib/animal-routes';
 
 interface PageProps {
   params: Promise<{ id: string; locale: string }>;
@@ -38,7 +39,7 @@ export default async function EditAnimalPage({ params }: PageProps) {
     console.error(userError);
   }
   if (!user) {
-    redirect(`/${locale}/login`);
+    redirect(buildPublicPath(locale, 'login'));
   }
 
   const numericId = Number(id);

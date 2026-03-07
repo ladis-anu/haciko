@@ -5,6 +5,7 @@ import { geocodeAddress } from '@/lib/geocoding/google';
 import { createMetaPromotion } from '@/lib/meta-ads/client';
 import { getPromotionPlanByCode } from '@/lib/promotion-plans';
 import { assertPromotionStatusTransition } from '@/lib/promotion-status';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 
 import { markJobDone } from './claim';
 import { queueStopJobIfMissing } from './stop';
@@ -63,7 +64,7 @@ export async function handleLaunchJob(admin: SupabaseClient, job: PromotionJobRo
 
     metaIds = await createMetaPromotion({
       budgetMinor: plan.totalBudgetMinor,
-      destinationUrl: `${appBaseUrl.replace(/\/$/, '')}/${locale}/animal/${animal.id}`,
+      destinationUrl: `${appBaseUrl.replace(/\/$/, '')}${buildAnimalDetailPath(locale, animal)}`,
       endAtIso: endAt.toISOString(),
       imageUrl: animal.photo_url,
       listingTitle: animal.name?.trim() ? animal.name.trim() : `Lost pet #${animal.id}`,

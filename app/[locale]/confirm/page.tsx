@@ -1,63 +1,27 @@
-'use client';
+import type { Metadata } from 'next';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
+import ConfirmPage from '@/components/confirm-page';
+import { buildPublicPath } from '@/lib/animal-routes';
+import { buildLocalizedRouteMetadata } from '@/lib/route-metadata';
 
-import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+interface PageProps {
+  params: Promise<{ locale: string }>;
+}
 
-type ConfirmMessageKey =
-  | 'confirming'
-  | 'missingCode'
-  | 'supabaseNotConfigured'
-  | 'confirmedRedirecting'
-  | 'confirmationFailed';
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const t = await getTranslations();
 
-export default function ConfirmPage() {
-  const t = useTranslations();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const locale = useLocale();
-  const [messageKey, setMessageKey] = useState<ConfirmMessageKey>('confirming');
+  return buildLocalizedRouteMetadata({
+    csPath: buildPublicPath('cs', 'confirm'),
+    currentPath: buildPublicPath(locale, 'confirm'),
+    enPath: buildPublicPath('en', 'confirm'),
+    title: t('pages.confirm.title'),
+  });
+}
 
-  useEffect(() => {
-    const code = searchParams.get('code');
-    if (!code) {
-      setMessageKey('missingCode');
-      return;
-    }
-
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      setMessageKey('supabaseNotConfigured');
-      return;
-    }
-
-    void supabase.auth
-      .exchangeCodeForSession(code)
-      .then(({ error }) => {
-        if (error) {
-          throw error;
-        }
-        setMessageKey('confirmedRedirecting');
-        router.replace(`/${locale}/dashboard`);
-        router.refresh();
-      })
-      .catch((error) => {
-        console.error(error);
-        setMessageKey('confirmationFailed');
-      });
-  }, [locale, router, searchParams]);
-
-  const message =
-    messageKey === 'supabaseNotConfigured'
-      ? t('system.supabaseNotConfigured')
-      : t(`pages.confirm.messages.${messageKey}`);
-
-  return (
-    <div className="mx-auto max-w-md space-y-3 text-center">
-      <h1 className="text-2xl font-semibold">{t('pages.confirm.title')}</h1>
-      <p className="text-sm text-muted-foreground">{message}</p>
-    </div>
-  );
+export default async function ConfirmRoutePage() {
+  return <ConfirmPage />;
 }

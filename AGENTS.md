@@ -169,6 +169,8 @@ tests/e2e/                   # Playwright E2E specs
 - Prefer role/label selectors over brittle CSS selectors.
 - Keep assertions inside `test(...)` blocks.
 - Never commit `.only` or `.skip`.
+- Never loosen test assertions just to make them pass.
+- Failing real tests is better than fake passing tests.
 
 ## Agent workflow expectations
 
@@ -178,6 +180,7 @@ tests/e2e/                   # Playwright E2E specs
 - Run targeted checks first, then broader checks as needed.
 - Do not revert unrelated user changes.
 - Avoid destructive git operations unless explicitly requested.
+- Never add backwards compatibility without explicit approval.
 
 ### Psí detektiv import scripts (repo convention)
 

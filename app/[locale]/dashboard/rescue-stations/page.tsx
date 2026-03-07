@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { RescueStationAdminDashboard } from '@/components/rescue-station-admin-dashboard';
 import { isReportAdminUser } from '@/lib/report-admin-access';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { buildPublicPath } from '@/lib/animal-routes';
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -29,7 +30,7 @@ export default async function DashboardRescueStationsPage({ params }: PageProps)
   }
 
   if (!user) {
-    redirect(`/${locale}/login`);
+    redirect(buildPublicPath(locale, 'login'));
   }
 
   if (!(await isReportAdminUser({ email: user.email, userId: user.id }))) {

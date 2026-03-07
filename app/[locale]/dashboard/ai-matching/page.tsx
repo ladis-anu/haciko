@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ReportAdminDashboard } from '@/components/report-admin-dashboard';
 import { isReportAdminUser } from '@/lib/report-admin-access';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { buildPublicPath } from '@/lib/animal-routes';
 
 interface SummaryResponse {
   generatedAt: string;
@@ -142,7 +143,7 @@ export default async function DashboardAiMatchingPage({ params }: PageProps) {
   }
 
   if (!user) {
-    redirect(`/${locale}/login`);
+    redirect(buildPublicPath(locale, 'login'));
   }
 
   if (!(await isReportAdminUser({ email: user.email, userId: user.id }))) {

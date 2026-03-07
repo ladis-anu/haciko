@@ -5,15 +5,11 @@ import { AnimalCard } from '@/components/animal-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ANIMAL_CARD_SELECT, mapAnimalCardRows } from '@/components/animal-filters/supabase-query';
+import { localizeAppPath } from '@/lib/animal-routes';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface PageProps {
   params: Promise<{ locale: string }>;
-}
-
-function withLocale(locale: string, href: string): string {
-  const normalized = href === '/' ? '' : href;
-  return `/${locale}${normalized}`;
 }
 
 export default async function HomePage({ params }: PageProps) {
@@ -66,7 +62,7 @@ export default async function HomePage({ params }: PageProps) {
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{t('pages.index.cards.reportLost.description')}</p>
             <Button asChild className="w-full">
-              <Link href={`${withLocale(locale, '/report')}?type=lost`}>
+              <Link href={`${localizeAppPath(locale, '/report')}?type=lost`}>
                 {t('pages.index.cards.reportLost.actionText')}
               </Link>
             </Button>
@@ -81,7 +77,7 @@ export default async function HomePage({ params }: PageProps) {
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{t('pages.index.cards.reportFound.description')}</p>
             <Button asChild className="w-full">
-              <Link href={`${withLocale(locale, '/report')}?type=found`}>
+              <Link href={`${localizeAppPath(locale, '/report')}?type=found`}>
                 {t('pages.index.cards.reportFound.actionText')}
               </Link>
             </Button>
@@ -96,7 +92,7 @@ export default async function HomePage({ params }: PageProps) {
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{t('pages.index.cards.browse.description')}</p>
             <Button asChild className="w-full" variant="secondary">
-              <Link href={withLocale(locale, '/lost')}>{t('pages.index.cards.browse.actionText')}</Link>
+              <Link href={localizeAppPath(locale, '/lost')}>{t('pages.index.cards.browse.actionText')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -105,7 +101,7 @@ export default async function HomePage({ params }: PageProps) {
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-2xl font-bold">{t('pages.index.recentlyLost')}</h2>
-          <Link href={withLocale(locale, '/lost')} className="text-sm font-medium text-primary hover:underline">
+          <Link href={localizeAppPath(locale, '/lost')} className="text-sm font-medium text-primary hover:underline">
             {t('pages.index.seeAllLost')}
           </Link>
         </div>
@@ -119,7 +115,7 @@ export default async function HomePage({ params }: PageProps) {
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-2xl font-bold">{t('pages.index.recentlyFound')}</h2>
-          <Link href={withLocale(locale, '/found')} className="text-sm font-medium text-primary hover:underline">
+          <Link href={localizeAppPath(locale, '/found')} className="text-sm font-medium text-primary hover:underline">
             {t('pages.index.seeAllFound')}
           </Link>
         </div>

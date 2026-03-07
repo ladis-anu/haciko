@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, Sparkles } from 'lucide-react';
 
 import type { AnimalBreed, AnimalType } from '#shared/types';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -734,7 +735,7 @@ export function ReportAiAssistant({ breeds, districtId, eventType, regionId }: R
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm" variant="secondary" className="bg-white hover:bg-white/80 dark:bg-secondary">
                 <Link
-                  href={`/${locale}/animal/${topMatches[0].id}`}
+                  href={buildAnimalDetailPath(locale, topMatches[0])}
                   onClick={() => {
                     void postMatchEvent({
                       eventName: 'match_opened',
@@ -842,7 +843,7 @@ export function ReportAiAssistant({ breeds, districtId, eventType, regionId }: R
                         variant="outline"
                         className="h-7 border-cyan-200 px-2.5 text-xs hover:bg-cyan-50 hover:text-cyan-900 dark:border-cyan-800 dark:hover:bg-cyan-900/50 dark:hover:text-cyan-100">
                         <Link
-                          href={`/${locale}/animal/${match.id}`}
+                          href={buildAnimalDetailPath(locale, match)}
                           onClick={() => {
                             void postMatchEvent({
                               eventName: 'match_opened',

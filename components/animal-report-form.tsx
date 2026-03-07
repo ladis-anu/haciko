@@ -40,6 +40,7 @@ import {
   saveReportDraftToSession,
 } from '@/lib/report-draft';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { buildAnimalDetailPath, buildPublicPath, localizeAppPath } from '@/lib/animal-routes';
 import { cn } from '@/lib/utils';
 
 type SubmissionState = 'idle' | 'submitting' | 'success' | 'error';
@@ -1516,7 +1517,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
         params.set('type', eventType);
         params.set('draft', id);
         params.set('step', step);
-        window.history.replaceState({}, '', `/${locale}/report?${params.toString()}`);
+        window.history.replaceState({}, '', `${localizeAppPath(locale, '/report')}?${params.toString()}`);
       }
 
       return id;
@@ -2076,16 +2077,16 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             <div className="mt-4 grid gap-2">
               <Button asChild disabled={!draftId}>
                 <Link
-                  href={`/${locale}/login?next=${encodeURIComponent(
-                    `/${locale}/report?type=${eventType}&draft=${draftId ?? ''}&step=review`,
+                  href={`${buildPublicPath(locale, 'login')}?next=${encodeURIComponent(
+                    `${localizeAppPath(locale, '/report')}?type=${eventType}&draft=${draftId ?? ''}&step=review`,
                   )}`}>
                   {t('auth.signIn')}
                 </Link>
               </Button>
               <Button asChild variant="outline" disabled={!draftId}>
                 <Link
-                  href={`/${locale}/register?next=${encodeURIComponent(
-                    `/${locale}/report?type=${eventType}&draft=${draftId ?? ''}&step=review`,
+                  href={`${buildPublicPath(locale, 'register')}?next=${encodeURIComponent(
+                    `${localizeAppPath(locale, '/report')}?type=${eventType}&draft=${draftId ?? ''}&step=review`,
                   )}`}>
                   {t('auth.signUp')}
                 </Link>
@@ -2131,7 +2132,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
             <div className="mt-3 flex flex-wrap gap-2">
               {createdAnimalId ? (
                 <Button asChild>
-                  <Link href={`/${locale}/animal/${createdAnimalId}`}>{t('animal.viewDetails')}</Link>
+                  <Link href={buildAnimalDetailPath(locale, { id: createdAnimalId })}>{t('animal.viewDetails')}</Link>
                 </Button>
               ) : null}
               {paymentRetryAnimalId ? (
@@ -2714,7 +2715,7 @@ export function AnimalReportForm({ mode, initialEventType, animalId, initialValu
                       </Button>
                       {isEdit && animalId ? (
                         <Button asChild variant="outline">
-                          <Link href={`/${locale}/animal/${animalId}`}>{t('animal.viewDetails')}</Link>
+                          <Link href={buildAnimalDetailPath(locale, { id: animalId })}>{t('animal.viewDetails')}</Link>
                         </Button>
                       ) : (
                         <Button type="button" variant="outline" onClick={resetForm}>

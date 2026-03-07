@@ -7,6 +7,7 @@ import { buildWatchdogAlertEmail } from '@/lib/email/watchdog-alert-email-templa
 import { resolveMatchTier, scoreMatch } from '@/lib/report-matching/score';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { watchdogCriteriaSchema } from '@/lib/watchdogs/schema';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 import type {
   MatchCandidate,
   MatchProbe,
@@ -269,9 +270,14 @@ export async function POST(request: Request) {
     const fromEmail = process.env.RESEND_FROM_EMAIL;
     const resend = sendEmails && resendApiKey ? new Resend(resendApiKey) : null;
     const origin = (await headers()).get('origin') ?? '';
-    const listingUrl = origin
-      ? `${origin}/${emailLocale}/animal/${listing.id}`
-      : `/${emailLocale}/animal/${listing.id}`;
+    const listingPath = buildAnimalDetailPath(emailLocale, {
+      animal_type: listing.animal_type ?? 'other',
+      city: listing.city,
+      event_type: listing.event_type,
+      id: listing.id,
+      name: listing.name,
+    });
+    const listingUrl = origin ? `${origin}${listingPath}` : listingPath;
 
     const emailByUserId = new Map<string, string | null>();
 

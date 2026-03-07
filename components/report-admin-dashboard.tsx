@@ -8,6 +8,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { buildAnimalDetailPath } from '@/lib/animal-routes';
 
 interface RankedAnimal {
   animalId: number;
@@ -383,7 +384,7 @@ export function ReportAdminDashboard({ initialData }: ReportAdminDashboardProps)
             ) : (
               topAnimals.map((item) => (
                 <div key={item.animalId} className="flex items-center justify-between gap-2 rounded border p-2">
-                  <Link href={`/${locale}/animal/${item.animalId}`} className="text-sm underline">
+                  <Link href={buildAnimalDetailPath(locale, { id: item.animalId })} className="text-sm underline">
                     #{item.animalId}
                   </Link>
                   <div className="flex items-center gap-2">
