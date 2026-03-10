@@ -12,7 +12,11 @@
     "clean": "rm -rf node_modules/.cache .next && pnpm install && pnpm dev",
     "doctor:react": "npx -y react-doctor@latest . --verbose",
     "doctor:react:deadcode": "npx -y react-doctor@latest . --no-lint --verbose",
-    "db:import:shelters": "node scripts/shelters-import-to-db.mjs"
+    "db:import:shelters": "node scripts/shelters-import-to-db.mjs",
+    "symphony:plan": "node scripts/symphony-pilot.mjs --dry-run",
+    "symphony:once": "node scripts/symphony-pilot.mjs",
+    "symphony:watch": "node scripts/symphony-pilot.mjs --watch",
+    "symphony:issue": "node scripts/symphony-pilot.mjs --issue"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -48,6 +52,7 @@
     "stripe": "^18.4.0",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
+    "yaml": "^2.8.2",
     "zod": "^4.3.6",
     "zustand": "^5.0.11"
   },

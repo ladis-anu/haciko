@@ -30,3 +30,8 @@ logs
 gha-creds-*.json
 .vercel
 .env*.local
+
+# Symphony pilot workspaces
+.symphony-workspaces/
+tmp-symphony-workspaces/
+tmp-symphony-exec/

@@ -153,6 +153,21 @@ This updates existing rows by source URL (e.g., `photo_url`, `additional_comment
 - Import script prefers `psidetektiv-phase1-listings-v2.json`; if missing, it falls back to `psidetektiv-phase1-listings.json`.
 - Dates are normalized to `YYYY-MM-DD` for DB fields.
 
+## Symphony-style Linear pilot
+
+This repo now includes a small Symphony-inspired pilot for autonomous issue execution.
+
+Quick start:
+
+```bash
+pnpm run symphony:plan
+pnpm run symphony:once
+pnpm run symphony:issue HAC-123
+pnpm run symphony:watch
+```
+
+See `docs/symphony-pilot.md` for the workflow contract, environment variables, and rollout notes.
+
 ## Rescue stations scrape/import workflow
 
 This project includes scripts to pull rescue-station profiles from zvirevnouzi.cz and push them into:
